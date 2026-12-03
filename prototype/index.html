@@ -117,7 +117,17 @@ ul.rows.card{padding:4px 20px}ul.rows.card>li{padding:14px 0}
 .task-row>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.task-row>span>strong{font-weight:600}
 .task-row .lead{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--primary-soft);color:var(--link)}
 .task-row .lead svg,.task-row svg{width:20px;height:20px;color:var(--text-2)}.task-row .lead svg{color:var(--link)}
-.task-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.task-hero{padding:16px}.task-hero h2{margin:0 0 2px;font-size:1.0625rem}
+.task-status{display:flex;align-items:center;gap:6px;margin:-4px 0 0;color:var(--text-2);font-size:.8125rem}
+.task-status .link{min-height:32px;padding:0 4px;font-weight:700}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:var(--border-strong)}
+.dot.ok{background:var(--ok)}.dot.warn{background:#E0A100}.dot.err{background:var(--err)}
+.task-row strong .dot{margin-right:8px;vertical-align:1px}
+.task-row>.pill{flex:none;display:inline-flex;flex-direction:row}
+.pill{flex:none;display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:999px;background:var(--primary-soft);color:var(--link);font-size:.8125rem;font-weight:700}
+.attn .row h3{flex:1;min-width:0}.attn .actions{display:flex;gap:8px}.attn .actions>*{flex:1;min-height:44px}
+.rec p{margin:0}.rec h3{margin:2px 0}
+main a.primary.block.flow{position:static}
 .sugg{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:96px;padding:14px;text-align:left;border:1px solid var(--border);border-radius:16px;background:var(--surface);font-weight:400}
 .sugg>strong{font-size:.9375rem;font-weight:700}
 button.link{min-height:44px;padding:0;background:none;color:var(--link);font-size:.8125rem}
@@ -1874,6 +1884,7 @@ function taskDetail(t){
     <button type="button" class="block" data-act="sheet-close">닫기</button></div>`;
 }
 
+const taskDot = t => calLost(t) ? 'err' : t.state === 'paused' ? 'off' : ({ok:'ok', warn:'warn', err:'err'}[latest(t)?.tone] || 'off');
 const toneBadge = r => r.tone === 'ok' ? '' : badge(r.tone === 'warn' ? 'warn' : 'err', WORD[r.tone]);
 function tasks(){
   const live = S.tasks.filter(t => t.state !== 'done'), ended = S.tasks.filter(t => t.state === 'done');
@@ -1885,23 +1896,24 @@ function tasks(){
     : ['맡겨주신 일을 챙기고 있어요.', rec ? `최근 확인한 내용: ${rec.title}` : '아직 확인 전이에요. 지금 확인해 볼 수 있어요.', '앱에서 확인한 결과만 보여드려요.'];
   const add = `<a class="icon-btn" href="#newtask" aria-label="피노에게 일 맡기기">${ic('plus')}</a>`;
   const attention = t => {
-    const r = latest(t), cal = calLost(t);
-    return `<section class="card"><h3>${esc(t.name)}</h3><p>${esc(cal ? '캘린더 연결이 끊겼어요. 다시 연결하면 새로운 지출 일정을 확인할 수 있어요. 기존 기록은 그대로 남아 있어요.' : r.title)}</p>${!cal && r.body ? `<p class="sub">${esc(r.body)}</p>` : ''}
-      ${cal ? '<a class="btn primary block" href="#settings">캘린더 다시 연결하기</a>' : `<button type="button" class="soft block" data-act="task-ask" data-id="${t.id}">피노와 함께 확인하기</button>`}
-      <button type="button" class="block" data-act="task-detail" data-id="${t.id}">확인한 내용 보기</button></section>`;
+    const r = latest(t), cal = calLost(t), why = cal ? '캘린더 연결이 끊겨 새 일정을 확인하지 못했어요. 기존 기록은 그대로예요.' : r.body;
+    return `<section class="card attn"><div class="row"><h3>${esc(t.name)}</h3>${badge(cal || r.tone === 'err' ? 'err' : 'warn', cal ? '연결 필요' : '확인 필요')}</div>
+      <p class="sub">${esc(cal ? why : r.title + ' ' + why)}</p>
+      <div class="actions">${cal ? '<a class="btn primary" href="#settings">캘린더 다시 연결</a>' : `<button type="button" class="primary" data-act="task-ask" data-id="${t.id}">피노와 확인하기</button>`}<button type="button" data-act="task-detail" data-id="${t.id}">내용 보기</button></div></section>`;
   };
-  const row = t => `<li><button type="button" class="task-row" data-act="task-detail" data-id="${t.id}"><i class="lead">${ic(KINDS[t.kind]?.icon || 'tasks')}</i><span><strong>${esc(t.name)}</strong><span class="sub">${esc(taskLine(t))}</span></span>${t.state === 'active' ? '' : badge(...TASK[t.state])}${ic('chev')}</button></li>`;
+  const row = t => `<li><button type="button" class="task-row" data-act="task-detail" data-id="${t.id}"><i class="lead">${ic(KINDS[t.kind]?.icon || 'tasks')}</i><span><strong><i class="dot ${taskDot(t)}" aria-hidden="true"></i>${esc(t.name)}</strong><span class="sub">${esc(taskLine(t))}</span></span>${t.state === 'paused' ? badge(...TASK.paused) : ''}${ic('chev')}</button></li>`;
   const offers = Object.entries(KINDS).filter(([k]) => !held(k));
+  const offer = ([k, v]) => `<li><button type="button" class="task-row" data-act="task-preset" data-k="${k}"><i class="lead">${ic(v.icon)}</i><span><strong>${v.name}</strong><span class="sub">${v.desc}</span></span><span class="pill">맡기기</span></button></li>`;
   const recent = S.records.slice(0, 3), older = S.records.slice(3);
-  const recRow = r => `<li><p class="sub">${esc(r.at)}${r.demo ? ' · 체험 기록' : ''} ${toneBadge(r)}</p><h3>${esc(r.title)}</h3><p class="sub">${esc(r.body)}</p></li>`;
+  const recRow = r => `<li class="rec"><p class="sub">${esc(r.at)}${r.demo ? ' · 체험 기록' : ''} ${toneBadge(r)}</p><h3>${esc(r.title)}</h3><p class="sub">${esc(r.body)}</p></li>`;
   return `${header('맡긴 일', {right:add})}<div class="stack">
-    <section class="card agent-presence">${pino('md')}<div><h2>${hero[0]}</h2><p class="sub">${esc(hero[1])}</p><p class="sub"><strong>${hero[2]}</strong></p>
-      <p class="sub" style="margin-top:8px">${badge('', sched)} <button type="button" class="link" data-act="sched-info">자동 관리는 언제 시작돼요?</button></p></div></section>
+    <section class="card agent-presence task-hero">${pino('md')}<div><h2>${hero[0]}</h2><p class="sub">${esc(hero[1])}</p></div></section>
+    <p class="task-status"><i class="dot warn" aria-hidden="true"></i>${sched}<button type="button" class="link" data-act="sched-info">자세히</button></p>
     ${need.length ? `<h2>확인이 필요해요 <span class="badge">${need.length}</span></h2>${need.map(attention).join('')}` : ''}
     ${live.length ? `<div class="row"><h2 style="margin:0">피노에게 맡긴 일</h2><span class="sub">${live.length}개</span></div><ul class="rows card">${live.map(row).join('')}</ul>` : ''}
-    ${offers.length ? `<h2>이런 일도 맡길 수 있어요</h2><div class="task-grid">${offers.slice(0, 4).map(([k, v]) => `<button type="button" class="sugg" data-act="task-preset" data-k="${k}"><strong>${v.name}</strong><span class="sub">${v.desc}</span></button>`).join('')}</div>` : ''}
+    ${offers.length ? `<h2>이런 일도 맡길 수 있어요</h2><ul class="rows card">${offers.slice(0, 3).map(offer).join('')}</ul>${offers.length > 3 ? `<details><summary>더 보기</summary><ul class="rows">${offers.slice(3).map(offer).join('')}</ul></details>` : ''}` : ''}
     ${S.records.length ? `<h2>피노가 챙겨준 기록</h2><ul class="rows card">${recent.map(recRow).join('')}</ul>${older.length ? `<details><summary>기록 더 보기</summary><ul class="rows">${older.map(recRow).join('')}</ul></details>` : ''}` : ''}
-    <a class="btn primary block" href="#newtask">피노에게 일 맡기기</a>
+    <a class="btn primary block flow" href="#newtask">피노에게 일 맡기기</a>
     ${ended.length ? `<details><summary>그만 맡긴 일 ${ended.length}개</summary><ul class="rows">${ended.map(t => `<li><button type="button" class="task-row" data-act="task-detail" data-id="${t.id}"><span><strong>${esc(t.name)}</strong></span>${ic('chev')}</button></li>`).join('')}</ul></details>` : ''}
     <p class="sub">피노는 금융 정보를 확인하고 알려드려요. 결제·송금·금융 계획 변경은 직접 승인할 때만 해요.</p>
     ${S.log.length ? `<details><summary>전체 활동 내역</summary><ul class="rows">${S.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>` : ''}</div>`;
