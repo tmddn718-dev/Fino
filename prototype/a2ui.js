@@ -9,6 +9,8 @@
   const TARGETS = {
     navigate_host: ['home', 'ai', 'goal', 'newtask', 'money', 'tasks', 'alerts'],
     submit_simulation: ['life_event_cost', 'purchase_decision'],
+    start_task: ['living', 'upcoming', 'goal', 'spike', 'bill'],   // 맡길 일의 종류 ID. 시작은 조건 확인·동의 화면으로만 이어진다
+    dismiss: ['offer'],
   };
 
   // 입력 노드는 앱이 허용한 입력(bind)에만 연결된다. 값은 사용자가 정하고 계산은 앱 엔진이 다시 한다.

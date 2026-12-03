@@ -371,5 +371,68 @@ assert.strictEqual(availableOn(m0, up, '2026-12-04').amount, 420000);   // 반�
 assert.strictEqual(availableOn(m0, up, '2026-12-10').amount, 320000);   // 반영 안 된 확정 출금은 차감
 assert.strictEqual(availableOn(m0, up, '2026-12-25').amount, 320000);   // 예상 급여는 더하지 않음
 assert.strictEqual(availableOn({...m0, cash:900000}, up, '2026-12-10').amount, 0); // 음수는 0
+
+elements['#sheet'].showModal = elements['#sheet'].close = () => {};
+// ---- 맡긴 일: 혜택 중심 화면, 실제 계산 결과, 중복 방지, 자연어·A2UI 제안
+run("S = seed(); S.event.status = 'none'");
+location.hash = '#tasks'; run('render()');
+let th = elements.main.innerHTML;
+assert.match(th, /맡겨주신 일을 챙기고 있어요|같이 확인해 볼 일이 생겼어요/);
+assert.match(th, /체험 모드 · 자동 관리 연결 전/);                                  // 자동 관리가 연결되지 않았으면 체험·연결 전으로 구분
+assert.match(th, /확인이 필요해요[\s\S]*피노에게 맡긴 일[\s\S]*이런 일도 맡길 수 있어요[\s\S]*피노가 챙겨준 기록[\s\S]*피노에게 일 맡기기/);   // 화면 순서
+assert.doesNotMatch(th, /캘린더 일정 변경 확인|급여 주기 생활비 점검|관리 내용 보기|실행 이력/);
+assert.match(th, /체험 기록/);
+// 신규 사용자: 맡긴 일이 없으면 핵심 카피, 관리 중인 척하지 않는다
+run("S.tasks = []; S.records = []; render()");
+th = elements.main.innerHTML;
+assert.match(th, /신경 쓰지 않아도 피노가 챙겨드려요\.[\s\S]*다가오는 지출과 생활비, 저축 목표를 살펴보고 필요한 순간에 알려드려요\./);
+assert.doesNotMatch(th, /맡겨주신 일을 챙기고 있어요|피노가 챙겨준 기록/);
+assert.match(th, /이런 일도 맡길 수 있어요/);
+// 실제 계산 결과로만 문구를 만든다
+run("S = seed(); S.event.status='none'");
+const check = k => run(`checkTask({kind:'${k}'})`);
+assert.deepEqual([check('living').tone, check('living').body], ['ok', '현재 설정한 생활비 기준이라면 월급날까지 생활비를 유지할 수 있어요.']);
+run("S.money.cash = 1000000");
+assert.strictEqual(check('living').tone, 'warn');
+assert.doesNotMatch(check('living').body, /유지할 수 있어요/);                       // 조건이 안 맞으면 안심 문구를 쓰지 않는다
+run("S.money.cash = 2470000; S.mode='manual'; S.money.cash = 0");
+assert.strictEqual(check('living').tone, 'none');                                  // 데이터 부족은 성공과 구분
+run("S = seed(); S.cal = 'expired'");
+assert.strictEqual(check('upcoming').tone, 'err');
+run("S.cal = 'connected'; S.event.status = 'candidate'");
+assert.strictEqual(check('upcoming').tone, 'warn');
+assert.match(check('bill').title, /4일 뒤 카드 대금 380,000원/);
+// 맡기기: 승인 후에만 생성, 같은 일은 중복 생성 안 됨
+run("S = seed(); S.event.status='none'; S.tasks = []; S.records = []");
+location.hash = '#newtask?kind=spike'; run('render()');
+assert.match(elements.main.innerHTML, /평소보다 많이 쓸 때 알려주기[\s\S]*언제 알려줄까요\?[\s\S]*얼마나 자주 확인할까요\?[\s\S]*알림 방식/);
+run("FORMS['task-form'](new Map([['kind','spike'],['every','매일'],['until','2026-12-31'],['notify','지출이 늘어났을 때'],['via','앱 안 알림']]))");
+assert.strictEqual(run('S.tasks.length'), 0);                                      // 시트에서 동의하기 전에는 시작하지 않는다
+run("S.approval.run()");
+assert.strictEqual(run('S.tasks.length + ":" + S.records.length'), '1:1');          // 동의 후 한 번 실제 확인
+run("FORMS['task-form'](new Map([['kind','spike'],['every','매일'],['until','2026-12-31'],['notify','지출이 늘어났을 때'],['via','앱 안 알림']]))");
+run("S.approval = null");
+assert.strictEqual(run('S.tasks.length'), 1);
+// 자연어: 제안은 A2UI 검증을 통과하고, 맡길 수 없는 요청은 범위를 안내한다
+const A2 = require('./a2ui.js'), offer = q => run(`taskOffer(${JSON.stringify(q)})`);
+let o = offer('월급날 전에 생활비가 부족해질 것 같으면 알려줘');
+assert.match(o.text, /좋아요! 남은 생활비를 살펴보고 하루에 쓸 수 있는 돈이 줄어들면 알려드릴게요\./);
+assert.ok(A2.validate(o.ui).ok);
+assert.deepEqual(o.ui.actions.map(a => a.label), ['피노에게 맡기기', '괜찮아요']);
+assert.match(offer('다음 달 월급 전에 송금해줘 알려줘').text, /직접 승인해야 해요/);
+assert.strictEqual(offer('오늘 날씨 어때?'), null);
+assert.match(offer('이번 달에는 조금 아껴야겠다').text, /남은 생활비/);
+run("S.tasks.unshift({id:9, kind:'living', name:'생활비 부족하기 전에 알려주기', state:'active', runs:[]})");
+assert.match(offer('생활비 부족하면 알려줘').text, /이미 맡겨 주셨어요/);           // 이미 맡긴 일은 다시 만들지 않는다
+// 연결 해제·재연결과 일시 중지
+run("S = seed(); S.event.status='none'; S.cal='connected'; S.tasks.forEach(t => { if (t.needsCal) t.state='active'; })");
+run("ACTS['cal-off']= ACTS['cal-off']; globalThis.confirm = () => true; ACTS['cal-off']()");
+assert.strictEqual(run("S.tasks.find(t => t.kind==='upcoming').state"), 'limited');
+run("ACTS['cal-on']()");
+assert.strictEqual(run("S.tasks.find(t => t.kind==='upcoming').state"), 'active');
+assert.strictEqual(run("S.records[0].taskId"), 2);                                  // 다시 연결하면 바로 확인해 기록한다
+run("S.sheetTest = taskDetail(S.tasks[0])");
+assert.match(run('S.sheetTest'), /잠시 쉬어가기[\s\S]*그만 맡기기[\s\S]*상세 실행 로그/);
+console.log('tasks ok');
 console.log('engine ok');
 
