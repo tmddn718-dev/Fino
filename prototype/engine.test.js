@@ -80,11 +80,12 @@ assert.match(widget.innerHTML, /다가오는 민지 결혼식 일정이 있어�
 assert.match(widget.innerHTML, /data-act="start-event">예상 비용 확인하기/);
 assert.match(widget.innerHTML, /class="pino-guide-chat" href="#ai">피노 AI 열기/);
 vm.runInContext('render()', context);
-assert.match(widget.innerHTML, /<details class="pino-guide">/);   // 홈에서도 피노는 떠다니는 위젯으로 먼저 말을 건다
-assert.doesNotMatch(elements.main.innerHTML, /pino-home-prompt|class="card ask"/);   // 카드 안에 고정된 피노·대형 구매 배너는 없다
+assert.equal(widget.innerHTML, '');   // 홈은 '피노가 전하는 이야기' 섹션이 피노를 보여 주므로 플로팅 위젯은 숨긴다
+assert.match(elements.main.innerHTML, /피노가 전하는 이야기[\s\S]*다가오는 민지 결혼식 일정이 있어요[\s\S]*예상 비용 확인하기/);
+assert.doesNotMatch(elements.main.innerHTML, /pino-home-prompt|class="card ask"/);   // 대형 구매 배너는 없다
 assert.match(elements.main.innerHTML, /남은 생활비/);
 assert.match(elements.main.innerHTML, /어떻게 계산했나요\?/);
-assert.match(elements.main.innerHTML, /다가오는 지출[\s\S]*민지 결혼식[\s\S]*확인 필요[\s\S]*카드 대금[\s\S]*12월 5일 · 생활비에 반영됨/);
+assert.match(elements.main.innerHTML, /다가오는 지출[\s\S]*민지 결혼식[\s\S]*확인 필요[\s\S]*12\.05 카드 대금[\s\S]*생활비에 반영됨/);
 assert.doesNotMatch(elements.main.innerHTML, /내 결정 기록|미리 챙겨야 할 지출|다가오는 출금/);
 assert.match(elements.main.innerHTML, /나의 목표[\s\S]*37\.5%[\s\S]*90만 원 \/ 240만 원/);
 vm.runInContext("S.event.status='none'", context);
@@ -95,9 +96,9 @@ assert.doesNotMatch(widget.innerHTML, /예상 비용 확인하기/);
 // 말풍선: 목표 달성 > 예정 지출 > 소비 회고 순, 소비 회고는 실제로 안 돌아본 구매가 있을 때만
 location.hash = '#home';
 vm.runInContext("S.goals[0].actual = S.goals[0].target; render()", context);
-assert.match(widget.innerHTML, /여행 저축 목표를 달성했어요! 다음 목표도 함께 계획해 볼까요\?/);
+assert.match(elements.main.innerHTML, /여행 저축 목표를 달성했어요! 다음 목표도 함께 계획해 볼까요\?/);
 vm.runInContext("S.goals[0].actual = 900000; S.decisions = [{id:'d1',price:180000,spent:180000,mode:'now',before:420000,after:240000,at:'2026-12-01',rating:null}]; render()", context);
-assert.match(widget.innerHTML, /지난번 고민했던 구매는 어떻게 결정했나요/);
+assert.match(elements.main.innerHTML, /지난번 고민했던 구매는 어떻게 결정했나요/);
 assert.match(elements.main.innerHTML, /지난 소비 돌아보기[\s\S]*아직 돌아보지 않은 소비가 있어요\./);
 location.hash = '#review'; vm.runInContext('render()', context);
 assert.match(elements.main.innerHTML, /구매했어요/); assert.doesNotMatch(elements.main.innerHTML, /만족해요/);   // 구매 확인 전에는 만족도를 묻지 않는다
@@ -115,8 +116,8 @@ assert.doesNotMatch(elements.main.innerHTML, /지난 소비 돌아보기/);
 vm.runInContext("S.mode='manual'; S.tx=[]; S.goals=[]; S.money.cash=0; render()", context);
 assert.match(elements.main.innerHTML, /사기 전에, 피노에게\.[\s\S]*지금 사도 괜찮을지 함께 알아봐요\.[\s\S]*피노 체험하기[\s\S]*내 금융 정보 설정하기/);
 assert.doesNotMatch(elements.main.innerHTML, /남은 생활비/);
-assert.match(widget.innerHTML, /안녕하세요! 저는 피노예요/);
-assert.match(widget.innerHTML, /data-pino-color="#365DC9"/);
+assert.match(elements.main.innerHTML, /안녕하세요! 저는 피노예요/);
+assert.match(elements.main.innerHTML, /data-pino-color="#365DC9"/);
 vm.runInContext("S = seed(); S.event.status='none'", context);
 location.hash = '#tasks';
 vm.runInContext('render()', context);
