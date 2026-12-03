@@ -317,9 +317,12 @@ async function api(req,res,url){
     }
     case 'POST /api/price': {
       const media = mediaPart(await body(req,7_000_000),['image/jpeg','image/png','image/webp'],5_000_000);
-      const response = await gemini([{text:'상품 이미지의 현재 판매가를 KRW 원 단위 숫자로만 출력하세요. 원화 가격을 분명히 읽을 수 없거나 후보가 여러 개면 0을 출력하세요.'},media]);
-      const price = modelText(response);
-      return {price:/^[1-9]\d{0,8}$/.test(price) ? Number(price) : null};
+      const response = await gemini([{text:'상품 이미지를 보고 JSON 한 줄로만 답하세요: {"name":"상품명 또는 빈 문자열","price":KRW 원 단위 숫자}. 이미지에서 분명히 읽히는 것만 쓰고, 상품명을 알 수 없으면 "", 원화 가격을 분명히 읽을 수 없거나 후보가 여러 개면 price는 0으로 하세요.'},media]);
+      const raw = modelText(response).replace(/^```(?:json)?|```$/g,'').trim();
+      let out; try { out = JSON.parse(raw); } catch { out = raw; }
+      if (!out || typeof out !== 'object') out = {price:out};   // 예전 형식(숫자만)도 받는다
+      const price = String(out?.price ?? '').replace(/[^\d]/g,''), name = typeof out?.name === 'string' ? out.name.replace(/[<>\n]/g,' ').trim().slice(0,30) : '';
+      return {price:/^[1-9]\d{0,8}$/.test(price) ? Number(price) : null, name};
     }
     case 'POST /api/login': {
       const {email,password} = await body(req);

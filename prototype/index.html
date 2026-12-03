@@ -448,17 +448,38 @@ form>*+*:not(label){margin-top:12px}form>label+*:not(label){margin-top:8px}
 .start-proposals{display:grid;gap:12px;width:100%;text-align:left}
 .prompts{display:grid;gap:8px;width:100%}.prompts .chip{justify-content:center;width:100%;min-height:48px;font-size:.9375rem}
 
-.voice-mode{position:fixed;inset:0;z-index:60;background:var(--canvas);display:grid;grid-template-rows:auto 1fr auto auto;gap:12px;padding:calc(16px + var(--safe-top)) 20px calc(16px + var(--safe-bottom));overflow-y:auto}
-.voice-mode h2{margin:0;font-size:1.5rem}.voice-stage{display:grid;align-content:center;justify-items:center;gap:12px;text-align:center}
-.voice-state{margin:0;font-size:1.125rem;font-weight:600}.voice-pino .pino{width:160px;height:160px;object-fit:contain}
-.voice-pino.live{border-radius:50%;box-shadow:0 0 0 14px var(--primary-soft)}
-.wave{display:flex;gap:6px;align-items:center;height:40px}.wave i{width:6px;height:10px;border-radius:3px;background:var(--action)}
-@media (prefers-reduced-motion:no-preference){.wave.on i{animation:wave .9s ease-in-out infinite alternate}.wave.on i:nth-child(2){animation-delay:.15s}.wave.on i:nth-child(3){animation-delay:.3s}.wave.on i:nth-child(4){animation-delay:.1s}.wave.on i:nth-child(5){animation-delay:.25s}}
-@keyframes wave{to{height:36px}}.wave.on i{height:24px}
-.voice-text{min-height:1.5rem;margin:0;color:var(--text)}.voice-reply{margin:0;color:var(--text-2)}
-.voice-controls{display:flex;justify-content:center;gap:20px}.icon-btn.round{width:56px;height:56px;border-radius:50%;background:var(--primary-soft);color:var(--link)}
-.icon-btn.round[aria-pressed=true]{background:var(--action);color:var(--on-action)}.icon-btn.round.end{background:var(--err-bg);color:var(--err)}
+.voice-mode{position:fixed;inset:0;z-index:60;background:var(--canvas);display:grid;grid-template-rows:auto 1fr auto auto;gap:12px;padding:calc(8px + var(--safe-top)) 20px calc(16px + var(--safe-bottom));overflow-y:auto}
+.voice-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}.voice-head h2{margin:0;font-size:1.125rem}
+.voice-stage{display:grid;align-content:center;justify-items:center;gap:12px;text-align:center}
+.voice-state{margin:0;font-size:1.25rem;font-weight:600}.voice-pino{position:relative;display:grid;place-items:center;width:240px;height:240px}.voice-pino .pino{width:160px;height:160px;object-fit:contain}
+.voice-pino::before,.voice-pino::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--primary-soft);opacity:0}
+.voice-pino.live::before{inset:20px;opacity:1;border-color:var(--border)}.voice-pino.live::after{opacity:1;border-color:var(--primary-soft)}
+@media (prefers-reduced-motion:no-preference){.voice-pino.live::before{animation:ring 2s ease-out infinite}}
+@keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.1);opacity:.2}}
+.wave{display:flex;gap:5px;align-items:center;height:48px}.wave i{width:5px;height:12px;border-radius:3px;background:var(--action);opacity:.5}
+.wave.on i{height:28px;opacity:.9}.wave i:nth-child(odd){height:16px}.wave i:nth-child(3n){height:36px}
+@media (prefers-reduced-motion:no-preference){.wave.on i{animation:wave .9s ease-in-out infinite alternate}.wave.on i:nth-child(2n){animation-delay:.15s}.wave.on i:nth-child(3n){animation-delay:.3s}.wave.on i:nth-child(5n){animation-delay:.1s}}
+@keyframes wave{to{transform:scaleY(.4)}}
+.voice-text{min-height:3rem;margin:0;max-width:30ch;font-size:1.0625rem;line-height:1.5rem;color:var(--text)}.voice-reply{margin:0;color:var(--text-2)}
+.voice-controls{display:flex;justify-content:center;align-items:flex-start;gap:32px}.vc{display:grid;justify-items:center;gap:8px;width:88px;color:var(--text-2);font-size:.8125rem}
+.icon-btn.round{width:64px;height:64px;border-radius:50%;background:var(--primary-soft);color:var(--link)}.icon-btn.round svg{width:24px;height:24px}
+.icon-btn.round.main{width:80px;height:80px;margin-top:-8px;background:var(--action);color:var(--on-action)}.icon-btn.round.main svg{width:28px;height:28px}.icon-btn.round.main:disabled{opacity:.5}
+.icon-btn.round svg rect{fill:none}.icon-btn.round.main svg rect{fill:currentColor}
 .voice-note{text-align:center;margin:0}body:has(.voice-mode) #pino-widget{display:none}
+/* 피노 AI 첫 진입 */
+.chat-start{gap:16px}.chat-start .sub{margin:0}.chat-start h2{font-size:1.5rem}
+.entry{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.entry-btn{display:grid;justify-items:center;gap:4px;padding:16px 8px;min-height:116px;border-radius:24px;background:var(--surface);border:1.5px solid var(--border);color:var(--text)}
+.entry-btn svg{width:28px;height:28px;color:var(--link)}.entry-btn strong{font-size:.9375rem}.entry-btn small{color:var(--text-2);font-size:.8125rem}
+.entry-btn.voice{background:var(--action);border-color:var(--action);color:var(--on-action)}.entry-btn.voice svg,.entry-btn.voice small{color:var(--on-action)}
+.prompts{text-align:left}.prompts .sub{margin-bottom:0}.prompts .chip{justify-content:flex-start;width:auto;max-width:100%;min-height:48px;padding:0 16px;white-space:normal;text-align:left}
+.chip-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;font-size:.8125rem;font-weight:600;color:var(--link);background:var(--primary-soft)}.chip-btn svg{width:18px;height:18px}.chip-btn[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--action)}
+/* 피노의 조언 */
+.adv{display:grid;gap:12px}.adv-dyn{display:grid;gap:12px}.adv-dyn p{margin:0}.adv-verdict .badge{font-size:.875rem}
+.adv-adjust{display:grid;gap:8px}.adv-adjust label{display:flex;justify-content:space-between;align-items:baseline;font-size:.875rem}.adv-adjust input[type=range]{width:100%;accent-color:var(--action);min-height:44px}
+.adv details{font-size:.875rem}.adv summary{min-height:44px;display:flex;align-items:center;color:var(--link);font-weight:600}
+.msg.busy{color:var(--text-2)}.icon-btn.speak{width:44px;height:44px;margin:4px 0 -8px -12px;color:var(--text-2)}.icon-btn.speak svg{width:20px;height:20px}
+.chat-row .msg>.icon-btn.speak{display:inline-flex}
 .onb .cmp-group{margin:12px 0}.onb .card .money{display:block}
 .brief{display:grid;gap:4px}.brief h2{margin:0;font-size:1.0625rem}.brief .money{margin:4px 0}.brief p{margin:0}
 .wordmark{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;color:var(--link)}.wordmark i{font-style:normal}
@@ -661,6 +682,10 @@ const ICON = {
   shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" />',
   card:'<rect width="20" height="14" x="2" y="5" rx="2" /> <line x1="2" x2="22" y1="10" y2="10" /> <path d="M6 14h2" />',
   plus:'<path d="M5 12h14" /> <path d="M12 5v14" />',
+  camera:'<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" />',
+  keyboard:'<path d="M10 8h.01" /> <path d="M12 12h.01" /> <path d="M14 8h.01" /> <path d="M16 12h.01" /> <path d="M18 8h.01" /> <path d="M6 8h.01" /> <path d="M7 16h10" /> <path d="M8 12h.01" /> <rect width="20" height="16" x="2" y="4" rx="2" />',
+  stop:'<rect width="12" height="12" x="6" y="6" rx="2" />',
+  volume:'<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />',
   bag:'<path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" />',
   tune:'<path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" />',
   brain:'<path d="M12 18V5" /> <path d="M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4" /> <path d="M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294" /> <path d="M17.996 5.125a4 4 0 012.526 5.77" /> <path d="M18 18a4 4 0 002-7.465" /> <path d="M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517" /> <path d="M6 18a4 4 0 01-2-7.465" /> <path d="M6.004 5.125a4 4 0 00-2.526 5.77" />',
@@ -1244,6 +1269,80 @@ function pinoLine(cards){
   if (S.chat.length) return '답변 드렸어요. 더 궁금한 게 있나요?';
   return '안녕하세요, 피노예요. 오늘 어떤 소비를 고민하고 있나요?';
 }
+// ---------- 피노의 소비 조언 ----------
+// 숫자는 엔진(available·daily)이 만들고, 문장은 그 숫자와 사용자가 직접 남긴 기억·기록으로만 짠다. 모델이 금액을 만들지 않는다.
+// 하루 생활비 기준은 설정 기능이 없어 가상 체험에서만 체험용 예시값(ONB_STANDARD)을 쓰고, 직접 입력 모드에서는 기준 없이 남은 생활비 비율로 본다.
+const VERDICT = {ok:['ok','지금 구매해도 괜찮아 보여요.'], think:['warn','조금 더 고민해 보는 걸 추천해요.'], later:['err','지금보다는 나중에 구매하는 걸 추천해요.']};
+function adviceFacts(price, name = ''){
+  const m = S.money, a0 = available(m), a1 = a0 - price, days = S.days, e = S.event;
+  const std = S.mode === 'demo' ? ONB_STANDARD : null;
+  const per0 = daily(a0, days), per1 = daily(a1, days);
+  const pending = e.status === 'candidate' || e.status === 'confirmed';
+  const trend = pinoSpending(), regrets = S.decisions.filter(d => d.rating === 'regret').length;
+  const words = String(name).split(/\s+/).filter(w => w.length >= 2);
+  const memory = (S.memories ?? []).find(x => words.some(w => x.text.includes(w)));
+  let verdict = 'ok';
+  if (a1 < 0) verdict = 'later';
+  else if (std !== null && per1 !== null) verdict = per1 < std * 0.5 ? 'later' : per1 < std ? 'think' : 'ok';
+  else if (std === null) verdict = price / Math.max(1, a0) >= 0.7 ? 'later' : price / Math.max(1, a0) >= 0.4 ? 'think' : 'ok';
+  if (verdict === 'ok' && pending) verdict = 'think';   // 예정 지출이 아직 비용 미정이라 더 빠듯해질 수 있다
+  const room = std !== null ? Math.max(0, a0 - std * days) : null;   // 하루 기준을 지키는 최대 금액
+  return {price, name, a0, a1, per0, per1, days, std, pending, event:e, trend, regrets, memory, room, verdict};
+}
+function adviceText(f){
+  const L = [VERDICT[f.verdict][1]];
+  L.push(f.a1 < 0 ? `구매하면 다음 월급날까지의 생활비가 ${won(-f.a1)} 부족해져요.`
+    : `구매 후 남는 생활비는 ${won(f.a1)}이고, 하루 약 ${won(f.per1)}씩 쓸 수 있어요.` + (f.std !== null ? ` 체험용 하루 기준 ${won(f.std)}${f.per1 >= f.std ? '은 지킬 수 있어요.' : '보다 낮아져요.'}` : ''));
+  if (f.memory) L.push(`이전에 "${f.memory.text}"라고 알려 주셨어요. 이번 구매에도 참고해 보세요.`);
+  if (f.regrets) L.push('이전에 아쉬웠다고 남긴 구매가 있어서, 필요한 구매인지 한 번 더 살펴보면 좋아요.');
+  if (f.trend.change === 'higher') L.push('최근 7일 지출이 직전 7일보다 늘었어요(기록된 지출 기준).');
+  if (f.pending) L.push(`${f.event.name} 비용은 아직 반영되지 않아서, 실제로는 더 빠듯해질 수 있어요.`);
+  if (f.room !== null && f.room > 0 && f.room < f.price) L.push(`${won(f.room)} 이하라면 하루 기준을 지킬 수 있어요.`);
+  if (S.mode === 'manual' && !S.tx.length) L.push('소비 기록이 아직 없어서 평소 소비 습관은 반영하지 못했어요.');
+  if (f.std === null) L.push('하루 생활비 기준이 없어 남은 생활비 비율로 살펴봤어요.');
+  L.push('저축 계획은 그대로 두고 계산했어요. 어떤 선택이 나에게 맞는지는 직접 정해 주세요.');
+  return L.join(' ');
+}
+const adviceBasis = f => dl([
+  ['남은 생활비', won(f.a0)], ['다음 월급날까지', `${f.days}일`],
+  ['하루 생활비 기준', f.std !== null ? `${won(f.std)} (체험용 예시)` : '설정 전'],
+  ['예정된 지출', f.pending ? `${esc(f.event.name)} · 비용 미정` : S.upcoming.filter(u => u.amount < 0).map(u => `${u.date.slice(5).replace('-','.')} ${esc(u.label)} ${won(-u.amount)} · ${u.reflected ? '반영됨' : '차감함'}`).join('<br>') || '없음'],
+  ['금융 목표', S.goals.map(g => esc(g.name)).join(', ') || '없음'], ['소비 흐름', `${f.trend.label} · ${modeLabel()}`],
+  ['이전에 이야기한 기준', f.memory ? esc(f.memory.text) : '관련 기억 없음'],
+]);
+function advicePart(msg){
+  const f = adviceFacts(msg.advice.price, msg.advice.name), [tone, label] = VERDICT[f.verdict];
+  const pct = v => f.a0 > 0 ? Math.max(0, Math.min(100, Math.round(v / f.a0 * 100))) : 0;
+  const bar = (t, v, per, cls) => `<div class="cmp"><div class="row"><span>${t}</span><strong>${per === null ? '표시 불가' : '하루 약 ' + won(per)}</strong></div><div class="cmp-track" aria-hidden="true"><i class="${cls}" style="width:${pct(v)}%"></i></div></div>`;
+  return `<p class="adv-verdict">${badge(tone, label.replace(/요\.$/, '요'))}</p><p>${esc(adviceText(f))}</p>
+    <div class="cmp-group">${bar('구매 전', f.a0, f.per0, 'before')}${bar('구매 후', Math.max(0, f.a1), f.per1, f.a1 < 0 ? 'warn' : 'after')}</div>
+    <details><summary>피노가 이렇게 생각한 이유</summary>${adviceBasis(f)}<p class="sub">금액은 앱의 금융 계산 결과이고, 기억은 직접 알려 주신 내용만 써요.</p></details>`;
+}
+function adviceView(msg, live){
+  const f = adviceFacts(msg.advice.price, msg.advice.name), step = 10000, max = Math.max(step, Math.ceil(Math.max(f.a0, f.price) / step) * step);
+  const act = msg.saved ? `<p class="adv-saved">${badge('ok', '계획에 추가됨')}</p>`
+    : live ? `<div class="adv-adjust"><label for="adv-price">상품 가격 <strong id="adv-price-out">${won(f.price)}</strong></label>
+        <input id="adv-price" type="range" min="0" max="${max}" step="${step}" value="${f.price}" data-adv>
+        <div class="actions">${f.room !== null && f.room > 0 && f.room < f.price ? `<button type="button" class="soft" data-act="adv-room" data-v="${f.room}">${won(f.room)}으로 비교</button>` : ''}</div></div>
+      <button type="button" class="primary block" data-act="adv-plan" ${f.a1 < 0 ? 'disabled' : ''}>구매 계획에 추가</button>${f.a1 < 0 ? '<p class="sub">생활비가 모자라서 추가할 수 없어요. 가격을 조정해 보세요.</p>' : '<p class="sub">상담만 받고 마쳐도 괜찮아요. 추가해도 실제 결제는 하지 않아요.</p>'}` : '';
+  return `<div class="adv"><div class="adv-dyn">${advicePart(msg)}</div>${act}</div>`;
+}
+function startAdvice(price, name){
+  S.askPrice = null; S.buy.price = price; S.buy.mode = 'now'; S.buy.name = name || ''; S.buy.done = null;
+  const f = adviceFacts(price, name);
+  S.chat.push({who:'', t:Date.now(), text:adviceText(f), advice:{price, name}});
+}
+// 질문에서 상품 이름과 금액을 뽑는다. 금액이 없으면 피노가 먼저 되묻는다.
+function buyIntent(q){
+  const asked = S.askPrice;
+  const bare = q.replace(/[\s,원]/g, '');
+  const price = VOICE.amounts(q)[0] ?? (asked && /^\d{4,9}$/.test(bare) ? Number(bare) : null);
+  if (!asked && (!/사도|살까|사고 싶|구매|해도 (될까|괜찮)|가도 (될까|괜찮)|질러|결제/.test(q) || /목표|모으|경조|결혼/.test(q))) return null;
+  const rest = q.replace(/\d[\d,]*\s*(만\s*원?|원)(짜리)?/g, '').replace(/이번\s*(주|달)에|지금|이거|혹시|한 번 더|또/g, ' ').replace(/\s+/g, ' ').trim();
+  const name = asked?.name || (rest.match(/^(.*?)\s*(?:을|를)?\s*(?:사도|살까|사고|구매|해도|가도|질러)/)?.[1] ?? '').trim().slice(0, 20);
+  return {price, name};
+}
+
 // 소비 습관·사용 한도 질문: 화면에 이미 있는 계산 결과(pinoSpending, available, perDay)를 그대로 말한다.
 function factAnswer(q){
   const src = S.mode === 'demo' ? '가상 데이터 기준이에요.' : '직접 입력한 기록 기준이에요.';
@@ -1271,6 +1370,7 @@ function factAnswer(q){
    음성으로는 승인할 수 없고, 읽어 주는 말에는 금액을 넣지 않는다(VOICE.speakable). */
 const voice = {on:false, state:'idle', text:'', reply:'', amounts:[], rec:null};
 const VOICE_LINE = {idle:'편하게 이야기해 주세요', listening:'듣고 있어요', confirm:'금액이 맞는지 확인해 주세요', processing:'답변을 준비하고 있어요', speaking:'피노가 답변하고 있어요', muted:'잠시 멈췄어요', error:'잘 듣지 못했어요. 다시 이야기해 주세요.'};
+const VOICE_MAIN = {listening:['stop','듣기 종료'], speaking:['stop','답변 멈춤'], processing:['mic','준비 중'], confirm:['mic','다시 말하기']};
 function voiceSet(state, extra){ Object.assign(voice, {state}, extra); if (voice.on) render(); }
 function voiceStop(){ try { voice.rec?.abort(); } catch {} voice.rec = null; globalThis.speechSynthesis?.cancel(); }
 function voiceEnd(){ voiceStop(); Object.assign(voice, {on:false, state:'idle', text:'', reply:'', amounts:[]}); }
@@ -1282,7 +1382,11 @@ function voiceListen(){
   rec.lang = 'ko-KR'; rec.interimResults = true; rec.maxAlternatives = 1;
   let heard = '';
   rec.onresult = e => { heard = [...e.results].map(r => r[0].transcript).join(' ').slice(0, 200); voice.text = heard; $('.voice-text') && ($('.voice-text').textContent = heard); };
-  rec.onerror = () => { if (voice.rec === rec) voiceSet('error', {reply:''}); };
+  rec.onerror = e => {
+    if (voice.rec !== rec) return;
+    const why = {'not-allowed':'마이크 권한이 꺼져 있어요. 브라우저에서 허용하거나 채팅으로 이어가 주세요.', 'service-not-allowed':'마이크 권한이 꺼져 있어요. 브라우저에서 허용하거나 채팅으로 이어가 주세요.', 'network':'네트워크 문제로 듣지 못했어요. 채팅으로 이어가 주세요.'}[e?.error] || '';
+    voiceSet('error', {reply:why});
+  };
   rec.onend = () => {
     if (voice.rec !== rec) return;
     voice.rec = null;
@@ -1303,7 +1407,7 @@ async function voiceSend(text){
   const answer = S.chat.slice(before).reverse().find(c => c.who !== 'user');
   if (!voice.on) return;
   voice.reply = answer?.text ? String(answer.text).slice(0, 160) : '';
-  const say = answer ? VOICE.speakable(answer.text || '', !!answer.ui || !!S.flow) : '';
+  const say = answer ? VOICE.speakable(answer.text || '', !!answer.ui || !!answer.advice || !!S.flow) : '';
   if (say && globalThis.speechSynthesis && voice.state === 'processing' && location.hash.replace('#','').split('?')[0] === 'ai'){
     const u = new SpeechSynthesisUtterance(say); u.lang = 'ko-KR';
     u.onend = u.onerror = () => { if (voice.on && voice.state === 'speaking') voiceSet('idle'); };
@@ -1312,20 +1416,22 @@ async function voiceSend(text){
 }
 function voiceView(){
   const st = voice.state, live = st === 'listening' || st === 'speaking';
-  const main = st === 'listening' ? `<button type="button" class="primary" data-act="voice-stop">말하기 끝</button>` : st === 'confirm' ? `<button type="button" class="soft" data-act="voice-yes">맞아요</button><button type="button" class="soft" data-act="voice-listen">다시 말할게요</button>` : st === 'processing' || st === 'speaking' ? '' : `<button type="button" class="primary" data-act="voice-listen">${st === 'idle' ? '말하기' : '다시 말하기'}</button>${st === 'error' ? `<button type="button" class="soft" data-act="voice-chat">채팅으로 입력하기</button>` : ''}`;
+  const [icon, label] = VOICE_MAIN[st] || ['mic', '말하기'];
+  const extra = st === 'confirm' ? `<button type="button" class="soft" data-act="voice-yes">맞아요</button>` : st === 'error' ? `<button type="button" class="soft" data-act="voice-chat">채팅으로 입력하기</button>` : '';
   return `<section class="voice-mode" role="dialog" aria-modal="true" aria-labelledby="voice-h">
-    <h2 id="voice-h">음성 상담</h2>
-    <div class="voice-stage"><p class="voice-state" role="status">${VOICE_LINE[st]}</p>
+    <header class="voice-head"><span aria-hidden="true"></span><h2 id="voice-h">피노와 대화 중</h2><button type="button" class="icon-btn" data-act="voice-end" aria-label="음성 상담 취소">${ic('close')}</button></header>
+    <div class="voice-stage">
       <div class="voice-pino ${live ? 'live' : ''}">${pino('lg',{spending:pinoSpending()})}</div>
-      <div class="wave ${live ? 'on' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="voice-state" role="status">${VOICE_LINE[st]}</p>
+      <div class="wave ${st === 'listening' ? 'on' : ''}" aria-hidden="true">${'<i></i>'.repeat(13)}</div>
       <p class="voice-text">${esc(voice.text)}</p>
       ${st === 'confirm' ? `<p>금액을 <strong>${voice.amounts.map(n => n.toLocaleString('ko-KR') + '원').join(', ')}</strong>으로 들었어요.</p>` : ''}
       ${voice.reply && st !== 'listening' ? `<p class="voice-reply">${esc(voice.reply)}</p>` : ''}
-      <div class="actions">${main}</div></div>
+      ${extra ? `<div class="actions">${extra}</div>` : ''}</div>
     <div class="voice-controls">
-      <button type="button" class="icon-btn round" data-act="voice-mute" aria-pressed="${st === 'muted'}" aria-label="마이크 음소거">${ic('mic')}</button>
-      <button type="button" class="icon-btn round" data-act="voice-chat" aria-label="채팅으로 전환">${ic('ai')}</button>
-      <button type="button" class="icon-btn round end" data-act="voice-end" aria-label="음성 상담 취소">${ic('close')}</button></div>
+      <div class="vc"><button type="button" class="icon-btn round" data-act="voice-photo" aria-label="사진 추가">${ic('camera')}</button><span>사진 추가</span></div>
+      <div class="vc"><button type="button" class="icon-btn round main" data-act="voice-toggle" aria-label="${label}" ${st === 'processing' ? 'disabled' : ''}>${ic(icon)}</button><span>${label}</span></div>
+      <div class="vc"><button type="button" class="icon-btn round" data-act="voice-chat" aria-label="텍스트 상담으로 전환">${ic('keyboard')}</button><span>텍스트 전환</span></div></div>
     <p class="sub voice-note">음성으로는 승인할 수 없고, 금액은 화면에서 확인해요. 마이크는 이 화면에서만 사용해요.</p></section>`;
 }
 function ai(){
@@ -1334,35 +1440,40 @@ function ai(){
   const freeVoice = !!(globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition);
   loadMemories();
   const when = c => c.t ? `<time class="msg-time">${hm(c.t)}</time>` : '';
+  const lastAdvice = S.chat.map(c => !!c.advice).lastIndexOf(true);
+  const speak = index => globalThis.speechSynthesis ? `<button type="button" class="icon-btn speak" data-act="api-read-answer" data-id="${index}" aria-label="답변 듣기">${ic('volume')}</button>` : '';
+  const check = (c, index) => !c.check ? '' : c.check.state === 'edit'
+    ? `<form id="photo-price" class="voice-row" data-i="${index}"><input type="number" name="price" inputmode="numeric" min="1000" step="1000" value="${c.check.price}" aria-label="상품 가격(원)" required><button class="soft">이 가격으로 알아보기</button></form>`
+    : c.check.state === 'ask' ? `<div class="actions"><button type="button" class="soft" data-act="photo-yes" data-id="${index}">맞아요</button><button type="button" class="soft" data-act="photo-edit" data-id="${index}">가격 고칠게요</button></div>` : '';
   const msgs = S.chat.map((c,index) => c.who === 'user'
-    ? `<div class="chat-row user">${when(c)}<div class="msg user">${esc(c.text)}</div></div>`
-    : `<div class="chat-row"><div class="pino-message">${pino('sm')}<div class="msg">${(c.ui && globalThis.A2UI?.render(c.ui)) || esc(c.text)}${!c.ui && c.sources?.length ? `<p class="sub">참고 · FINO 정책 요약 · ${esc(c.sources.join(', '))}</p>` : ''}${gemini ? `<button type="button" class="soft" data-act="api-read-answer" data-id="${index}">답변 듣기</button>` : ''}</div>${when(c)}</div></div>`).join('');
-  const cards = proposals();
-  const chip = (act, icon, label) => `<button type="button" class="chip" data-act="${act}">${ic(icon)}${label}</button>`;
-  const ask = (icon, q) => `<button type="button" class="chip" data-act="ask" data-q="${esc(q)}">${ic(icon)}${esc(q)}</button>`;   // 질문 문장을 그대로 채팅으로 보낸다
+    ? `<div class="chat-row user">${when(c)}<div class="msg user">${c.img ? `<img class="preview" src="${esc(c.img)}" alt="보낸 사진">` : ''}${c.img ? '' : esc(c.text)}</div></div>`
+    : `<div class="chat-row"><div class="pino-message">${pino('sm')}<div class="msg">${c.advice ? adviceView(c, index === lastAdvice) : (c.ui && globalThis.A2UI?.render(c.ui)) || esc(c.text)}${check(c, index)}${!c.ui && c.sources?.length ? `<p class="sub">참고 · FINO 정책 요약 · ${esc(c.sources.join(', '))}</p>` : ''}${speak(index)}</div>${when(c)}</div></div>`).join('');
+  const busy = S.busy ? `<div class="chat-row"><div class="pino-message">${pino('sm')}<div class="msg busy" role="status">${esc(S.busy)}</div></div></div>` : '';
+  const ask = q => `<button type="button" class="chip" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`;   // 질문 문장을 그대로 채팅으로 보낸다
   const flow = S.flow === 'event' ? eventFlow() : S.flow === 'buy' ? buyFlow() : '';
-  const started = !!(S.chat.length || S.flow || S.notice);   // 대화가 시작되면 인사말·추천 질문·제안 요약을 모두 치운다
-  const tools = `${status ? `<button type="button" class="icon-btn" data-act="mem-toggle" aria-label="피노의 기억" aria-pressed="${!!S.memOpen}">${ic('brain')}</button>` : ''}${started ? `<button type="button" class="icon-btn" data-act="new-chat" aria-label="새 대화">${ic('plus')}</button>` : ''}`;
+  const started = !!(S.chat.length || S.flow || S.notice);   // 대화가 시작되면 첫 진입 안내를 모두 치우고 대화에 집중한다
+  const tools = `${status ? `<button type="button" class="chip-btn" data-act="mem-toggle" aria-pressed="${!!S.memOpen}" aria-label="피노의 기억">${ic('brain')}<span>피노의 기억</span></button>` : ''}${started ? `<button type="button" class="icon-btn" data-act="new-chat" aria-label="새 상담">${ic('plus')}</button>` : ''}`;
   const limit = !status ? badge('warn','서버 미연결 · 고정 응답') : status.llm === 'local' ? badge('','무료 로컬 모드') : '';
   const start = started ? '' : `<section class="chat-start" aria-label="대화 시작">
-      <div class="start-pino">${pino('lg',{spending})}</div>
-      <h2>오늘 어떤 소비를 고민하고 있나요?</h2><p class="sub">${S.mode === 'manual' && !S.tx.length ? '소비 고민을 이야기하면 앞으로의 생활비를 함께 확인해 드려요.' : '내 소비 습관과 금융 상황에 맞춰 함께 고민해요.'}</p>
-      ${cards.length ? `<button type="button" class="summary-row" data-act="prop-toggle" aria-expanded="${propOpen}"><span>확인이 필요한 일이 ${cards.length}개 있어요</span>${ic('chev')}</button>` : ''}
-      ${cards.length && propOpen ? `<div class="start-proposals">${cards.map(h => `<div class="msg proposal">${h}</div>`).join('')}</div>` : ''}
-      <div class="prompts" role="group" aria-label="이런 걸 물어볼 수 있어요">${ask('buy','이거 지금 사도 될까?')}${ask('event','이번 주에 얼마까지 쓸 수 있어?')}${ask('brain','나는 어떤 소비 습관을 갖고 있어?')}</div>
-      <p class="chat-note">소비 흐름 · ${spending.label} · ${S.mode === 'demo' ? '가상 데이터로 체험 중' : modeLabel()}</p></section>`;
+      <div class="start-pino" data-pino-color="${spending.color}">${pino('lg',{spending})}<span class="sr-only">소비 흐름 · ${spending.label}</span></div>
+      <h2>이거, 지금 사도 될까?</h2><p class="sub">사고 싶은 걸 보여주거나 말해 주세요.<br>내 생활비와 소비 습관을 보고 알려드릴게요.</p>
+      <div class="entry" role="group" aria-label="상담 시작 방법">
+        <button type="button" class="entry-btn" data-act="chat-photo">${ic('camera')}<strong>사진으로 물어보기</strong><small>상품이나 가격표</small></button>
+        <button type="button" class="entry-btn voice" data-act="${freeVoice ? 'voice-open' : 'api-voice'}">${ic('mic')}<strong>말로 물어보기</strong><small>편하게 이야기해요</small></button></div>
+      <div class="prompts" role="group" aria-label="이렇게 물어보세요"><p class="sub">이렇게 물어보세요</p>${ask('18만 원짜리 운동화 사도 될까?')}${ask('이번 주에 외식 한 번 더 해도 될까?')}${ask('이번 달에 여행 가도 괜찮을까?')}</div></section>`;
   return `${voice.on ? voiceView() : ''}${header('피노 AI', {right:limit + tools})}
   <div class="chat ${started ? 'active' : 'start'}">
     <div class="chat-thread">
       ${start}
-      ${msgs}
+      ${msgs}${busy}
       ${flow ? `<div class="chat-flow">${flow}${S.flow ? '<button type="button" data-act="reset-flow">다른 도움 받기</button>' : ''}</div>` : ''}
       ${S.notice ? `<div class="alert ok" role="status">${S.notice}</div>` : ''}
       ${S.memOpen && status ? memoryCard() : ''}
     </div>
     <div class="chat-dock">
       <p id="pino-api-message" class="sub" role="status"></p>
-      <form id="composer" class="composer"><button type="button" class="icon-btn attach" data-act="start-buy" aria-label="상품 이미지 첨부">${ic('image')}</button><textarea name="q" rows="1" maxlength="200" aria-label="메시지" placeholder="소비 고민을 이야기해 주세요" enterkeyhint="send" autocomplete="off" required></textarea>${freeVoice || status?.gemini ? `<button type="button" class="icon-btn mic" data-act="${freeVoice ? 'voice-open' : 'api-voice'}" aria-label="음성 상담 시작">${ic('mic')}</button>` : ''}<button class="send" aria-label="보내기">${ic('send')}</button></form>
+      <input id="chat-photo" class="file-hidden" type="file" accept="image/png,image/jpeg,image/webp" tabindex="-1" aria-hidden="true">
+      <form id="composer" class="composer"><button type="button" class="icon-btn attach" data-act="chat-photo" aria-label="사진으로 물어보기">${ic('image')}</button><textarea name="q" rows="1" maxlength="200" aria-label="메시지" placeholder="사고 싶은 걸 이야기해 주세요" enterkeyhint="send" autocomplete="off" required></textarea>${freeVoice || status?.gemini ? `<button type="button" class="icon-btn mic" data-act="${freeVoice ? 'voice-open' : 'api-voice'}" aria-label="음성 상담 시작">${ic('mic')}</button>` : ''}<button class="send" aria-label="보내기">${ic('send')}</button></form>
     </div>
   </div>`;
 }
@@ -1569,10 +1680,10 @@ function goalSim(){
 function openSheet(r){
   closePinoGuide();
   S.approval = {...r, version:S.version, expires:Date.now()+TTL};
-  $('#sheet').innerHTML = `<div class="agent-presence" style="margin-bottom:16px">${pino('md')}<div><h2 id="ap-h">승인 전에 확인해 주세요</h2><p class="sub">피노는 승인하기 전까지 변경하지 않아요.</p></div></div><div class="row">${badge('warn','승인 대기')}</div>
+  $('#sheet').innerHTML = `<div class="agent-presence" style="margin-bottom:16px">${pino('md')}<div><h2 id="ap-h">${esc(r.title || '승인 전에 확인해 주세요')}</h2>${r.title ? '' : '<p class="sub">피노는 승인하기 전까지 변경하지 않아요.</p>'}</div></div><div class="row">${badge('warn','승인 대기')}</div>
     <div style="margin:16px 0">${dl(r.rows)}</div><ul style="padding-left:20px">${r.effects.map(x=>`<li>${x}</li>`).join('')}</ul>
     <p class="sub">한 번만 쓸 수 있고 ${hm(S.approval.expires)}에 만료돼요. 조건을 바꾸면 다시 검토해야 해요.</p>
-    <button class="primary block" data-act="approve">${esc(r.label)}</button><button class="block" data-act="reject">취소</button>`;
+    <button class="primary block" data-act="approve">${esc(r.cta || r.label)}</button><button class="block" data-act="reject">${esc(r.cancel || '취소')}</button>`;
   $('#sheet').showModal();
 }
 
@@ -1593,15 +1704,21 @@ const REVIEW = {
   buy(){
     const p = buyPlan(); if (!p.valid) return;
     const b = S.buy, later = b.mode === 'later';
-    openSheet({label: later ? `${b.date} 재검토 일정 저장` : `구매 예정 ${won(p.price)}을 계획에 저장`, rows:moneyRows(p.next),
-      effects:[later?'지정한 날짜에 다시 계산해 알려요.':'예정 지출로만 기록해요.', '구매나 결제는 하지 않아요.'],
+    const named = !later && b.name ? `${b.name} 구매 예정` : '구매 예정';
+    openSheet({label: later ? `${b.date} 재검토 일정 저장` : `구매 예정 ${won(p.price)}을 계획에 저장`,
+      ...(later ? {} : {title:'구매 계획에 추가할까요?', cta:'구매 계획에 추가', cancel:'나중에 할게요'}),
+      rows: later ? moneyRows(p.next) : [[named, won(p.price)], ['구매 후 남은 생활비', won(available(p.next))]],
+      effects: later ? ['지정한 날짜에 다시 계산해 알려요.', '구매나 결제는 하지 않아요.'] : ['저축 계획은 그대로 유지돼요.', '실제 결제는 진행하지 않아요.'],
       run(){
         const rec = {price:b.price, spent:p.price, mode:b.mode, before:available(S.money), after:available(p.next), at:spendingDate()};
         // 같은 날 같은 금액·방식의 아직 돌아보지 않은 기록은 새로 쌓지 않는다(같은 구매가 목록에 여러 번 보이던 원인)
         const same = S.decisions.some(d => !d.outcome && !d.rating && d.at === rec.at && d.spent === rec.spent && d.mode === rec.mode);
         if (!same) S.decisions.unshift({id:'local-' + Date.now(), ...rec, rating:null});
         if (!same) serviceApi()?.request('decisions', rec).then(r => { S.decisions = r.decisions; render(); }).catch(() => {});
-        S.money = p.next; b.done = (later ? `${b.date}에 다시 계산해요.` : `구매 예정 ${won(p.price)}을 저장했어요.`);
+        S.money = p.next;
+        const adv = S.chat.findLast(c => c.advice && !c.saved && c.advice.price === b.price);
+        if (adv && !later){ adv.saved = true; S.chat.push({who:'', t:Date.now(), text:'구매 계획에 추가했어요. 저축 계획은 그대로고, 실제 결제는 하지 않았어요.'}); }
+        b.done = (later ? `${b.date}에 다시 계산해요.` : `구매 예정 ${won(p.price)}을 저장했어요.`);
         if (later) S.tasks.unshift({id:Date.now(), name:'구매 재검토', scope:`${won(b.price)} 구매 영향 계산`, every:'1회', until:b.date, notify:'계산 완료', state:'active', last:'아직 실행 전', runs:[]});
       }});
   },
@@ -1634,7 +1751,7 @@ function approve(){
   const a = S.approval; if (!a) return;
   S.approval = null; // 일회성: 먼저 소모해 중복 클릭 차단
   $('#sheet').close();
-  if (Date.now() > a.expires || a.version !== S.version){ alert('승인이 만료됐어요. 다시 검토해 주세요.'); render(); return; }
+  if (Date.now() > a.expires || a.version !== S.version){ S.notice = '승인 시간이 지났거나 조건이 바뀌었어요. 가격과 계획을 확인하고 다시 추가해 주세요.'; render(); say(S.notice); return; }
   S.version++;
   S.notice = '저장했어요. 실제 계좌 이동은 없어요.';
   audit(`승인·저장: ${a.label}`);
@@ -1879,7 +1996,7 @@ const ACTS = {
     location.hash = pendingReviews().length ? 'review' : 'home'; render();
   },
   'start-event': () => startFlow('event'),
-  'start-buy': () => startFlow('buy'),
+  'start-buy': () => { S.flow = null; if (route() !== 'ai') location.hash = 'ai'; else render(); },
   'reset-flow': () => startFlow(null),
   'new-task': () => { location.hash = 'newtask'; },
   'mem-toggle': () => { S.memOpen = !S.memOpen; render(); },
@@ -1900,12 +2017,27 @@ const ACTS = {
   'voice-listen': () => voiceListen(),
   'voice-stop': () => { try { voice.rec?.stop(); } catch { voiceSet('error', {reply:''}); } },
   'voice-yes': () => voiceSend(voice.text),
-  'voice-mute': () => { if (voice.state === 'muted') voiceListen(); else { voiceStop(); voiceSet('muted'); } },
+  'voice-toggle': () => {
+    const st = voice.state;
+    if (st === 'listening') ACTS['voice-stop']();
+    else if (st === 'speaking'){ voiceStop(); voiceSet('idle'); }   // 음성 재생 중단
+    else if (st !== 'processing') voiceListen();
+  },
+  'voice-photo': () => { voiceEnd(); render(); setTimeout(() => $('#chat-photo')?.click(), 0); },
+  'chat-photo': () => $('#chat-photo')?.click(),
+  'photo-yes': b => { const c = S.chat[+b.dataset.id]?.check; if (!c) return; c.state = 'ok'; S.chat.push({who:'user', text:'맞아요', t:Date.now()}); startAdvice(c.price, c.name); render(); },
+  'photo-edit': b => { const c = S.chat[+b.dataset.id]?.check; if (!c) return; c.state = 'edit'; render(); },
+  'adv-room': b => { const m = S.chat.findLast(c => c.advice); if (!m) return; m.advice.price = S.buy.price = +b.dataset.v; render(); },
+  'adv-plan': () => {
+    const m = S.chat.findLast(c => c.advice); if (!m || m.saved) return;
+    Object.assign(S.buy, {price:m.advice.price, name:m.advice.name, mode:'now', done:null});
+    REVIEW.buy();
+  },
   'voice-chat': () => { voiceEnd(); render(); },
   'voice-end': () => { voiceEnd(); render(); },
   'ask': b => { const f = $('#composer'); if (!f) return; f.elements.q.value = b.dataset.q; FORMS.composer(new FormData(f), f); },
   'prop-toggle': () => { propOpen = !propOpen; render(); },
-  'new-chat': () => { S.chat = []; propOpen = false; ACTS['reset-flow'](); },
+  'new-chat': () => { S.chat = []; S.askPrice = null; S.busy = null; propOpen = false; ACTS['reset-flow'](); },
   'goal-new': () => { S.goalIdx = -1; S.goalDraft = null; location.hash = 'goal'; },
   'goal-edit': b => { S.goalIdx = Number(b.dataset.id); S.goalDraft = null; location.hash = 'goal'; },
   'approve': approve,
@@ -2013,6 +2145,7 @@ document.addEventListener('change', ev => {
     if (!globalThis.Notification){ S.prefs.device = el.checked = false; say('이 브라우저는 기기 알림을 지원하지 않아요.'); }
     else Notification.requestPermission().then(r => { if (r !== 'granted'){ S.prefs.device = false; el.checked = false; say('브라우저에서 알림을 허용해 주세요.'); } });
   }
+  if (el.id === 'chat-photo'){ const f = el.files[0]; el.value = ''; chatPhoto(f); return; }
   if (el.id === 'photo'){
     const f = el.files[0]; if (!f) return;
     if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 10 * 1024 * 1024){ alert('PNG·JPG·WEBP, 10MB 이하 이미지를 골라 주세요.'); el.value=''; return; }
@@ -2026,7 +2159,41 @@ document.addEventListener('animationend', ({target}) => {
   if (target.matches?.('.pino-rig-body')) delete target.parentElement.dataset.motion;
 });
 
+async function chatPhoto(file){
+  if (!file) return;
+  const note = text => { S.chat.push({who:'', t:Date.now(), text}); render(); };
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5_000_000) return note('PNG·JPG·WEBP 형식의 5MB 이하 사진을 보내 주세요.');
+  const api = serviceApi(), view = S;
+  S.chat.push({who:'user', img:URL.createObjectURL(file), text:'사진', t:Date.now()});
+  S.askPrice = {name:''};
+  if (!api?.status?.gemini) return note('지금은 사진 속 상품을 읽을 수 없어요(Gemini 연결이 필요해요). 상품 이름과 금액을 알려 주세요.');
+  S.busy = '상품 정보를 확인하고 있어요.'; render();
+  try {
+    const r = await api.request('price', await api.filePayload(file));
+    if (S !== view) return;
+    S.busy = null; S.askPrice = {name:r.name || ''};
+    if (r.price) S.chat.push({who:'', t:Date.now(), text:`${manwon(r.price)}짜리 ${r.name || '상품'}으로 보여요. 가격이 맞나요?`, check:{price:r.price, name:r.name || '', state:'ask'}});
+    else S.chat.push({who:'', t:Date.now(), text: r.name ? `어떤 상품인지 확인했어요. ${r.name}로 보여요. 가격이 얼마인지 알려주시면 지금 사도 괜찮을지 알아볼게요.` : '사진은 받았지만 상품과 가격을 읽지 못했어요. 이름과 금액을 알려 주세요.'});
+    render();
+  } catch { if (S === view){ S.busy = null; note('사진을 읽지 못했어요. 상품 이름과 금액을 알려 주세요.'); } }
+}
+document.addEventListener('input', ev => {   // 가격 조정: 같은 숫자로 판단 문장·비교·근거를 함께 갱신한다
+  if (!ev.target.matches?.('[data-adv]')) return;
+  const m = S.chat.findLast(c => c.advice); if (!m) return;
+  m.advice.price = S.buy.price = +ev.target.value;
+  const box = ev.target.closest('.adv'), f = adviceFacts(m.advice.price, m.advice.name);
+  box.querySelector('.adv-dyn').innerHTML = advicePart(m);
+  $('#adv-price-out').textContent = won(f.price);
+  const plan = box.querySelector('[data-act=adv-plan]'); if (plan) plan.disabled = f.a1 < 0;
+  m.text = adviceText(f);
+});
+
 const FORMS = {
+  'photo-price'(data, form){
+    const c = S.chat[+form.dataset.i]?.check, price = toWon(data.get('price'));
+    if (!c || price < 1000) return;
+    c.price = price; c.state = 'ok'; S.chat.push({who:'user', text:`${manwon(price)}이에요`, t:Date.now()}); startAdvice(price, c.name); render();
+  },
   'onb-money'(data){
     O.money = {reserved:0};
     for (const k of ['cash','essentials','protectedFund','savings','irregular']) O.money[k] = toWon(data.get(k));
@@ -2053,30 +2220,46 @@ const FORMS = {
     // 앱이 이미 계산한 값으로만 답하는 질문은 모델을 거치지 않는다(금액·판단을 모델이 만들지 않는다).
     const own = factAnswer(q);
     if (own){ S.chat.push({who:'user', text:q, t:Date.now()}, {who:'', text:own, t:Date.now()}); render(); return; }
-    // "사도 될까?" 같은 구매 질문은 모델 판단에 맡기지 않고 항상 구매 비교로 안내한다(모델이 글로만 답하는 경우를 막는다).
-    if (/사도|살까|사고 싶|구매할/.test(q) && !/목표|모으|경조|결혼/.test(q)){
-      S.chat.push({who:'user', text:q, t:Date.now()}, {who:'', t:Date.now(), text:'구매 전후 예산을 비교하는 화면으로 안내할게요.'});
-      startFlow('buy'); return;
+    // 구매·소비 질문은 화면으로 보내지 않고 피노가 직접 판단한다. 금액을 모르면 먼저 되묻는다.
+    const buy = buyIntent(q);
+    if (buy){
+      S.chat.push({who:'user', text:q, t:Date.now()});
+      if (buy.price) startAdvice(buy.price, buy.name);
+      else {
+        S.askPrice = {name:buy.name};
+        S.chat.push({who:'', t:Date.now(), text:`${buy.name ? buy.name + ' 비용은' : '그 소비는'} 얼마 정도로 생각하고 있나요? 금액을 알려 주시면 내 생활비 기준으로 알려드릴게요.`});
+      }
+      render(); return;
     }
     const api = serviceApi();
     if (api?.status){
       const view = S;
       const button = form.querySelector('button:last-child');
       await api.action(button,async () => {
-        const answer = await api.request('chat',{text:q});
-        if (S !== view || !form.isConnected) return;
-        S.chat.push({who:'user',text:q,t:Date.now()}, {who:'',text:answer.text,sources:answer.sources,ui:answer.ui,t:Date.now()});
+        S.chat.push({who:'user',text:q,t:Date.now()}); S.busy = '답변을 준비하고 있어요.'; render();
+        let answer;
+        try { answer = await api.request('chat',{text:q}); }
+        catch(error){ if (S === view){ S.chat.pop(); S.busy = null; render(); } throw error; }
+        if (S !== view) return;
+        S.busy = null;
+        if (answer.action === 'open_purchase'){   // 화면 안내 대신 피노가 상품과 금액을 먼저 묻는다
+          S.askPrice = {name:''};
+          S.chat.push({who:'', t:Date.now(), text:'어떤 상품인가요? 이름과 금액을 알려 주시면 내 생활비 기준으로 알려드릴게요.'});
+          render(); return;
+        }
+        S.chat.push({who:'',text:answer.text,sources:answer.sources,ui:answer.ui,t:Date.now()});
         if (answer.action === 'open_goal') location.hash = 'goal';
         else if (answer.action === 'open_task') location.hash = 'newtask';
-        else startFlow(({open_event:'event',open_purchase:'buy'})[answer.action] || null);
+        else if (answer.action === 'open_event') startFlow('event');
+        else render();
       });
       return;
     }
     S.chat.push({who:'user', text:q, t:Date.now()});
     if (/목표|모으/.test(q)){ location.hash = 'goal'; return; }
     if (/맡|알려줘|점검/.test(q)){ location.hash = 'newtask'; return; }
-    const flow = /결혼|경조|축의|장례|조의/.test(q) ? 'event' : /살까|구매|사고|사도/.test(q) ? 'buy' : null;
-    S.chat.push({who:'', t:Date.now(), text: flow ? '아래에서 조건을 확인해 주세요.' : '이 시연은 경조사, 구매, 목표, 일 맡기기만 도와드려요.'});
+    const flow = /결혼|경조|축의|장례|조의/.test(q) ? 'event' : null;
+    S.chat.push({who:'', t:Date.now(), text: flow ? '아래에서 조건을 확인해 주세요.' : '이 시연은 경조사, 구매 상담, 목표, 일 맡기기만 도와드려요.'});
     startFlow(flow);
   },
   async 'memory-form'(data, form){

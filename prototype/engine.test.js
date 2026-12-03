@@ -67,6 +67,7 @@ const context = vm.createContext({
   addEventListener() {},
   setInterval() {},
   location,
+  VOICE: require('./voice.js'),
 });
 const app = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 vm.runInContext(src + app, context);
@@ -135,7 +136,11 @@ handlers.click({target: {closest: () => ({tagName:'A', dataset:{act:'reset-flow'
 assert.strictEqual(location.hash, 'ai');
 location.hash = '#ai';
 vm.runInContext('render()', context);
-assert.match(elements.main.innerHTML, /오늘 어떤 소비를 고민하고 있나요/);
+const startHtml = elements.main.innerHTML;
+assert.match(startHtml, /이거, 지금 사도 될까\?[\s\S]*사고 싶은 걸 보여주거나 말해 주세요\.[\s\S]*내 생활비와 소비 습관을 보고 알려드릴게요\./);
+assert.match(startHtml, /사진으로 물어보기[\s\S]*말로 물어보기[\s\S]*18만 원짜리 운동화 사도 될까\?[\s\S]*이번 주에 외식 한 번 더 해도 될까\?[\s\S]*이번 달에 여행 가도 괜찮을까\?/);
+assert.match(startHtml, /placeholder="사고 싶은 걸 이야기해 주세요"/);
+assert.match(startHtml, /aria-label="피노의 기억"|^(?![\s\S]*피노의 기억)/);   // 서버 미연결이면 기억 버튼 자체가 없다
 assert.match(elements.main.innerHTML, /소비 흐름 · 지출 감소/);
 assert.strictEqual(widget.innerHTML,'');
 vm.runInContext(`
@@ -154,6 +159,67 @@ widget.innerHTML = vm.runInContext("pinoGuide('home')", context);
 assert.match(widget.innerHTML, /data-spending="higher" data-pino-color="#7554CA"/);
 assert.match(widget.innerHTML, /최근 7일 13,000원 · 직전 7일 10,000원 · 직접 입력/);
 vm.runInContext('S=seed();', context);
+
+
+// ---- 피노 AI 상담: 기능 안내 대신 피노가 직접 판단한다
+vm.runInContext("globalThis.URL = {createObjectURL:() => 'blob:test'}", context);
+const run = code => vm.runInContext(code, context);
+const compose = q => run(`FORMS.composer(new Map([['q',${JSON.stringify(q)}]]), null)`).catch(e => { console.error(e); process.exit(1); });
+location.hash = '#ai';
+run("S = seed(); S.event.status = 'none'; S.chat = []; render()");
+compose('18만 원짜리 운동화 사도 될까?');
+const adviceHtml = elements.main.innerHTML;
+assert.strictEqual(run('S.flow'), null);
+assert.doesNotMatch(adviceHtml, /화면으로 안내할게요|구매 전후 예산을 비교하는/);
+assert.match(adviceHtml, /조금 더 고민해 보는 걸 추천해요/);                  // 240,000원 / 18일 = 13,333원 < 체험용 기준 20,000원
+assert.match(adviceHtml, /구매 후 남는 생활비는 240,000원이고, 하루 약 13,333원씩/);
+assert.match(adviceHtml, /피노가 이렇게 생각한 이유/);
+assert.match(adviceHtml, /data-act="adv-plan"/); assert.doesNotMatch(adviceHtml, /data-act="adv-plan" disabled/);
+assert.doesNotMatch(adviceHtml, /name="price"/);                              // 입력 폼을 다시 요구하지 않는다
+assert.doesNotMatch(adviceHtml, /구매 계획에 추가할까요/);                    // 상담만 했으면 승인을 요구하지 않는다
+// 판단: 금액별로 달라지고, 구매 후 잔액이 0원 이상이어도 하루 기준이 무너지면 괜찮다고 하지 않는다
+assert.deepEqual(['60000','150000','500000'].map(p => run(`adviceFacts(${p},'운동화').verdict`)), ['ok','think','later']);
+assert.match(run("adviceText(adviceFacts(500000,'노트북'))"), /지금보다는 나중에 구매하는 걸 추천해요\. 구매하면 다음 월급날까지의 생활비가 80,000원 부족해져요/);
+assert.match(run("adviceText(adviceFacts(60000,'양말'))"), /^지금 구매해도 괜찮아 보여요\./);
+assert.match(run("adviceText(adviceFacts(60000,'양말'))"), /직접 정해 주세요\.$/);
+// 예정 지출이 비용 미정이면 괜찮음 → 고민으로 낮추고 이유를 말한다
+run("S.event.status = 'candidate'");
+assert.strictEqual(run("adviceFacts(60000,'양말').verdict"), 'think');
+assert.match(run("adviceText(adviceFacts(60000,'양말'))"), /민지 결혼식 비용은 아직 반영되지 않아서/);
+run("S.event.status = 'none'");
+// 개인화: 사용자가 남긴 기억만 쓴다
+assert.doesNotMatch(run("adviceText(adviceFacts(60000,'운동화'))"), /이전에 "/);
+run("S.memories = [{id:'m1', text:'운동화는 오래 쓸 수 있는 걸 사요'}]");
+assert.match(run("adviceText(adviceFacts(60000,'운동화'))"), /이전에 "운동화는 오래 쓸 수 있는 걸 사요"라고 알려 주셨어요/);
+assert.doesNotMatch(run("adviceText(adviceFacts(60000,'노트북'))"), /이전에 "/);
+run("S.memories = undefined");
+// 가격을 모르면 먼저 되묻고, 금액만 답해도 이어진다
+run("S.chat = []; render()");
+compose('이번 달에 여행 가도 괜찮을까?');
+assert.match(run("S.chat.at(-1).text"), /^여행 비용은 얼마 정도로 생각하고 있나요\?/);
+compose('15만 원');
+assert.ok(run("!!S.chat.at(-1).advice") && run("S.chat.at(-1).advice.name") === '여행' && run("S.chat.at(-1).advice.price") === 150000);
+// 생활비가 모자라면 계획 추가를 막고 가격 조정을 안내한다
+run("S.chat = []"); compose('50만 원짜리 노트북 사도 될까?');
+assert.match(elements.main.innerHTML, /data-act="adv-plan" disabled/);
+assert.match(elements.main.innerHTML, /생활비가 모자라서 추가할 수 없어요/);
+// 직접 입력 모드에 기록이 없으면 추정·한계를 숨기지 않는다
+run("S.mode = 'manual'; S.tx = []; S.money.cash = 2000000; S.chat = []");
+const manualText = run("adviceText(adviceFacts(100000,'가방'))");
+assert.match(manualText, /소비 기록이 아직 없어서 평소 소비 습관은 반영하지 못했어요/);
+assert.match(manualText, /하루 생활비 기준이 없어 남은 생활비 비율로 살펴봤어요/);
+// 사진: 읽을 수 없으면 읽은 척하지 않고 상품과 금액을 되묻는다
+run("S = seed(); S.chat = []; render()");
+run("chatPhoto({type:'image/png', size:1000})");
+assert.strictEqual(run("S.chat[0].who"), 'user'); assert.ok(run("S.chat[0].img"));
+assert.match(run("S.chat.at(-1).text"), /사진 속 상품을 읽을 수 없어요/);
+assert.deepEqual(run("S.askPrice"), {name:''});
+// 입력 해석
+run('S.askPrice = null');
+assert.deepEqual(run("buyIntent('이번 주에 외식 한 번 더 해도 될까?')"), {price:null, name:'외식'});
+assert.deepEqual(run("buyIntent('18만 원짜리 운동화 사도 될까?')"), {price:180000, name:'운동화'});
+assert.strictEqual(run("buyIntent('오늘 날씨 어때?')"), null);
+run("S = seed()");
 
 let hold, stored, captured, clickSuppressed = false;
 const positionStyles = new Map();
