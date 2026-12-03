@@ -122,7 +122,7 @@ assert.match(elements.main.innerHTML, /data-pino-color="#365DC9"/);
 vm.runInContext("S = seed(); S.event.status='none'", context);
 location.hash = '#tasks';
 vm.runInContext('render()', context);
-assert.match(elements.main.innerHTML, /href="#newtask" aria-label="피노에게 일 맡기기"/);
+assert.match(elements.main.innerHTML, /href="#newtask"[^>]*>＋ 일 맡기기/);
 assert.equal(widget.innerHTML, '');
 location.hash = '#newtask';
 vm.runInContext('render()', context);
@@ -377,16 +377,20 @@ elements['#sheet'].showModal = elements['#sheet'].close = () => {};
 run("S = seed(); S.event.status = 'none'");
 location.hash = '#tasks'; run('render()');
 let th = elements.main.innerHTML;
-assert.match(th, /맡겨주신 일을 챙기고 있어요|같이 확인해 볼 일이 생겼어요/);
-assert.match(th, /체험 모드 · 자동 관리 연결 전/);                                  // 자동 관리가 연결되지 않았으면 체험·연결 전으로 구분
-assert.match(th, /확인이 필요해요[\s\S]*피노에게 맡긴 일[\s\S]*이런 일도 맡길 수 있어요[\s\S]*피노가 챙겨준 기록[\s\S]*피노에게 일 맡기기/);   // 화면 순서
-assert.doesNotMatch(th, /캘린더 일정 변경 확인|급여 주기 생활비 점검|관리 내용 보기|실행 이력/);
+assert.match(th, /피노가 이런 일을 챙겨드려요\.[\s\S]*생활비와 예정된 지출을 미리 살펴봐요\./);
+assert.match(th, /체험 모드 · 실제 자동 관리 연결 전/);                              // 자동 관리가 연결되지 않았으면 체험·연결 전으로 구분
+assert.match(th, /피노에게 맡긴 일[\s\S]*생활비 챙기기[\s\S]*다가오는 지출 챙기기[\s\S]*이런 일도 맡길 수 있어요[\s\S]*피노가 챙겨준 기록/);   // 화면 순서와 짧은 제목
+assert.match(th, /캘린더 연결이 필요해요\.[\s\S]*다시 연결하기 ›/);              // 연결 오류는 해당 항목 안에서 해결
+assert.doesNotMatch(th, /확인이 필요해요<|캘린더 일정 변경 확인|급여 주기 생활비 점검|관리 내용 보기|실행 이력|금융 정보를 확인하고 알려드려요/);
+assert.strictEqual((th.match(/class="tk-offer"/g) || []).length, 2);              // 추천은 최대 2개
+assert.strictEqual((th.match(/class="tk-rec"/g) || []).length, 1);                // 기록은 최근 1개
+assert.doesNotMatch(th, /피노에게 일 맡기기<\/a>/);                                // 하단 중복 CTA 없음
 assert.match(th, /체험 기록/);
 // 신규 사용자: 맡긴 일이 없으면 핵심 카피, 관리 중인 척하지 않는다
 run("S.tasks = []; S.records = []; render()");
 th = elements.main.innerHTML;
-assert.match(th, /신경 쓰지 않아도 피노가 챙겨드려요\.[\s\S]*다가오는 지출과 생활비, 저축 목표를 살펴보고 필요한 순간에 알려드려요\./);
-assert.doesNotMatch(th, /맡겨주신 일을 챙기고 있어요|피노가 챙겨준 기록/);
+assert.match(th, /피노가 이런 일을 챙겨드려요\./);
+assert.doesNotMatch(th, /맡겨주신 일을 챙기고 있어요|피노가 챙겨준 기록|피노에게 맡긴 일/);
 assert.match(th, /이런 일도 맡길 수 있어요/);
 // 실제 계산 결과로만 문구를 만든다
 run("S = seed(); S.event.status='none'");
