@@ -235,9 +235,6 @@ input::placeholder,textarea::placeholder{color:var(--text-2);opacity:1}
 .pino-guide[open][data-bubble=above] .pino-guide-portrait::after{left:calc(50% - 6px);top:-16px;border-width:0 1px 1px 0}
 .pino-guide-portrait{z-index:1;position:relative;display:grid;place-items:center;flex:none;width:var(--pino-size-lg);height:var(--pino-size-lg);pointer-events:none}
 .pino-guide-portrait>span{width:100%!important} /* @fino/pino 라이브러리가 만든 캐릭터를 칸에 맞춤 */
-.pino[data-spending="lower"]{filter:hue-rotate(-65deg)}
-.pino[data-spending="higher"]{filter:hue-rotate(43deg)}
-.pino[data-spending="insufficient"]{filter:saturate(.15)}
 .pino-guide-content{
   position:fixed;top:50%;transform:translateY(-50%);right:calc(var(--pino-edge) + var(--pino-size-lg) + 12px);
   width:min(264px,calc(100vw - var(--pino-edge) - var(--pino-size-lg) - 28px));
@@ -865,7 +862,7 @@ function mountGuidePino(){
     const sync = pinoSynced();
     if (guide) applyGuideSize(sync?.size);
     const config = {size:Math.round(mount.getBoundingClientRect().width) || 64, label:''};
-    const color = guideColor(mount,sync);
+    const color = guideColor(sync);
     if (color) config.color = color;
     if (sync?.voice) config.voice = sync.voice;
     guidePino = createPino(mount,config);
@@ -899,8 +896,8 @@ function pinoSynced(){
     return saved?.config ? {...saved.config,colorMode:saved.colorMode} : null;
   } catch { return null; }
 }
-// colorMode: auto(기본)는 앱의 소비 흐름 색, 그 밖에는 라이브러리에서 고른 색(직접 지정 또는 소비 흐름 상태색)
-const guideColor = (mount,sync) => sync?.colorMode && sync.colorMode !== 'auto' && sync.color ? sync.color : mount.dataset.pinoColor || PINO_BLUE;
+// 자동 모드는 브랜드 블루를 쓰고, 직접 고른 라이브러리 색은 유지해요.
+const guideColor = sync => sync?.colorMode && sync.colorMode !== 'auto' && sync.color ? sync.color : PINO_BLUE;
 function applyGuideSize(size){
   const guide = $('.pino-guide');
   if (!guide) return;
@@ -915,7 +912,7 @@ addEventListener('storage',ev => {
   if (!sync || !mount) return;
   applyGuideSize(sync.size);
   try {
-    guidePino.configure({size:Math.round(mount.getBoundingClientRect().width) || 64,motion:sync.motion,voice:sync.voice,color:guideColor(mount,sync)});
+    guidePino.configure({size:Math.round(mount.getBoundingClientRect().width) || 64,motion:sync.motion,voice:sync.voice,color:guideColor(sync)});
   } catch { return; }
   if (saved.playAt) void guidePino.play(sync.motion);
 });
