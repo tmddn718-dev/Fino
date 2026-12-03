@@ -1,0 +1,32 @@
+/* 음성 출력 요약: 화면 답변을 그대로 읽지 않고, 금액이 든 문장은 빼고 짧게 읽는다.
+   금액·승인은 화면에서만 확인한다(음성으로는 승인할 수 없다). 서버·브라우저 공용. */
+(function (root) {
+  const AMOUNT = /\d[\d,]{3,}/;       // 4자리 이상 숫자 = 금액으로 본다
+  const NOTICE = '자세한 금액은 화면에서 확인해 주세요.';
+  function speakable(text, hasCard = false) {
+    const all = String(text).replace(/[*_#`<>]/g, '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?。])\s+/).filter(Boolean);
+    const safe = all.filter(s => !AMOUNT.test(s));
+    let spoken = '';
+    for (const s of safe.slice(0, 2)) if ((spoken + ' ' + s).trim().length <= 140) spoken = (spoken + ' ' + s).trim();
+    return [spoken, hasCard || safe.length < all.length || !spoken ? NOTICE : ''].filter(Boolean).join(' ');
+  }
+  // 음성 인식은 숫자를 잘못 들을 수 있다. 받아쓴 글에서 금액을 뽑아 사용자가 직접 확인하게 한다.
+  const D = {일:1, 이:2, 삼:3, 사:4, 오:5, 육:6, 칠:7, 팔:8, 구:9}, U = {십:10, 백:100, 천:1000};
+  function korean(str) {
+    let total = 0, digit = 0;
+    for (const c of str) { if (D[c]) digit = D[c]; else { total += (digit || 1) * U[c]; digit = 0; } }
+    return total + digit;
+  }
+  function amounts(text) {
+    const found = [];
+    for (const m of String(text).matchAll(/(\d[\d,]*|[일이삼사오육칠팔구십백천]+)\s*(만\s*원?|원)/g)) {
+      const base = /^\d/.test(m[1]) ? Number(m[1].replace(/,/g, '')) : korean(m[1]);
+      const won = m[2].startsWith('만') ? base * 10000 : base;
+      if (Number.isSafeInteger(won) && won > 0 && !found.includes(won)) found.push(won);
+    }
+    return found;
+  }
+  const api = {speakable, amounts, NOTICE};
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.VOICE = api;
+})(globalThis);

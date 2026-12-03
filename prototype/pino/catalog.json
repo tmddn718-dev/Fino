@@ -1,0 +1,50 @@
+{
+  "version": "1.0.0",
+  "entry": "index.js",
+  "defaults": {
+    "size": 160,
+    "color": "#365dc9",
+    "motion": "greet",
+    "label": "피노",
+    "voice": {
+      "enabled": false,
+      "lang": "ko-KR",
+      "voiceURI": "",
+      "rate": 1,
+      "pitch": 1,
+      "volume": 1
+    }
+  },
+  "motions": [
+    "greet",
+    "breathe",
+    "listen",
+    "think",
+    "guide",
+    "nod",
+    "hop",
+    "springGreet",
+    "walk"
+  ],
+  "constraints": {
+    "size": {
+      "min": 24,
+      "max": 640
+    },
+    "color": "hex-rgb",
+    "voice": {
+      "rate": [
+        0.5,
+        2
+      ],
+      "pitch": [
+        0,
+        2
+      ],
+      "volume": [
+        0,
+        1
+      ]
+    }
+  }
+}

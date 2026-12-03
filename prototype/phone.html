@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FINO · iPhone 390×844</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;justify-content:center;align-items:center;gap:48px;background:#E3E8F1;overflow:hidden;font:600 14px -apple-system,"Pretendard Variable",sans-serif;color:#17233B}
+.holder{flex:none;position:relative}
+.stage{position:absolute;left:0;top:0;width:414px;height:868px;transform-origin:0 0}
+.device{position:relative;width:414px;height:868px;padding:12px;border-radius:62px;background:#0B0E14;box-shadow:0 0 0 2px #2A303C,0 30px 80px #17233B55}
+.screen{position:relative;width:390px;height:844px;border-radius:50px;overflow:hidden;background:#fff}
+iframe{display:block;width:390px;height:844px;border:0}
+.status{position:absolute;inset:0 0 auto 0;height:47px;display:flex;justify-content:space-between;align-items:center;padding:6px 32px 0 40px;font-size:15px;pointer-events:none}
+.island{position:absolute;top:11px;left:50%;width:120px;height:35px;margin-left:-60px;border-radius:20px;background:#000;pointer-events:none}
+.icons{display:flex;gap:5px;align-items:center}.icons svg{width:18px;height:18px}
+.home{position:absolute;bottom:8px;left:50%;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:#17233B;pointer-events:none}
+nav{width:200px;display:flex;flex-direction:column;gap:2px}
+nav h1{font-size:13px;color:#64708A;margin:12px 0 4px;padding:0 12px}
+nav button{font:inherit;text-align:left;padding:9px 12px;border:0;border-radius:10px;background:none;color:inherit;cursor:pointer}
+nav button:hover{background:#ffffff99}nav button[aria-current]{background:#fff;color:#365DC9;box-shadow:0 1px 3px #17233B1A}
+@media(max-width:700px){nav{display:none}}
+@media(prefers-color-scheme:dark){body{background:#05070C;color:#F4F7FC}.status{color:#fff}.home{background:#fff}nav button:hover{background:#ffffff1a}nav button[aria-current]{background:#192131;color:#91ACFF}}
+</style></head>
+<body>
+<nav id="nav" aria-label="화면 목록"></nav>
+<div class="holder" id="holder"><div class="stage" id="stage"><div class="device"><div class="screen">
+<iframe id="app" src="index.html?frame#home" title="FINO 앱"></iframe>
+<div class="status" aria-hidden="true"><span>9:41</span><span class="icons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01" /> <path d="M7 20v-4" /> <path d="M12 20v-8" /> <path d="M17 20V8" /> <path d="M22 4v16" /></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01" /> <path d="M2 8.82a15 15 0 0 1 20 0" /> <path d="M5 12.859a10 10 0 0 1 14 0" /> <path d="M8.5 16.429a5 5 0 0 1 7 0" /></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10v4" /> <path d="M14 10v4" /> <path d="M22 14v-4" /> <path d="M6 10v4" /> <rect x="2" y="6" width="16" height="12" rx="2" /></svg></span></div>
+<div class="island" aria-hidden="true"></div><div class="home" aria-hidden="true"></div>
+</div></div></div></div>
+<script>
+const GROUPS = {
+  '탭 화면':[['home','홈'],['ai','피노 AI'],['tasks','맡긴 일'],['money','내 금융']],
+  '그 밖의 화면':[['onboarding','온보딩'],['alerts','알림'],['settings','설정'],['newtask','새 업무 맡기기'],['goal','저축 목표'],['edit','금융 기준 수정'],['addtx','내역 추가'],['rules','업무 이력'],['pino-motions','피노 모션']],
+};
+const nav = document.getElementById('nav'), app = document.getElementById('app');
+for (const [title, items] of Object.entries(GROUPS)) {
+  nav.insertAdjacentHTML('beforeend', `<h1>${title}</h1>`);
+  for (const [r, label] of items) {
+    const b = Object.assign(document.createElement('button'), {textContent: label});
+    b.onclick = () => {
+      nav.querySelectorAll('button').forEach(x => x.removeAttribute('aria-current'));
+      b.setAttribute('aria-current', 'page');
+      // 해시만 바꾸므로 앱 상태(승인·정산 진행)는 유지돼요. 처음부터 보려면 새로고침하세요.
+      app.src = `index.html?frame#${r}`;
+    };
+    nav.append(b);
+    if (r === 'home') b.setAttribute('aria-current', 'page');
+  }
+}
+const holder = document.getElementById('holder'), stage = document.getElementById('stage');
+function fit() {
+  const k = Math.min(1, (innerHeight - 24) / 868, (innerWidth - (innerWidth > 700 ? 280 : 0)) / 414);
+  stage.style.transform = `scale(${k})`;
+  holder.style.width = 414 * k + 'px'; holder.style.height = 868 * k + 'px';
+}
+fit(); addEventListener('resize', fit);
+</script></body></html>

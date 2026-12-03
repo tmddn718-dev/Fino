@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>피노 캐릭터 라이브러리</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f5f7fc;color:#17253d;font:16px/1.55 system-ui,sans-serif}
+    main{max-width:980px;margin:auto;padding:clamp(22px,5vw,62px)}
+    h1{margin:0 0 24px;font-size:clamp(24px,5vw,38px);letter-spacing:-.05em}
+    .workspace{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+    .stage,form{border:1px solid #dce4f2;border-radius:22px}
+    .stage{min-height:320px;overflow:hidden;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at center,#e5edff,#fff 72%)}
+    #pino{display:flex;align-items:center;justify-content:center;width:100%}
+    .stage-content{display:grid;justify-items:center;gap:18px;width:100%}
+    .auto-prompt{position:relative;border:1px solid #dce4f2;border-radius:16px;background:#eef3ff;padding:12px;box-shadow:0 6px 16px #17253d18}
+    .auto-prompt::after{content:"";position:absolute;bottom:-5px;left:calc(50% - 5px);width:10px;height:10px;background:inherit;transform:rotate(45deg)}
+    .auto-prompt p{margin:0 0 10px}
+    form{display:grid;align-content:start;gap:14px;background:#fff;padding:20px}
+    label{display:grid;gap:5px;font-weight:650}
+    button,select,input:not([type=range]){font:inherit;color:inherit;border:1px solid #bac9e3;border-radius:9px;background:#fff;min-height:42px;padding:6px 10px}
+    input[type=color]{width:100%}
+    input[type=range]{width:100%;accent-color:#365dc9}
+    button{cursor:pointer}
+    .row{display:flex;flex-wrap:wrap;gap:8px}
+    button.primary{color:#fff;background:#365dc9;border-color:#365dc9}
+    :focus-visible{outline:3px solid #365dc9;outline-offset:3px}
+    [role=status]{color:#425574;min-height:1.55em;margin:0;overflow-wrap:anywhere}
+    @media(max-width:650px){.workspace{grid-template-columns:1fr}.stage{min-height:240px}}
+  </style>
+</head>
+<body>
+<main>
+  <h1>피노 캐릭터 라이브러리</h1>
+  <div class="workspace">
+    <section class="stage" aria-label="캐릭터 미리보기"><div class="stage-content">
+      <div id="auto-prompt" class="auto-prompt" hidden><p>피노가 어떤 도움을 줄 수 있는지 살펴볼까요?</p>
+        <div class="row"><button type="button" class="primary" id="prompt-try">동작 살펴보기</button><button type="button" id="prompt-close">나중에</button></div></div>
+      <div id="pino"></div>
+    </div></section>
+    <form>
+      <label for="size">크기 <output id="size-label">160px</output></label>
+      <input id="size" type="range" min="24" max="320" value="160">
+      <label for="flow">소비 흐름 색</label>
+      <select id="flow">
+        <option value="auto">자동 · 앱의 소비 흐름을 따라가요</option>
+        <option value="custom">직접 지정</option>
+        <option value="lower">지출 감소 · 청록</option>
+        <option value="similar">지출 비슷 · 파랑</option>
+        <option value="higher">지출 증가 · 보라</option>
+        <option value="insufficient">기록 부족 · 회색</option>
+      </select>
+      <label for="color">몸 색상</label><input id="color" type="color" value="#365dc9">
+      <label for="motion">동작</label><select id="motion"></select>
+      <div class="row"><button type="button" class="primary" id="play">동작 재생</button><button type="button" id="stop">정지</button></div>
+      <label for="voice">보이스</label><select id="voice"><option value="">기본 한국어 보이스</option></select>
+      <label for="rate">말하기 속도 <output id="rate-label">1배</output></label>
+      <input id="rate" type="range" min="0.5" max="2" step="0.1" value="1">
+      <label for="speech">읽을 문장</label><input id="speech" maxlength="1200" value="안녕하세요. 피노예요. 무엇을 도와드릴까요?">
+      <div class="row"><button type="button" id="speak">음성 듣기</button><button type="button" id="load-config">API 기본값 불러오기</button></div>
+      <p id="status" role="status"></p>
+    </form>
+  </div>
+</main>
+<script type="module">
+  import {PINO_MOTIONS,createPino,fetchPinoConfig,listPinoVoices} from './pino/index.js';
+  const byId = id => document.getElementById(id);
+  const labels = {greet:'인사',breathe:'숨 쉬기',listen:'듣기',think:'생각하기',guide:'안내하기',
+    nod:'끄덕이기',hop:'작은 점프',walk:'걸음과 방향 전환',springGreet:'뛰어와 인사'};
+  // 앱(index.html)의 피노 위젯과 같은 설정을 localStorage로 공유해요. 다른 탭·iPhone 틀 화면에 바로 반영돼요.
+  const SYNC_KEY = 'fino:pino-config';
+  // 앱의 소비 흐름 색과 같은 값 (index.html SPENDING)
+  const FLOW_COLORS = {lower:'#248d8f',similar:'#365dc9',higher:'#7554ca',insufficient:'#929baa'};
+  let colorMode = 'auto';
+  const save = extra => { try { localStorage.setItem(SYNC_KEY,JSON.stringify({config:pino.config,colorMode,...extra})); } catch {} };
+  let saved; try { const raw = JSON.parse(localStorage.getItem(SYNC_KEY)); saved = raw?.config; colorMode = raw?.colorMode ?? 'auto'; } catch {}
+  const pino = createPino(byId('pino'));
+  if (saved) try { pino.configure(saved); } catch { /* 저장값이 올바르지 않으면 기본값을 써요. */ }
+  for (const motion of PINO_MOTIONS) byId('motion').add(new Option(labels[motion],motion));
+  const status = message => { byId('status').textContent = message; };
+  function loadVoices(){
+    const select = byId('voice'), previous = select.value;
+    select.options.length = 1;
+    for (const voice of listPinoVoices().filter(voice => voice.lang.toLowerCase().startsWith('ko'))){
+      select.add(new Option(voice.name,voice.voiceURI));
+    }
+    if ([...select.options].some(option => option.value === previous)) select.value = previous;
+  }
+  loadVoices();
+  window.speechSynthesis?.addEventListener('voiceschanged',loadVoices);
+  function refreshInputs({size,color,motion,voice}){
+    byId('size').value = size; byId('size-label').value = size + 'px';
+    byId('color').value = color; byId('flow').value = colorMode; byId('motion').value = motion;
+    byId('rate').value = voice.rate; byId('rate-label').value = voice.rate + '배';
+    byId('voice').value = voice.voiceURI;
+  }
+  refreshInputs(pino.config);
+  byId('size').addEventListener('input',event => { const size = +event.target.value; pino.configure({size}); byId('size-label').value = size + 'px'; save(); });
+  byId('color').addEventListener('input',event => { colorMode = 'custom'; byId('flow').value = colorMode; pino.configure({color:event.target.value}); save(); });
+  byId('flow').addEventListener('change',event => {
+    colorMode = event.target.value;
+    if (FLOW_COLORS[colorMode]) { pino.configure({color:FLOW_COLORS[colorMode]}); byId('color').value = FLOW_COLORS[colorMode]; }
+    else if (colorMode === 'auto') { pino.configure({color:'#365dc9'}); byId('color').value = '#365dc9'; }
+    save();
+  });
+  byId('motion').addEventListener('change',event => { pino.configure({motion:event.target.value}); save({playAt:Date.now()}); });
+  byId('rate').addEventListener('input',event => { byId('rate-label').value = event.target.value + '배'; pino.configure({voice:{rate:+event.target.value}}); save(); });
+  byId('play').addEventListener('click',async () => {
+    byId('play').disabled = true;
+    save({playAt:Date.now()});
+    try { status(await pino.play() ? '재생 중 · ' + labels[pino.config.motion] : '현재 환경에서는 정지 이미지로 표시돼요.'); }
+    finally { byId('play').disabled = false; }
+  });
+  byId('stop').addEventListener('click',() => { pino.stop(); status('정지'); });
+  const bubble = byId('auto-prompt');
+  const hidePrompt = () => {
+    bubble.hidden = true;
+    if (bubble.contains(document.activeElement)) byId('play').focus();
+  };
+  pino.schedulePrompt({
+    canShow:() => !document.activeElement?.closest('form'),
+    onShow:() => { bubble.hidden = false; status(bubble.querySelector('p').textContent); },
+  });
+  byId('prompt-close').addEventListener('click',() => { hidePrompt(); pino.stop(); status(''); });
+  byId('prompt-try').addEventListener('click',() => { hidePrompt(); byId('play').click(); });
+  bubble.addEventListener('keydown',event => { if (event.key === 'Escape') byId('prompt-close').click(); });
+  byId('pino').addEventListener('pino:motionend',event => status(labels[event.detail.motion] + ' 재생 완료'));
+  byId('speak').addEventListener('click',() => {
+    pino.configure({voice:{enabled:true,voiceURI:byId('voice').value,rate:+byId('rate').value}}); save();
+    status(pino.speak(byId('speech').value) ? '음성을 요청했어요.' : '문장과 브라우저 음성 지원을 확인해 주세요.');
+  });
+  byId('load-config').addEventListener('click',async () => {
+    try {
+      refreshInputs(pino.configure(await fetchPinoConfig('/api/pino/catalog'))); save();
+      status('API 기본값을 불러왔어요.');
+    } catch { status('설정 API에 연결하지 못했어요.'); }
+  });
+</script>
+</body>
+</html>

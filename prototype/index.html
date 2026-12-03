@@ -1,0 +1,2130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F8FC" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0C111B" media="(prefers-color-scheme:dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FINO">
+<script id="frame">if(/[?&]frame\b/.test(location.search))document.documentElement.classList.add("frame")</script>
+<title>FINO 핵심 화면 프로토타입</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+/* FDS v1.0 semantic tokens (design-tokens.json) */
+:root{
+  --canvas:#F6F8FC;--surface:#FFF;--subtle:#EEF1F7;--primary-soft:#EEF3FF;--ai-bg:#F4F1FF;
+  --text:#17233B;--text-2:#5A667F;--on-action:#FFF;--link:#2D4EAF;--ai-text:#5549A3;
+  --border:#DCE2EC;--border-strong:#758198;--focus:#365DC9;--ai-border:#B6A9F2;--action:#365DC9;
+  --ok:#187A52;--ok-bg:#E9F7F0;--warn:#926000;--warn-bg:#FFF5D6;--err:#BE3434;--err-bg:#FDEDED;
+  --overlay:#0C111B8F;
+}
+@media (prefers-color-scheme:dark){:root{
+  --canvas:#0C111B;--surface:#111622;--subtle:#192131;--primary-soft:#18254A;--ai-bg:#211D3B;
+  --text:#F4F7FC;--text-2:#AEB9D0;--on-action:#17233B;--link:#91ACFF;--ai-text:#B9B0FF;
+  --border:#2A3447;--border-strong:#8290A8;--focus:#91ACFF;--ai-border:#665DB0;--action:#91ACFF;
+  --ok:#6ED6AA;--ok-bg:#113729;--warn:#F0C85B;--warn-bg:#3A2C0A;--err:#FF9B9B;--err-bg:#442021;
+  --overlay:#000000B8;
+}}
+:root{--safe-top:env(safe-area-inset-top);--safe-right:env(safe-area-inset-right);--safe-bottom:env(safe-area-inset-bottom);--safe-left:env(safe-area-inset-left)}
+/* phone.html(기기 프레임)에서 열릴 때 iPhone 안전 영역 시뮬레이션 */
+html.frame{--safe-top:47px;--safe-bottom:34px}
+html.frame{scrollbar-width:none}html.frame::-webkit-scrollbar{display:none}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent;background:var(--canvas)}
+/* 상태바 영역: 스크롤된 내용이 비치지 않도록 가림 */
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:var(--safe-top);background:var(--canvas);z-index:5}
+body{min-height:100dvh;margin:0;background:var(--canvas);color:var(--text);font:400 .9375rem/1.47 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+h1{font-size:1.5rem;line-height:2rem;margin:0}
+h2{font-size:1.125rem;line-height:1.625rem;margin:0 0 12px}
+h3{font-size:.9375rem;margin:0}
+p{margin:0}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;color:var(--link);background:var(--surface);padding:12px;z-index:9}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+main:focus{outline:0}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+main{--page-gutter:20px;width:100%;max-width:720px;margin:0 auto;padding:calc(8px + var(--safe-top)) max(var(--page-gutter),var(--safe-right)) calc(64px + 32px + var(--safe-bottom)) max(var(--page-gutter),var(--safe-left))}
+@media (max-width:359px){main{--page-gutter:16px}}
+@media (max-width:1023px){html{scroll-padding-top:calc(64px + var(--safe-top));scroll-padding-bottom:calc(76px + var(--safe-bottom))}}
+nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--border);padding:0 var(--safe-right) var(--safe-bottom) var(--safe-left);z-index:4}
+nav a{min-height:64px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;text-decoration:none;color:var(--text-2);font-weight:600;font-size:.6875rem}
+nav a svg{width:24px;height:24px}
+nav a[aria-current]{color:var(--link)}
+nav a[aria-current] svg{stroke-width:2.2}
+body.bare nav,body.bare aside{display:none}
+.brand,nav .extra,aside{display:none}
+/* 모바일: 주요 행동 버튼은 탭바 바로 위에 떠 있게 고정 (끝에 닿으면 원래 자리에 머뭄) */
+@media (max-width:1023px){
+  main .primary.block,main .actions:has(>.primary),main a.primary.block{position:sticky;bottom:calc(64px + 12px + var(--safe-bottom));z-index:1}
+  body.bare main .primary.block,body.bare main .actions:has(>.primary){bottom:calc(12px + var(--safe-bottom))}
+  main .primary.block,main .actions:has(>.primary)>*{box-shadow:0 6px 18px #17233B30}
+  main .actions:has(>.primary)>button:disabled,main .primary.block:disabled{box-shadow:none}
+}
+@media (min-width:1024px){
+  body{display:grid;grid-template-columns:220px minmax(0,720px) 300px;justify-content:center;align-items:start;gap:32px;padding:0 32px}
+  body.bare{grid-template-columns:minmax(0,520px)}
+  nav{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:4px;background:none;border:0;padding:32px 0}
+  nav a,nav a.extra{display:flex;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 16px;border-radius:12px;font-size:.9375rem}
+  nav a[aria-current]{background:var(--primary-soft)}
+  .brand{display:block;padding:0 16px 24px;font-size:1.25rem;font-weight:700;color:var(--link)}
+  main{padding:32px 0 64px}
+  body::before{display:none}
+  header.page{top:0}
+  body:not(.bare) aside{display:block;padding-top:32px}
+}
+header.page{position:sticky;top:var(--safe-top);z-index:3;background:var(--canvas);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;min-height:48px;margin-bottom:16px}
+.head-l{display:flex;align-items:center;gap:4px}
+.icon-btn{position:relative;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--text);padding:0;border-radius:12px;cursor:pointer}
+.count{position:absolute;top:4px;right:2px;min-width:18px;border-radius:999px;background:var(--err);color:var(--surface);font-size:.6875rem;line-height:18px;font-weight:700;text-align:center;text-decoration:none}
+.stack>*+*{margin-top:12px}
+.priority{padding:20px;background:var(--primary-soft)}
+.priority-label{display:flex;align-items:center;gap:8px;color:var(--link);font-size:.8125rem;font-weight:700;margin-bottom:10px}
+.priority-label svg{width:18px;height:18px}
+.priority h2{font-size:1.25rem;line-height:1.65rem;margin-bottom:6px;text-wrap:balance}
+.priority .primary{margin-top:16px}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quick :is(a,button){min-height:104px;text-align:left;font-weight:400;display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-content:center;color:var(--text);text-decoration:none;padding:14px;border-radius:16px;background:var(--surface)}
+.quick :is(a,button)>span:first-child{grid-row:1/3;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--primary-soft);color:var(--link)}
+.quick :is(a,button) strong{align-self:end;font-size:.875rem;line-height:1.25rem}
+.quick :is(a,button) small{align-self:start;color:var(--text-2);font-size:.75rem;line-height:1.125rem;font-weight:400;margin-top:2px}
+.quick :is(a,button):hover{background:var(--primary-soft)}
+.quick :is(a,button):active{transform:scale(.98)}
+@media (max-width:359px){.quick{grid-template-columns:1fr}.quick :is(a,button){min-height:84px}}
+.card{background:var(--surface);border-radius:20px;padding:20px}
+.card.ai{background:var(--ai-bg);border:1px solid var(--ai-border)}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin-bottom:4px;color:inherit;text-decoration:none}
+.card-head h2{margin:0}.card-head svg{color:var(--text-2)}
+.money{display:block;font-size:2rem;line-height:2.5rem;font-weight:700}
+.sub{color:var(--text-2);font-size:.8125rem;line-height:1.125rem}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.8125rem;font-weight:600;background:var(--subtle);color:var(--text-2)}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.warn{background:var(--warn-bg);color:var(--warn)}.badge.err{background:var(--err-bg);color:var(--err)}.badge.ai{background:var(--surface);color:var(--ai-text);border:1px solid var(--ai-border)}
+.alert{border-radius:12px;padding:12px 16px;background:var(--warn-bg);color:var(--warn);margin-top:12px}
+.alert.err{background:var(--err-bg);color:var(--err)}.alert.ok{background:var(--ok-bg);color:var(--ok)}
+ul.rows{list-style:none;margin:0;padding:0}
+ul.rows>li{padding:12px 0;border-top:1px solid var(--border)}
+ul.rows>li:first-child{border-top:0;padding-top:0}
+ul.rows>li:last-child{padding-bottom:0}
+ul.rows.card{padding:4px 20px}ul.rows.card>li{padding:14px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.navrow{display:flex;align-items:center;gap:12px;min-height:52px;color:inherit;text-decoration:none}
+.navrow>span{flex:1;min-width:0}.navrow em{font-style:normal;color:var(--text-2);font-size:.875rem}
+.navrow .lead{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--primary-soft);color:var(--link)}
+.navrow .lead svg{width:20px;height:20px;color:inherit}
+.navrow svg{color:var(--text-2);width:20px;height:20px}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}
+dt{color:var(--text-2)}dd{margin:0;text-align:right;font-weight:600}
+dd,.money{font-variant-numeric:tabular-nums}
+.money{letter-spacing:-.02em}
+progress{appearance:none;border:0;border-radius:999px;overflow:hidden;background:var(--border);height:8px}
+progress::-webkit-progress-bar{background:var(--border)}
+progress::-webkit-progress-value{background:var(--action);border-radius:999px}
+.card+.card,.stack>.card{box-shadow:0 1px 2px #17233B0A}
+dl .total{border-top:1px solid var(--border);padding-top:8px;color:var(--text)}
+button,.btn{font-family:inherit;font-size:.9375rem;font-weight:600;line-height:1.25rem;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--subtle);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button.primary,.btn.primary{background:var(--action);color:var(--on-action);min-height:52px}
+button.soft,.btn.soft{background:var(--primary-soft);color:var(--link)}
+button.danger{background:var(--err-bg);color:var(--err)}
+button:disabled{background:var(--subtle);color:var(--text-2);cursor:not-allowed}
+button.icon-btn{background:none}
+button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--action);background:var(--primary-soft);color:var(--link)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.actions>*{flex:1 1 auto}
+.block{width:100%;margin-top:12px}
+label{display:block;font-weight:600;font-size:.875rem;margin:16px 0 6px}
+input:not([type=range],[type=checkbox],[type=radio],[type=file]),select{font:inherit;color:var(--text);width:100%;min-height:52px;padding:0 14px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface)}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--action)}
+input[type=file]{width:100%;font:inherit;min-height:44px}
+.check{display:flex;gap:12px;align-items:center;min-height:52px;margin:0;font-weight:400;font-size:.9375rem;cursor:pointer}
+.check input{width:20px;height:20px;margin:0;accent-color:var(--action);flex:none}
+.check>span{flex:1}
+.option{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;min-height:72px;padding:14px 18px;margin-top:8px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
+.option span{font-weight:400;font-size:.8125rem;color:var(--text-2)}
+.dots{display:flex;gap:6px;margin-bottom:28px}
+.dots i{flex:1;height:4px;border-radius:999px;background:var(--border)}.dots i.on,.dots i.done{background:var(--action)}
+.onb h1{font-size:1.75rem;line-height:2.25rem;margin-bottom:8px}
+progress{width:100%;height:10px;accent-color:var(--action)}
+details{margin-top:8px}summary{cursor:pointer;color:var(--link);font-weight:600;min-height:44px;display:flex;align-items:center}
+.msg{max-width:85%;padding:12px 16px;border-radius:20px 20px 20px 4px;background:var(--surface);width:fit-content}
+.msg.user{margin-left:auto;border-radius:20px 20px 4px 20px;background:var(--primary-soft)}
+.suggest{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.suggest .option{margin:0;box-shadow:none}
+.composer button.soft{background:var(--action);color:var(--on-action);padding:0 18px;border-radius:999px}
+.explain{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}.explain .a2ui{margin-bottom:8px}
+.a2ui-stack>*+*,.a2ui-card>*+*{margin-top:8px}.a2ui-card{padding:12px;border-radius:12px;background:var(--subtle)}.a2ui-card h3{font-size:.875rem}
+.a2ui-money strong{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}.a2ui-analysis>p{margin-top:6px}.a2ui-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.voice-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.voice-row>span,.voice-row>input{flex:1 1 9rem;min-width:0}.voice-row button{white-space:nowrap;flex-shrink:0;min-height:44px;font-size:.8125rem;padding:0 14px}
+@media (max-width:1023px){#composer{position:sticky;bottom:calc(64px + 12px + var(--safe-bottom));z-index:1}}
+.agent-presence{align-items:flex-start;padding:16px}
+.agent-presence .pino-trend{margin-top:10px;background:var(--surface)}
+.preview{display:block;max-width:100%;max-height:220px;border-radius:12px;margin-top:8px}
+.pino{
+  --pino-size:48px;
+  display:block;
+  flex:none;
+  width:var(--pino-size);
+  height:var(--pino-size);
+  object-fit:contain;
+  filter:drop-shadow(0 4px 5px #17233B22);
+}
+.pino-sm{--pino-size:32px;filter:none}
+.pino-lg{--pino-size:96px}
+.pino-hero-image{--pino-size:192px}
+.pino-guide-image{--pino-size:44px}
+.agent-presence{display:flex;align-items:center;gap:16px;padding:16px 20px;background:var(--ai-bg);border:1px solid var(--ai-border);border-radius:20px}
+.agent-presence>div{min-width:0}
+.agent-presence h2{margin:0 0 2px}
+.pino-message{display:flex;align-items:flex-end;gap:8px}
+.pino-message .msg{margin:0}
+.chat{display:flex;flex-direction:column;min-height:calc(100dvh - 232px)}
+.chat-thread{flex:1;display:grid;gap:14px;align-content:start;padding-bottom:16px}
+.chat-row{display:flex;flex-direction:column;gap:4px;min-width:0}.chat-row.user{align-items:flex-end}
+.chat-row .pino-message{align-items:flex-end}.msg-time{font-size:.6875rem;color:var(--text-2);flex:none;padding:0 2px}
+.chat-row.user .msg-time{padding-right:6px}
+.chat-lead{margin:0 auto;text-align:center}
+.pino-stage{display:grid;justify-items:end;gap:0;padding:4px 0 0}
+.stage-bubble{margin:0;max-width:92%;padding:18px 22px;border-radius:28px;background:var(--subtle);color:var(--text);font-size:1.125rem;line-height:1.75rem;font-weight:600;box-shadow:0 8px 24px #17233B1A;animation:stage-in .3s ease-out}
+.stage-pino{margin-right:28px;margin-top:-4px;display:grid;justify-items:center}
+.stage-pino .pino{width:112px;height:112px;object-fit:contain}
+@keyframes stage-in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.stage-bubble{animation:none}}.msg.proposal{max-width:100%;width:100%}.chat-empty{text-align:center;display:grid;justify-items:center;gap:8px;padding:28px 0 8px}
+.chat-empty h2{font-size:1.375rem;margin:8px 0 0}
+.chat-note{font-size:.75rem;line-height:1.125rem;color:var(--text-2);max-width:30ch;margin:4px 0 0}
+.chat-flow{display:grid;gap:12px}
+.chat-row .msg>button{display:block;margin-top:8px;font-size:.75rem}
+.chat-dock{position:sticky;bottom:calc(64px + var(--safe-bottom));z-index:2;display:grid;gap:8px;padding-top:16px;background:linear-gradient(to bottom,transparent,var(--canvas) 24px)}
+.chat-dock:has(#pino-api-message:empty) #pino-api-message{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px;margin:0 -2px}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:.8125rem;font-weight:600;color:var(--text)}
+.chip svg{width:18px;height:18px;color:var(--link)}
+.chip:active{transform:scale(.97)}
+html{scroll-padding:72px 0 220px}
+input::placeholder,textarea::placeholder{color:var(--text-2);opacity:1}
+.composer .send:disabled{background:var(--border);color:var(--text-2)}
+.icon-btn.listening{background:var(--primary-soft);color:var(--link)}
+@media (min-width:1024px){.chat-dock{bottom:16px}}
+.pino-hero{display:grid;place-items:center;min-height:208px;margin-bottom:16px;background:radial-gradient(ellipse at 50% 58%,var(--primary-soft) 0%,transparent 66%)}
+.home-settings{display:flex;width:fit-content;margin:12px auto 0;background:none;color:var(--text-2);font-size:.8125rem}
+.pino-guide{
+  --pino-edge:max(10px,calc(var(--safe-right) + 6px));
+  --pino-size-lg:64px;
+  position:fixed;top:50%;margin-top:-48px;right:var(--pino-edge);z-index:3;
+}
+.pino-guide summary{
+  display:flex;flex-direction:column;align-items:flex-end;gap:6px;cursor:pointer;
+  list-style:none;color:var(--text);-webkit-tap-highlight-color:transparent;
+  touch-action:none;user-select:none;-webkit-touch-callout:none;
+}
+.pino-guide.pino-positioned{left:var(--pino-x);top:var(--pino-y);right:auto;margin-top:0}
+.pino-guide.pino-positioned .pino-guide-content{left:var(--pino-panel-x);top:var(--pino-panel-y);right:auto;transform:none;width:var(--pino-panel-width)}
+.pino-guide.pino-dragging summary{cursor:grabbing;outline:2px solid var(--focus);outline-offset:4px;border-radius:16px}
+.pino-guide.pino-dragging .pino-guide-portrait{animation:none}
+.pino-guide.pino-dragging .pino-guide-portrait{filter:drop-shadow(0 10px 14px rgba(20,30,60,.28))}
+.pino-guide summary::-webkit-details-marker{display:none}
+.pino-guide summary:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:16px}
+.pino-guide[open] .pino-guide-label{display:none}
+.pino-guide-label{
+  padding:6px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);
+  box-shadow:0 4px 12px #17233B14;font-size:.75rem;font-weight:600;white-space:nowrap;
+}
+/* 말풍선 꼬리: 포트레이트에 붙여서 말풍선의 overflow에 잘리지 않게 함. 방향은 data-bubble(기본 left) */
+.pino-guide[open] .pino-guide-portrait::after{content:"";position:absolute;width:12px;height:12px;background:var(--surface);border:0 solid var(--border);left:-16px;top:calc(50% - 6px);transform:rotate(45deg);border-width:1px 1px 0 0}
+.pino-guide[open][data-bubble=right] .pino-guide-portrait::after{left:calc(100% + 4px);border-width:0 0 1px 1px}
+.pino-guide[open][data-bubble=below] .pino-guide-portrait::after{left:calc(50% - 6px);top:calc(100% + 4px);border-width:1px 0 0 1px}
+.pino-guide[open][data-bubble=above] .pino-guide-portrait::after{left:calc(50% - 6px);top:-16px;border-width:0 1px 1px 0}
+.pino-guide-portrait{z-index:1;position:relative;display:grid;place-items:center;flex:none;width:var(--pino-size-lg);height:var(--pino-size-lg);pointer-events:none}
+.pino-guide-portrait>span{width:100%!important} /* @fino/pino 라이브러리가 만든 캐릭터를 칸에 맞춤 */
+.pino[data-spending="lower"]{filter:hue-rotate(-65deg)}
+.pino[data-spending="higher"]{filter:hue-rotate(43deg)}
+.pino[data-spending="insufficient"]{filter:saturate(.15)}
+.pino-guide-content{
+  position:fixed;top:50%;transform:translateY(-50%);right:calc(var(--pino-edge) + var(--pino-size-lg) + 12px);
+  width:min(264px,calc(100vw - var(--pino-edge) - var(--pino-size-lg) - 28px));
+  max-height:calc(100dvh - 64px - var(--safe-top) - var(--safe-bottom) - 48px);
+  overflow:auto;overscroll-behavior:contain;padding:16px;
+  border:0;border-radius:20px;background:var(--surface);
+  box-shadow:0 0 0 1px #17233B0F,0 2px 6px #17233B0F,0 16px 40px #17233B2E;
+}
+.pino-guide-heading{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+.pino-guide-heading h2{flex:1;min-width:0;margin:0;font-size:1rem;line-height:1.4rem;font-weight:700;text-wrap:balance}
+.pino-guide-heading .icon-btn{width:44px;height:44px;margin:-12px -14px 0 0;color:var(--text-2)}
+.pino-guide-heading .icon-btn svg{width:18px;height:18px}
+.pino-guide-content p{color:var(--text-2);font-size:.8125rem;line-height:1.3rem}
+.pino-trend{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--subtle)}
+.pino-trend-chip{display:inline-flex;align-items:center;gap:6px;font-size:.8125rem;font-weight:700;color:var(--text)}
+.pino-trend-chip i{width:8px;height:8px;border-radius:50%;flex:none}
+.pino-trend small{color:var(--text-2);font-size:.75rem;line-height:1.1rem}
+.pino-guide-actions{display:flex;flex-direction:column;align-items:stretch;gap:2px;margin-top:14px}
+.pino-guide-actions .btn.primary{min-height:44px;justify-content:center;font-size:.9375rem;box-shadow:none}
+.pino-guide-chat{display:flex;align-items:center;justify-content:center;gap:2px;min-height:40px;color:var(--link);font-size:.8125rem;font-weight:600;text-decoration:none}
+.pino-guide-chat svg{width:16px;height:16px}
+.pino-guide-content p.pino-guide-hint{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:4px;padding-top:10px;border-top:1px solid var(--border);font-size:.6875rem;color:var(--text-2)}
+.pino-guide-hint svg{width:12px;height:12px}
+.pino-guide[data-proactive] :is(.pino-trend,.pino-guide-hint){display:none}
+.pino-guide[data-proactive] .pino-guide-content{background:var(--subtle)}
+.pino-guide[data-proactive] .pino-guide-portrait::after{background:var(--subtle)}
+body:has(#sheet[open]) #pino-widget,
+body:has(main :is(input,textarea,[contenteditable="true"]):focus) #pino-widget{display:none}
+@media(max-width:599px){.pino-guide-label{display:none}}
+.pino-motion-stage{
+  display:grid;
+  place-items:center;
+  min-height:clamp(344px,78vw,412px);
+  padding:64px 16px 26px;
+  background:radial-gradient(ellipse at 50% 60%,var(--primary-soft),var(--surface) 72%);
+  border:1px solid var(--border);
+  border-radius:24px;
+  overflow:hidden;
+}
+.pino-rig{position:relative;width:min(100%,280px);aspect-ratio:1;isolation:isolate}
+.pino-rig canvas{display:none}
+.pino-rig.pino-ready{width:min(100%,376px)}
+.pino-rig.pino-ready canvas{display:block;width:100%;height:100%}
+.pino-rig.pino-ready :is(.pino-rig-body,.pino-rig-shadow){display:none}
+.pino-motion-stage:has(.pino-ready){padding:12px 8px}
+.pino-rig-body,.pino-rig .pino{position:absolute;inset:0;width:100%;height:100%}
+.pino-rig-body{transform-origin:50% 94%}
+.pino-rig .pino{filter:none}
+.pino-rig-shadow{
+  position:absolute;left:24%;bottom:1.8%;width:52%;height:5%;border-radius:50%;
+  background:#192D6242;filter:blur(5px)
+}
+.pino-motion-caption{min-height:44px;margin:12px 0;color:var(--text-2)}
+.pino-motion-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.pino-motion-grid button{min-height:48px}
+.pino-motion-stop{margin-top:12px}
+.pino-motion-opt-in{display:none;gap:8px;align-items:center}
+.pino-motion-opt-in input{accent-color:var(--action)}
+@media(prefers-reduced-motion:reduce){.pino-motion-opt-in{display:flex}}
+@media(min-width:1024px){
+  .pino-guide{--pino-edge:max(24px,calc(var(--safe-right) + 12px));--pino-size-lg:88px;margin-top:-72px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .pino-guide:not([open]) .pino-guide-portrait{animation:pino-float 3.2s ease-in-out infinite}
+}
+@keyframes pino-float{50%{transform:translateY(-8px)}}
+@media(prefers-reduced-motion:no-preference){
+  .pino-hero-image[data-motion=greet]{animation:pino-greet 680ms ease-in-out}
+}
+.pino-rig[data-motion=greet]{--duration:1500ms}
+.pino-rig[data-motion=breathe]{--duration:2820ms}
+.pino-rig[data-motion=listen]{--duration:1650ms}
+.pino-rig[data-motion=think]{--duration:1900ms}
+.pino-rig[data-motion=guide]{--duration:1450ms}
+.pino-rig[data-motion=nod]{--duration:1120ms}
+.pino-rig[data-motion=hop]{--duration:1050ms}
+.pino-rig[data-motion=walk]{--duration:3260ms}
+.pino-rig[data-motion=springGreet]{--duration:3090ms}
+.pino-rig[data-motion=greet] .pino-rig-body{--motion:pino-greet}
+.pino-rig[data-motion=breathe] .pino-rig-body{--motion:pino-breathe}
+.pino-rig[data-motion=listen] .pino-rig-body{--motion:pino-listen}
+.pino-rig[data-motion=think] .pino-rig-body{--motion:pino-think}
+.pino-rig[data-motion=guide] .pino-rig-body{--motion:pino-guide}
+.pino-rig[data-motion=nod] .pino-rig-body{--motion:pino-nod}
+.pino-rig[data-motion=hop] .pino-rig-body{--motion:pino-hop}
+.pino-rig[data-motion=hop] .pino-rig-shadow{--motion:pino-hop-shadow}
+.pino-rig[data-motion=walk] .pino-rig-body{--motion:pino-guide}
+.pino-rig[data-motion=springGreet] .pino-rig-body{--motion:pino-spring-greet}
+.pino-rig-body,.pino-rig-shadow{
+  animation-name:var(--motion,none);
+  animation-duration:var(--duration,0ms);
+  animation-timing-function:ease-in-out;
+  animation-fill-mode:both;
+}
+@keyframes pino-greet{
+  18%{transform:translate(2%,2%) rotate(6deg) scale(1.03,.95)}
+  36%,70%{transform:translate(-4%,-3%) rotate(-9deg) scale(.99,1.035)}
+  86%{transform:translate(1%,0) rotate(3deg)}
+}
+@keyframes pino-breathe{
+  10%{transform:scale(.975,1)}
+  44%,53%{transform:scale(1.135,1)}
+  81%{transform:scale(.97,1)}
+}
+@keyframes pino-listen{
+  18%{transform:translateX(-3%) rotate(-7deg)}
+  42%,73%{transform:translateX(11%) rotate(17deg) scale(.98,1.04)}
+  91%{transform:rotate(-4deg)}
+}
+@keyframes pino-think{
+  20%{transform:translateX(-7%) rotate(-11deg)}
+  45%,73%{transform:translateX(5%) rotate(9deg) scale(1.01,.96)}
+  87%{transform:rotate(-5deg)}
+}
+@keyframes pino-guide{
+  16%{transform:translateX(5%) rotate(5deg) scale(1.04,.96)}
+  42%,70%{transform:translateX(-18%) rotate(-12deg) scale(.99,1.025)}
+  90%{transform:translateX(2%) rotate(3deg)}
+}
+@keyframes pino-nod{
+  13%{transform:translateY(-2%) scaleY(1.03)}
+  32%,39%{transform:translateY(5%) scaleY(.88)}
+  57%{transform:translateY(-1%)}
+  72%{transform:translateY(2%) scaleY(.96)}
+}
+@keyframes pino-hop{
+  20%{transform:translateY(2%) scale(1.13,.82)}
+  33%{transform:translateY(-24%) scale(.94,1.12)}
+  49%{transform:translateY(-32%) rotate(-6deg) scale(1.035,.99)}
+  63%{transform:translateY(-17%) rotate(5deg) scale(.97,1.04)}
+  76%{transform:scale(1.15,.80)}
+  90%{transform:translateY(-4%) scale(.98,1.04)}
+}
+@keyframes pino-hop-shadow{
+  20%,76%{transform:scale(1.12);opacity:.92}
+  49%{transform:scale(.62);opacity:.28}
+}
+@keyframes pino-spring-greet{
+  6%{transform:translateX(4%) rotate(5deg)}
+  24%{transform:translateX(-15%) scale(1.08,.90)}
+  36%{transform:translate(-4%,-26%) rotate(9deg)}
+  47%{transform:translateX(5%) scale(1.08,.90)}
+  58%{transform:rotate(-6deg) scale(.99,1.04)}
+  70%,82%{transform:rotate(-5deg)}
+  76%,90%{transform:rotate(3deg)}
+}
+dialog{width:min(480px,100%);max-width:100%;max-height:calc(100dvh - 24px - var(--safe-top));overscroll-behavior:contain;border:0;padding:24px 20px calc(20px + var(--safe-bottom));background:var(--surface);color:var(--text);margin:auto auto 0;border-radius:20px 20px 0 0}
+@media (min-width:600px){dialog{margin:auto;border-radius:20px}}
+dialog::backdrop{background:var(--overlay)}
+@media (prefers-reduced-motion:no-preference){button,.quick a{transition:background-color 160ms,transform 160ms}dialog[open]{animation:up 280ms cubic-bezier(.22,.61,.36,1)}@keyframes up{from{transform:translateY(24px);opacity:0}}}
+
+/* ===== 간격·타입 리듬 (4px 스케일) =====
+   카드 안 요소 12 · 카드 사이 12 · 섹션 제목 위 24/아래 8 · 제목과 보조 문구 4 · 바깥 여백 20
+   글자: 제목 24/32, 카드 제목 18/26, 소제목 15/22(굵게), 본문 15/22, 보조 13/19 */
+body{line-height:1.47}
+.sub{font-size:.8125rem;line-height:1.1875rem}
+h3{line-height:1.375rem}
+.stack>*+*{margin-top:12px}
+.stack>h2,.stack>h3{margin:12px 0 -4px}
+.card>*+*{margin-top:12px}
+.card>h2,.card>h3{margin-bottom:0}
+.card>:is(h2,h3)+.sub,.card>.money+.sub,.card>.sub+.sub{margin-top:4px}
+.card-head{margin-bottom:0}
+.card-head+*{margin-top:4px}
+.card>.actions,.card>.block{margin-top:16px}
+dl{gap:10px 16px}
+.card>dl,.card>progress{margin-top:16px}
+ul.rows>li{padding:14px 0}
+.quick{gap:12px}
+.quick :is(a,button){min-height:0;padding:16px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;row-gap:2px;align-content:start;justify-items:start}
+.quick :is(a,button)>span:first-child{grid-row:auto;margin-bottom:12px}
+.quick :is(a,button) strong{align-self:auto}
+.goal-item+.goal-item{margin-top:20px;padding-top:20px;border-top:1px solid var(--border)}
+.goal-item>*+*{margin-top:8px}
+.goal-item .row button{background:none;padding:0 8px;min-width:44px;min-height:44px;margin:-8px -8px -8px 0}
+.card>.money+*{margin-top:8px}
+.card>p:not(.sub)+.sub,.card>.sub+details{margin-top:4px}
+.card>details{margin-top:4px}
+.card>details+.actions{margin-top:8px}
+dl{column-gap:0}dt{padding-right:16px}
+dl .total{padding-top:12px;margin-top:2px}
+.card>ul.rows{margin-top:12px}
+label{margin:0}
+.card>label,.card>*+label{margin-top:20px}.card>label:first-child{margin-top:0}
+.card>label+*{margin-top:8px}
+.card>:is(input,select)+.sub{margin-top:8px}
+.card>:is(input,select)+:is(.sub,.alert){margin-top:8px}
+form>label{margin-top:20px}form>label:first-child{margin-top:0}
+form>label+*{margin-top:8px}form>:is(input,select)+:is(button,.actions){margin-top:16px}
+form>*+*:not(label){margin-top:12px}form>label+*:not(label){margin-top:8px}
+.card>form{margin-top:16px}
+.a2ui>*+*{margin-top:12px}.a2ui>.a2ui-actions{margin-top:16px}
+.chat-lead{max-width:none}
+.msg.proposal{padding:16px}
+
+.cmp-group{display:grid;gap:12px}.cmp-track{height:10px;border-radius:999px;background:var(--subtle);overflow:hidden;margin-top:4px}
+.cmp-track i{display:block;height:100%;border-radius:999px;background:var(--text-2)}.cmp-track i.after{background:var(--action)}.cmp-track i.warn{background:var(--err)}
+@media (prefers-reduced-motion:no-preference){.cmp-track i{transition:width .2s}}
+.a2ui-compare h4{margin:0 0 8px;font-size:.9375rem}.a2ui-compare .cmp-group+.cmp-group{margin-top:12px}
+.pino-message .msg:has(.a2ui){flex:1;min-width:0;max-width:none}
+.sheet-body>*+*{margin-top:12px}.sheet-body>h3{margin-top:20px;margin-bottom:-4px}.sheet-body>.actions+button{margin-top:8px}
+
+.chat.start .chat-thread{align-content:center;padding-bottom:8px}
+.chat-start{display:grid;justify-items:center;gap:12px;text-align:center}.chat-start h2{margin:0}.chat-start .sub{margin:-8px 0 0}
+.start-pino .pino{width:112px;height:112px;object-fit:contain}
+.summary-row{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-radius:12px;background:var(--primary-soft);color:var(--link);font-weight:600;font-size:.9375rem}
+.summary-row svg{width:18px;height:18px}.summary-row[aria-expanded=true] svg{transform:rotate(90deg)}
+.start-proposals{display:grid;gap:12px;width:100%;text-align:left}
+.prompts{display:grid;gap:8px;width:100%}.prompts .chip{justify-content:center;width:100%;min-height:48px;font-size:.9375rem}
+
+.voice-mode{position:fixed;inset:0;z-index:60;background:var(--canvas);display:grid;grid-template-rows:auto 1fr auto auto;gap:12px;padding:calc(16px + var(--safe-top)) 20px calc(16px + var(--safe-bottom));overflow-y:auto}
+.voice-mode h2{margin:0;font-size:1.5rem}.voice-stage{display:grid;align-content:center;justify-items:center;gap:12px;text-align:center}
+.voice-state{margin:0;font-size:1.125rem;font-weight:600}.voice-pino .pino{width:160px;height:160px;object-fit:contain}
+.voice-pino.live{border-radius:50%;box-shadow:0 0 0 14px var(--primary-soft)}
+.wave{display:flex;gap:6px;align-items:center;height:40px}.wave i{width:6px;height:10px;border-radius:3px;background:var(--action)}
+@media (prefers-reduced-motion:no-preference){.wave.on i{animation:wave .9s ease-in-out infinite alternate}.wave.on i:nth-child(2){animation-delay:.15s}.wave.on i:nth-child(3){animation-delay:.3s}.wave.on i:nth-child(4){animation-delay:.1s}.wave.on i:nth-child(5){animation-delay:.25s}}
+@keyframes wave{to{height:36px}}.wave.on i{height:24px}
+.voice-text{min-height:1.5rem;margin:0;color:var(--text)}.voice-reply{margin:0;color:var(--text-2)}
+.voice-controls{display:flex;justify-content:center;gap:20px}.icon-btn.round{width:56px;height:56px;border-radius:50%;background:var(--primary-soft);color:var(--link)}
+.icon-btn.round[aria-pressed=true]{background:var(--action);color:var(--on-action)}.icon-btn.round.end{background:var(--err-bg);color:var(--err)}
+.voice-note{text-align:center;margin:0}body:has(.voice-mode) #pino-widget{display:none}
+.onb .cmp-group{margin:12px 0}.onb .card .money{display:block}
+.brief{display:grid;gap:4px}.brief h2{margin:0;font-size:1.0625rem}.brief .money{margin:4px 0}.brief p{margin:0}
+.wordmark{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;color:var(--link)}.wordmark i{font-style:normal}
+.status-chip{justify-self:start;margin:-8px 0 0;padding:4px 10px;border-radius:999px;background:var(--subtle);color:var(--text-2);font-size:.75rem}
+.brief .money{font-size:2rem}
+.stack.has-pino{padding-bottom:96px}
+.stack>section>h2{font-size:1rem;margin:0 0 8px}
+.new-hero{display:grid;gap:12px;padding:32px 0 8px}.stack>.new-hero>h2{font-size:1.5rem;margin:0}.new-hero .sub{margin:0 0 8px}
+.done-row,.goal-row{text-decoration:none}
+.done-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:8px 4px;color:var(--text-2)}.done-row span{display:grid}.done-row small{font-size:.75rem}.done-row b{font-weight:600;font-variant-numeric:tabular-nums}
+.todo-row+.done-row{margin-top:4px}
+.goal-row{display:grid;gap:6px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;color:inherit}.goal-row h3{margin:0;font-size:.9375rem}.goal-row .pct{font-weight:600;font-variant-numeric:tabular-nums}.goal-row small{color:var(--text-2)}
+.soft.on{background:var(--primary-soft);color:var(--link);box-shadow:inset 0 0 0 1.5px var(--action)}
+/* 스크롤 중에는 피노가 콘텐츠를 가리지 않게 작게 물러나고, 멈추면 돌아와요 */
+.pino-guide:not([open]) summary{transition:opacity .2s,transform .2s}
+.pino-guide.pino-scrolling:not([open]) summary{opacity:.3;transform:scale(.7)}
+@media (prefers-reduced-motion:reduce){.pino-guide:not([open]) summary{transition:none}}
+.todo-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;min-height:56px}.todo-row .lead{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--primary-soft);color:var(--link)}.todo-row>span:nth-child(2){flex:1;display:grid;gap:2px}.todo-row small{color:var(--text-2);font-size:.8125rem}.todo-row>svg{width:18px;height:18px;color:var(--text-2)}
+
+/* 입력창: 테두리만 있는 알약형 한 줄. 왼쪽 첨부 · 가운데 입력 · 오른쪽 원형 주 버튼 (플리토·제타 챗봇 참고) */
+.chat-dock{background:var(--canvas);padding:8px 0 12px;gap:8px}
+.chat-dock::before{content:"";position:absolute;left:0;right:0;top:-16px;height:16px;background:linear-gradient(transparent,var(--canvas));pointer-events:none}
+.chat .chat-thread{padding-bottom:24px}
+.composer{--c-btn:44px;--c-line:24px;display:flex;align-items:flex-end;gap:8px;min-height:56px;padding:5px;background:var(--surface);border:1px solid var(--border);border-radius:28px;transition:border-color .15s,box-shadow .15s}
+.composer:hover{border-color:var(--border-strong)}
+.composer>*+*{margin-top:0}
+.composer:focus-within{border-color:var(--action);box-shadow:0 0 0 3px #365DC926}
+@media (max-width:1023px){#composer{position:static}}
+.composer textarea{flex:1;min-width:0;display:block;resize:none;border:0;outline:0;background:none;color:var(--text);font:inherit;font-size:1rem;line-height:var(--c-line);height:var(--c-btn);max-height:calc(var(--c-line)*4 + 20px);padding:10px 4px;overflow-y:auto;scrollbar-width:thin}
+.composer textarea::placeholder{font-size:.9375rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.composer .icon-btn,.composer .send{flex:none;display:grid;place-items:center;width:var(--c-btn);height:var(--c-btn);padding:0;border-radius:50%;transition:background .15s,transform .1s}
+.composer .icon-btn:active,.composer .send:active{transform:scale(.94)}
+.composer .icon-btn svg,.composer .send svg{width:24px;height:24px}
+.composer .attach{background:none;color:var(--text-2)}
+.composer .attach:hover{background:var(--subtle);color:var(--text)}
+.composer .mic:not(.listening),.composer .send:not(:disabled){background:var(--action);color:var(--on-action)}
+.composer:has(.mic):not(.has-text) .send,.composer.has-text .mic{display:none}
+@media (max-width:359px){.composer{gap:4px;padding:5px 4px}.composer textarea{padding-inline:2px}}
+.composer:has(input){align-items:center}
+.composer input:not([type=file]){flex:1;min-width:0;border:0;background:none;padding:0 4px;min-height:44px;font-size:1rem;color:var(--text)}
+/* 상품 사진 추가: 기본 파일 선택창 대신 점선 타일 */
+.file-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.photo-pick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;margin:0;border:1.5px dashed var(--border-strong);border-radius:12px;background:var(--surface);color:var(--link);font-weight:600;font-size:.9375rem;cursor:pointer}
+.photo-pick svg{width:20px;height:20px}.photo-pick:hover{background:var(--primary-soft)}
+.file-hidden:focus-visible+.photo-pick{outline:2px solid var(--action);outline-offset:2px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" onclick="event.preventDefault();document.getElementById('main').focus()">본문으로 건너뛰기</a>
+<nav aria-label="주 메뉴"></nav>
+<main id="main" tabindex="-1"></main>
+<aside aria-label="금융 맥락"></aside>
+<div id="pino-widget"></div>
+<dialog id="sheet" aria-labelledby="ap-h"></dialog>
+<div id="live" aria-live="polite" class="skip"></div>
+<script id="engine">
+// 금융 계산 엔진: 원 단위 정수, 결정론적. (PRD §8) 실제 서비스에서는 서버에서 실행.
+// 날짜별 현금 흐름: date까지 알려진 일정과 그 시점의 최대 구매 가능 금액.
+// 이미 필수 지출에 반영된 출금(reflected)은 다시 빼지 않고, 확정되지 않은 입금(예상 소득)은 더하지 않는다.
+function availableOn(s, upcoming, date){
+  const events = upcoming.filter(e => e.date <= date).sort((a, b) => a.date.localeCompare(b.date));
+  const extra = events.filter(e => e.amount < 0 && !e.reflected).reduce((sum, e) => sum - e.amount, 0);
+  return {amount: Math.max(0, available(s) - extra), events};
+}
+const available = s => s.cash - s.essentials - s.protectedFund - s.savings - s.irregular - s.reserved;
+const daily = (amount, days) => days > 0 && amount >= 0 ? Math.floor(amount / days) : null;
+const toWon = v => { const n = Number(v); return Number.isSafeInteger(n) && n >= 0 ? n : 0; };
+// 비정기 예산 우선 → 남은 금액을 생활비/저축에서 충당. 보호 자금은 건드리지 않음.
+function eventPlan(s, amount, livingCut, saveCut){
+  const fromIrregular = Math.min(s.irregular, amount);
+  const need = amount - fromIrregular;
+  const shortfall = need - livingCut - saveCut;
+  const next = {...s, irregular: s.irregular - fromIrregular, savings: s.savings - saveCut, reserved: s.reserved + amount};
+  const valid = amount > 0 && shortfall === 0 && saveCut <= s.savings && available(next) >= 0;
+  return {fromIrregular, need, shortfall, next, valid};
+}
+const balancedSaveCut = (s, need) => Math.min(s.savings, need - Math.floor(need / 20000) * 10000);
+// 정산: 예정 지출을 실제 거래로 대체. savingsDelta는 저축 계획 조정(+증액 / −감액).
+const settle = (s, estimate, actual, savingsDelta) =>
+  ({...s, cash: s.cash - actual, reserved: s.reserved - estimate, savings: s.savings + savingsDelta});
+// 목표: 'YYYY-MM' 기준 남은 개월과 월 필요액(원 단위 올림).
+const monthsBetween = (from, to) => (+to.slice(0,4) - +from.slice(0,4)) * 12 + (+to.slice(5,7) - +from.slice(5,7));
+const monthlyNeeded = (target, saved, months) => Math.ceil(Math.max(0, target - saved) / Math.max(1, months));
+function spendingTrend(transactions, today){
+  const asOf = Date.parse(today);
+  const recent = {total:0, days:new Set()}, previous = {total:0, days:new Set()};
+  for (const [date,, amount] of transactions){
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isSafeInteger(amount) || amount >= 0) continue;
+    const age = (asOf - Date.parse(date)) / 86400000;
+    if (!(age >= 0 && age < 14)) continue;
+    const period = age < 7 ? recent : previous;
+    period.total -= amount;
+    period.days.add(date);
+  }
+  let change = 'insufficient';
+  if (recent.days.size >= 2 && previous.days.size >= 2){
+    if (recent.total * 5 <= previous.total * 4) change = 'lower';
+    else if (recent.total * 5 >= previous.total * 6) change = 'higher';
+    else change = 'similar';
+  }
+  return {change, recent:recent.total, previous:previous.total};
+}
+</script>
+
+<script>
+'use strict';
+const TTL = 10 * 60 * 1000, TODAY = '2026-12-01';
+
+// 가상 데이터 체험 상태. 직접 입력 모드는 가상 항목을 비워 섞지 않음.
+const seed = () => ({
+  mode: 'demo', days: 18, version: 1,
+  money: {cash:2470000, essentials:700000, protectedFund:1000000, savings:300000, irregular:50000, reserved:0},
+  event: {status:'candidate', name:'민지 결혼식', date:'2026-12-12', amount:0, saveCut:0, actual:null, delta:0},
+  buy: {price:180000, mode:'now', adjusted:120000, date:'2026-12-20', done:null, img:null},
+  goals: [{name:'여행 저축', target:2400000, actual:900000, due:'2027-06'}],
+  goalDraft: null, goalIdx: -1, decisions: [],
+  upcoming: [{date:'2026-12-05', label:'카드 대금', amount:-380000, reflected:true}, {date:'2026-12-19', label:'급여 예정', amount:3200000, reflected:false}],
+  flow: null, chat: [], notice: '', log: [],
+  rules: ['경조사는 관계를 우선해요. 금액을 줄이라고 권하지 않아요.', '여행 저축은 가능하면 지켜요.'],
+  cal: 'expired', // connected | expired | off
+  prefs: {analytics:false, inApp:true, quiet:true, hideAmount:true, pinoWidget:true, homeGoal:true, device:false},
+  tx: [['2026-11-30','편의점',-8200,'승인'],['2026-11-29','교통카드 충전',-30000,'승인'],['2026-11-28','점심',-11000,'승인'],['2026-11-25','급여',3200000,'입금 확인'],['2026-11-23','장보기',-52000,'승인'],['2026-11-20','외식',-23000,'승인']],
+  tasks: [
+    {id:1, name:'급여 주기 생활비 점검', scope:'잔액·예정 지출 조회', every:'매일', until:'2026-12-31', notify:'생활비 부족 위험', state:'active', last:'12.01 09:00 성공', runs:['12.01 09:00 성공 · 위험 없음','11.30 09:00 성공 · 위험 없음']},
+    {id:2, name:'캘린더 일정 변경 확인', scope:'선택한 캘린더 읽기', every:'6시간마다', until:'2027-03-01', notify:'일정 추가·변경·취소', state:'limited', needsCal:true, last:'11.30 18:00 성공', runs:['12.01 00:00 실패 · 권한 만료','11.30 18:00 성공']},
+  ],
+  notes: [
+    {key:'event', sev:'warn', title:'새 일정 후보가 있어요', body:'참석과 비용을 확인해 주세요.', href:'#home', read:false},
+    {key:'cal', sev:'err', title:'캘린더를 다시 연결해 주세요', body:'일정 변경을 확인하지 못하고 있어요.', href:'#settings', read:false},
+  ],
+});
+let S = seed();
+const O = {step:0, mode:'demo', error:''}; // 온보딩 진행 상태
+
+const $ = q => document.querySelector(q);
+const serviceApi = () => typeof finoApi === 'undefined' ? null : finoApi;
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won = n => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ko-KR') + '원';
+const perDay = n => daily(n, S.days) === null ? '하루 평균 표시 불가' : '하루 약 ' + won(daily(n, S.days));
+const hm = d => new Date(d).toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'});
+const modeLabel = () => S.mode === 'demo' ? '가상 데이터' : '직접 입력';
+const spendingDate = () => S.mode === 'demo' ? TODAY : new Date().toLocaleDateString('sv-SE');
+const PINO_SPENDING = {
+  lower: {label:'지출 감소', color:'#248D8F'},
+  similar: {label:'지출 비슷', color:'#365DC9'},
+  higher: {label:'지출 증가', color:'#7554CA'},
+  insufficient: {label:'비교할 지출 기록 부족', color:'#365DC9'},
+};
+function pinoSpending(){
+  const {change, recent, previous} = spendingTrend(S.tx, spendingDate());
+  const detail = change === 'insufficient'
+    ? '최근 7일과 직전 7일에 각각 2일 이상의 지출 기록이 필요해요.'
+    : `최근 7일 ${won(recent)} · 직전 7일 ${won(previous)}`;
+  return {change, ...PINO_SPENDING[change], detail};
+}
+const pinoSpendingCopy = trend => `<p class="sub pino-spending"><strong>소비 흐름 · ${trend.label}</strong><br>${trend.detail} · ${modeLabel()}</p>`;
+const say = t => { $('#live').textContent = t; };
+const audit = t => S.log.unshift(`${hm(Date.now())} · ${t}`);
+const notify = n => {
+  if (S.notes.some(x => x.key === n.key)) return;
+  S.notes.unshift({read:false, sev:'', ...n});
+  devicePush(n);
+};
+// 기기 알림: 사용자가 켜고 권한을 허용했고, 앱 탭이 가려져 있을 때만. 조용한 시간(22~08시)과 금액 숨김을 따른다. 앱이 닫히면 보낼 수 없다.
+function devicePush(n){
+  const hour = new Date().getHours();
+  if (!S.prefs.device || !S.prefs.inApp || globalThis.Notification?.permission !== 'granted' || !document.hidden) return;
+  if (S.prefs.quiet && (hour >= 22 || hour < 8)) return;
+  try { new Notification(n.title, {body: S.prefs.hideAmount ? 'FINO에서 확인해 주세요.' : n.body, tag:n.key}); } catch {}
+}
+const dl = rows => '<dl>' + rows.map(([k, v, c]) => `<dt class="${c||''}">${k}</dt><dd class="${c||''}">${v}</dd>`).join('') + '</dl>';
+const num = (id, name, value, extra='') => `<input id="${id}" name="${name}" type="number" inputmode="numeric" min="0" max="1000000000" step="1000" value="${value}" ${extra}>`;
+
+const ICON = {
+  // Lucide (ISC) — https://lucide.dev
+  move:'<circle cx="9" cy="5" r="1" /> <circle cx="9" cy="12" r="1" /> <circle cx="9" cy="19" r="1" /> <circle cx="15" cy="5" r="1" /> <circle cx="15" cy="12" r="1" /> <circle cx="15" cy="19" r="1" />',
+  home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />   <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />',
+  ai:'<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />   <path d="M20 2v4" />   <path d="M22 4h-4" />   <circle cx="4" cy="20" r="2" />',
+  tasks:'<path d="M8 2v3" />   <path d="M16 2v3" />   <rect x="3" y="3" width="18" height="18" rx="2" />   <path d="M3 9h18" />   <path d="m9 15 2 2 4-4" />',
+  money:'<path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" />   <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />',
+  alerts:'<path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />',
+  settings:'<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" />',
+  chev:'<path d="m9 18 6-6-6-6" />',
+  back:'<path d="m15 18-6-6 6-6" />',
+  close:'<path d="M18 6 6 18" /> <path d="m6 6 12 12" />',
+  mic:'<path d="M12 19v3" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <rect x="9" y="2" width="6" height="13" rx="3" />',
+  send:'<path d="M12 19V5" /> <path d="m5 12 7-7 7 7" />',
+  image:'<rect width="18" height="18" x="3" y="3" rx="2" ry="2" /> <circle cx="9" cy="9" r="2" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />',
+  event:'<path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /> <path d="M8 13h.01" /> <path d="M12 13h.01" /> <path d="M16 13h.01" /> <path d="M8 17h.01" /> <path d="M12 17h.01" /> <path d="M16 17h.01" />',
+  buy:'<path d="M13 16H8" /> <path d="M14 8H8" /> <path d="M16 12H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" />',
+  goal:'<circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" />',
+  savings:'<path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" /> <path d="M16 10h.01" /> <path d="M2 8v1a2 2 0 0 0 2 2h1" />',
+  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" />',
+  card:'<rect width="20" height="14" x="2" y="5" rx="2" /> <line x1="2" x2="22" y1="10" y2="10" /> <path d="M6 14h2" />',
+  plus:'<path d="M5 12h14" /> <path d="M12 5v14" />',
+  bag:'<path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" />',
+  tune:'<path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" />',
+  brain:'<path d="M12 18V5" /> <path d="M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4" /> <path d="M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294" /> <path d="M17.996 5.125a4 4 0 012.526 5.77" /> <path d="M18 18a4 4 0 002-7.465" /> <path d="M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517" /> <path d="M6 18a4 4 0 01-2-7.465" /> <path d="M6.004 5.125a4 4 0 00-2.526 5.77" />',
+  reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" />',
+  alert:'<circle cx="12" cy="12" r="10" /> <line x1="12" x2="12" y1="8" y2="12" /> <line x1="12" x2="12.01" y1="16" y2="16" />',
+};
+const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const header = (title, {back, right=''}={}) => `<header class="page"><div class="head-l">${back ? `<a class="icon-btn" href="${back}" aria-label="뒤로">${ic('back')}</a>` : ''}<h1>${title}</h1></div><div class="head-l">${right}</div></header>`;
+const cardHead = (title, href) => `<a class="card-head" href="${href}"><h2>${title}</h2>${ic('chev')}</a>`;
+const navRow = (href, label, value='', icon='') => `<li><a class="navrow" href="${href}">${icon ? `<i class="lead">${ic(icon)}</i>` : ''}<span>${label}</span><em>${value}</em>${ic('chev')}</a></li>`;
+const badge = (cls, t) => `<span class="badge ${cls}">${t}</span>`;
+function pino(size, {motion, layer, spending}={}){
+  const width = size === 'hero-image' ? 480 : 128;
+  const asset = `pino/assets/pino-v2-${width}`;
+  return `<img class="pino pino-${size}${layer ? ` pino-rig-${layer}` : ''}" src="${asset}.webp" data-pino-fallback="${asset}.png" ${motion ? `data-motion="${motion}"` : ''} ${spending ? `data-spending="${spending.change}" data-pino-color="${spending.color}"` : ''} width="${width}" height="${width}" alt="" decoding="async">`;
+}
+
+const PINO_MOTIONS = new Map([
+  ['greet', ['인사', '팔을 들어 좌우로 흔들어요.']],
+  ['breathe', ['숨 쉬기', '시선을 유지한 채 몸통이 옆으로 천천히 넓어졌다 돌아와요.']],
+  ['listen', ['듣기', '한쪽으로 몸을 내밀어 귀 기울여요.']],
+  ['think', ['생각하기', '고개를 기울이고 팔을 얼굴 쪽으로 가져가요.']],
+  ['guide', ['안내하기', '본문 쪽으로 한 발 다가가 팔로 방향을 알려요.']],
+  ['nod', ['끄덕이기', '두 발을 딛고 상체를 앞으로 빠르게 숙였다가 세워요.']],
+  ['hop', ['작은 점프', '몸을 낮췄다가 팔을 펼치며 뛰고, 착지할 때 몸이 눌려요.']],
+  ['walk', ['걸음과 방향 전환', '양발을 번갈아 딛고, 몸을 돌려 제자리로 돌아와요.']],
+  ['springGreet', ['뛰어와 인사', '옆으로 두 걸음 디딘 뒤 뛰어올라 착지하고, 몸의 균형을 잡으면서 팔을 흔들어요.']],
+]);
+
+function pinoMotions(){
+  return `${header('피노 모션 미리보기', {back:'#onboarding'})}
+    <div class="pino-motion-stage" aria-hidden="true">
+      <div class="pino-rig">
+        <canvas class="pino-stage-canvas" width="400" height="400"></canvas>
+        <span class="pino-rig-shadow"></span>
+        <div class="pino-rig-body">
+          ${pino('hero-image',{layer:'torso'})}
+        </div>
+      </div>
+    </div>
+    <p class="pino-motion-caption" role="status">동작을 선택하면 한 번 재생해요.</p>
+    <div class="pino-motion-grid">${Array.from(PINO_MOTIONS, ([key, [label]]) =>
+      `<button class="soft" data-act="pino-play" data-motion="${key}">${label}</button>`).join('')}</div>
+    <button class="pino-motion-stop" data-act="pino-stop">동작 정지</button>
+    <label class="pino-motion-opt-in"><input type="checkbox" id="pino-play-with-motion"> 이 미리보기에서만 모션 허용</label>`;
+}
+
+let pinoStage;
+let pinoScripts;
+let pinoPlayRequest = 0;
+function loadPinoScripts(){
+  return pinoScripts ??= Promise.all([
+    import('./pino/pino-motion.js'),
+    import('./pino/pino-rig.js').catch(() => ({})),
+  ]).then(([motion,rig]) => ({...motion,...rig}));
+}
+
+function loadPinoStage(){
+  let canvas = $('.pino-motion-stage .pino-stage-canvas');
+  const original = $('.pino-rig-torso');
+  return Promise.all([loadPinoScripts(), original.decode()]).then(([{createPinoRig,createPinoStage}]) => {
+    if (!canvas.isConnected) return null;
+    if (pinoStage) return pinoStage.available ? pinoStage : null;
+    try {
+      pinoStage = createPinoRig(canvas, original);
+    } catch {
+      // If the 3D renderer claimed the canvas, the fallback needs a fresh one.
+      const replacement = canvas.cloneNode();
+      canvas.replaceWith(replacement);
+      canvas = replacement;
+      pinoStage = createPinoStage(canvas, original);
+    }
+    canvas.parentElement.classList.add('pino-ready');
+    canvas.addEventListener('webglcontextrestored', () => {
+      if (!canvas.isConnected) return;
+      pinoStage?.dispose();
+      pinoStage = null;
+      loadPinoStage();
+    },{once:true});
+    return pinoStage;
+  }).catch(() => null);
+}
+
+function playPinoMotion(key){
+  const preview = $('.pino-rig');
+  const caption = $('.pino-motion-caption');
+  delete preview.dataset.motion;
+  const request = ++pinoPlayRequest;
+
+  const motion = PINO_MOTIONS.get(key);
+  if (!motion) {
+    pinoStage?.stop();
+    caption.textContent = '기본 자세로 돌아왔어요.';
+    return;
+  }
+
+  const [label, description] = motion;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !$('#pino-play-with-motion')?.checked;
+  caption.textContent = `${label} · ${description}${reduced ? ' 모션 줄이기가 켜져 있어요. 아래에서 미리보기 모션을 허용할 수 있어요.' : ''}`;
+  if (reduced) {
+    pinoStage?.stop();
+    return;
+  }
+
+  const playFallback = () => {
+    // Commit the resting pose so selecting the same motion restarts it.
+    void preview.offsetWidth;
+    preview.dataset.motion = key;
+  };
+  if (!$('.pino-motion-stage .pino-stage-canvas')) return playFallback();
+  loadPinoStage().then(stage => {
+    if (request !== pinoPlayRequest || !preview.isConnected) return;
+    if (!stage) return playFallback();
+    preview.dataset.motion = key;
+    stage.play(key, () => { delete preview.dataset.motion; });
+  });
+}
+
+// 홈 말풍선: 실제 앱 상태에서만 만든다. 우선순위 하나만 말하고, 기준(key)이 같으면 다시 먼저 말을 걸지 않는다.
+const pendingReviews = () => S.decisions.filter(d => d.mode !== 'later' && !d.outcome && !d.rating);
+const isFresh = () => S.mode === 'manual' && !S.tx.length && !S.goals.length && !(S.money.cash > 0);
+function homeHelp(){
+  const e = S.event, goal = S.goals.find(g => g.actual >= g.target), review = pendingReviews()[0];
+  if (isFresh()) return {key:'welcome', title:'안녕하세요! 저는 피노예요. 사고 싶은 게 있다면 저에게 먼저 물어보세요.', action:'피노 체험하기', href:'#ai', flow:'start-buy'};
+  if (available(S.money) <= 0) return {key:'tight', title:'다음 월급날까지 쓸 수 있는 생활비가 부족해요. 함께 확인해 볼까요?', action:'생활비 확인하기', href:'#ai'};
+  if (goal) return {key:'goal:' + goal.name, title:`${esc(goal.name)} 목표를 달성했어요! 다음 목표도 함께 계획해 볼까요?`, action:'나의 목표 보기', href:'#money'};
+  if (e.status === 'candidate' || e.status === 'confirmed') return {key:`event:${e.status}:${e.date}`, title:`다가오는 ${esc(e.name)} 일정이 있어요. 예상 비용을 미리 계산해 볼까요?`, action:'예상 비용 확인하기', href:'#ai', flow:'start-event'};
+  if (review) return {key:'review:' + review.id, title:'지난번 고민했던 구매는 어떻게 결정했나요? 다음 상담에 참고할게요.', action:'지난 소비 돌아보기', href:'#review'};
+  return {key:'ask', title:'사고 싶은 게 있나요? 지금 사면 생활비가 얼마나 남을지 함께 알아봐요.', action:'피노에게 물어보기', href:'#ai', flow:'start-buy'};
+}
+function pinoHelp(screen){
+  return {
+    home:homeHelp(),
+    money:{title:'저축 목표를 같이 볼까요?', detail:'목표 금액과 기간을 입력하면 매달 필요한 저축액을 계산해요.', action:'저축 목표 보기', href:'#goal'},
+    tasks:{title:'점검할 일을 맡길까요?', detail:'조회 범위와 주기를 정하면 필요한 점검을 등록할 수 있어요.', action:'새 일 맡기기', href:'#newtask'},
+    alerts:{title:'브리핑을 확인할까요?', detail:'홈에서 생활비와 확인이 필요한 항목을 한 번에 볼 수 있어요.', action:'브리핑 보기', href:'#home'},
+  }[screen];
+}
+function pinoGuide(screen){
+  if (!S.prefs.pinoWidget) return '';
+  const help = pinoHelp(screen);
+  if (!help) return '';
+  const spending = pinoSpending();
+  return `<details class="pino-guide">
+    <summary aria-label="피노 도움 · 소비 흐름: ${spending.label}" title="끌어서 피노 위치를 옮길 수 있어요"><span class="pino-guide-portrait" aria-hidden="true" data-spending="${spending.change}" data-pino-color="${spending.color}"></span>
+      <span class="pino-guide-label">피노 도움</span></summary>
+    <section class="pino-guide-content" aria-labelledby="pino-help-title">
+      <div class="pino-guide-heading"><h2 id="pino-help-title">${help.title}</h2><button type="button" class="icon-btn" data-act="pino-close" aria-label="피노 도움 닫기">${ic('close')}</button></div>
+      ${help.detail ? `<p>${help.detail}</p>` : ''}
+      <div class="pino-trend"><span class="pino-trend-chip"><i style="background:${spending.color}" aria-hidden="true"></i>소비 흐름 · ${spending.label}</span><small>${spending.detail} · ${modeLabel()}</small></div>
+      <div class="pino-guide-actions"><a class="btn primary" href="${help.href}"${help.flow ? ` data-act="${help.flow}"` : ''}>${help.action}</a><a class="pino-guide-chat" href="#ai">피노 AI 열기${ic('chev')}</a></div>
+      <p class="pino-guide-hint">${ic('move')}끌면 원하는 곳으로 옮길 수 있어요</p>
+    </section>
+  </details>`;
+}
+
+const PINO_PROMPT_SEEN = 'fino:pino-prompt-seen';
+let pinoSeen = new Set();
+try { pinoSeen = new Set(JSON.parse(sessionStorage.getItem(PINO_PROMPT_SEEN))); } catch {}
+const pinoKey = () => route() === 'home' ? pinoHelp('home').key : 'generic';   // 홈은 메시지마다, 다른 화면은 하루 한 번만
+function markPinoPromptSeen(key = pinoKey()){
+  pinoSeen.add(key);
+  try { sessionStorage.setItem(PINO_PROMPT_SEEN, JSON.stringify([...pinoSeen])); } catch {}
+}
+
+// 위젯 속 피노는 @fino/pino 라이브러리(pino/index.js)의 createPino로 그림
+let pinoLib, guidePino;
+function mountGuidePino(){
+  guidePino?.destroy();
+  guidePino = null;
+  const guide = $('.pino-guide');
+  const mount = guide?.querySelector('.pino-guide-portrait');
+  if (!mount) return;
+  pinoLib ??= import('./pino/index.js');
+  pinoLib.then(({createPino}) => {
+    if (!mount.isConnected) return;
+    const sync = pinoSynced();
+    if (guide) applyGuideSize(sync?.size);
+    const config = {size:Math.round(mount.getBoundingClientRect().width) || 64, label:''};
+    const color = guideColor(mount,sync);
+    if (color) config.color = color;
+    if (sync?.voice) config.voice = sync.voice;
+    guidePino = createPino(mount,config);
+    const key = pinoKey();
+    if (pinoSeen.has(key)) return;
+    const title = pinoHelp(route())?.title;
+    guidePino.schedulePrompt({
+      canShow:() => {
+        if ($('#sheet').open || pinoPress || document.activeElement?.matches('input,textarea,select,[contenteditable="true"]')) return false;
+        const {top,bottom,height} = mount.getBoundingClientRect();
+        const viewport = pinoViewport();
+        return height > 0 && top >= viewport.top && bottom <= viewport.bottom;
+      },
+      onShow:() => {
+        if (pinoSeen.has(key) || guide?.open) return false;
+        markPinoPromptSeen(key);
+        guide.dataset.proactive = '';
+        guide.open = true;
+        layoutPinoGuide(guide);
+        if (title) say(title);
+      },
+    });
+  }).catch(() => { /* 정지 이미지 없이도 말풍선은 쓸 수 있어요. */ });
+}
+
+// pino-preview.html(피노 캐릭터 라이브러리)에서 바꾼 설정을 localStorage로 받아 위젯에 반영
+const PINO_SYNC_KEY = 'fino:pino-config', PINO_BLUE = '#365dc9';
+function pinoSynced(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(PINO_SYNC_KEY));
+    return saved?.config ? {...saved.config,colorMode:saved.colorMode} : null;
+  } catch { return null; }
+}
+// colorMode: auto(기본)는 앱의 소비 흐름 색, 그 밖에는 라이브러리에서 고른 색(직접 지정 또는 소비 흐름 상태색)
+const guideColor = (mount,sync) => sync?.colorMode && sync.colorMode !== 'auto' && sync.color ? sync.color : mount.dataset.pinoColor || PINO_BLUE;
+function applyGuideSize(size){
+  const guide = $('.pino-guide');
+  if (!guide) return;
+  if (Number.isFinite(size)) guide.style.setProperty('--pino-size-lg',Math.min(160,Math.max(32,size))+'px');
+  else guide.style.removeProperty('--pino-size-lg');
+  layoutPinoGuide(guide);
+}
+addEventListener('storage',ev => {
+  if (ev.key !== PINO_SYNC_KEY || !guidePino) return;
+  let saved; try { saved = JSON.parse(ev.newValue); } catch { return; }
+  const sync = saved?.config && {...saved.config,colorMode:saved.colorMode}, mount = $('.pino-guide-portrait');
+  if (!sync || !mount) return;
+  applyGuideSize(sync.size);
+  try {
+    guidePino.configure({size:Math.round(mount.getBoundingClientRect().width) || 64,motion:sync.motion,voice:sync.voice,color:guideColor(mount,sync)});
+  } catch { return; }
+  if (saved.playAt) void guidePino.play(sync.motion);
+});
+
+const stopGuideMotion = () => guidePino?.stop();
+function playGuideMotion(key){
+  const guide = $('.pino-guide');
+  if (!guide || guide.classList.contains('pino-dragging') || document.hidden || $('#sheet').open) return;
+  void guidePino?.play(key);
+}
+
+// 타이머가 연 말풍선은 라이브러리에서 모션을 재생하고, 직접 열면 설정한 동작을 재생한다.
+function pinoGuideToggle({target: guide}){
+  if (!guide.matches?.('.pino-guide')) return;
+  layoutPinoGuide(guide);
+  if (!guide.open){
+    delete guide.dataset.proactive;
+    stopGuideMotion();
+  } else if (!Object.hasOwn(guide.dataset,'proactive')){
+    markPinoPromptSeen();
+    playGuideMotion(pinoSynced()?.motion || 'greet');
+  }
+}
+
+function closePinoGuide({focus=false}={}){
+  const guide = $('.pino-guide[open]');
+  if (!guide) return false;
+  guide.open = false;
+  stopGuideMotion();
+  if (focus) guide.querySelector('summary').focus();
+  return true;
+}
+
+const PINO_POSITION_KEY = 'fino:pino-widget-position';
+const unitClamp = value => Math.min(1,Math.max(0,value));
+let pinoPosition = {x:1,y:.94}; // 기본: 오른쪽 아래(탭바 위). 사용자가 옮기면 저장된 위치 사용
+try {
+  const saved = JSON.parse(localStorage.getItem(PINO_POSITION_KEY));
+  if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) pinoPosition = {x:unitClamp(saved.x),y:unitClamp(saved.y)};
+} catch {}
+
+function pinoViewport(){
+  const root = document.documentElement;
+  const style = getComputedStyle(root);
+  const inset = edge => parseFloat(style.getPropertyValue('--safe-'+edge)) || 0;
+  const small = root.clientWidth < 1024;
+  return {left:12+inset('left'),right:root.clientWidth-12-inset('right'),
+    top:12+inset('top')+(small?48:0),bottom:root.clientHeight-12-inset('bottom')-(small?65:0)};
+}
+
+function pinoBounds(guide){
+  const view = pinoViewport();
+  const {width,height} = guide.querySelector('summary').getBoundingClientRect();
+  return {...view, xMax:Math.max(view.left,view.right-width), yMax:Math.max(view.top,view.bottom-height), width,height};
+}
+
+function layoutPinoGuide(guide = $('.pino-guide')){
+  if (!guide || !pinoPosition || !guide.getClientRects().length) return;
+  const {left,right,top,bottom,xMax,yMax,width,height} = pinoBounds(guide);
+  const x = left+(xMax-left)*pinoPosition.x;
+  const y = top+(yMax-top)*pinoPosition.y;
+  guide.classList.add('pino-positioned');
+  guide.style.setProperty('--pino-x',x+'px');
+  guide.style.setProperty('--pino-y',y+'px');
+  if (!guide.open) return;
+  const panel = guide.querySelector('.pino-guide-content');
+  const panelWidth = Math.min(280,right-left);
+  guide.style.setProperty('--pino-panel-width',panelWidth+'px');
+  const panelHeight = panel.getBoundingClientRect().height;
+  const roomLeft = x-left-10, roomRight = right-x-width-10;
+  const sideX = roomRight>roomLeft ? x+width+10 : x-panelWidth-10;
+  const sideY = y+(height-panelHeight)/2;
+  const verticalY = bottom-y-height >= y-top ? y+height+10 : y-panelHeight-10;
+  const fitSide = Math.max(roomLeft,roomRight)>=panelWidth;
+  guide.dataset.bubble = fitSide ? (sideX>x ? 'right' : 'left') : (verticalY>y ? 'below' : 'above');
+  guide.style.setProperty('--pino-panel-x',Math.max(left,Math.min(right-panelWidth,fitSide?sideX:x))+'px');
+  guide.style.setProperty('--pino-panel-y',Math.max(top,Math.min(bottom-panelHeight,fitSide?sideY:verticalY))+'px');
+}
+
+function storePinoPosition(){
+  try { localStorage.setItem(PINO_POSITION_KEY,JSON.stringify(pinoPosition)); } catch {}
+}
+
+function movePinoGuide(guide,x,y){
+  const bounds = pinoBounds(guide);
+  pinoPosition = {
+    x:unitClamp((x-bounds.left)/Math.max(1,bounds.xMax-bounds.left)),
+    y:unitClamp((y-bounds.top)/Math.max(1,bounds.yMax-bounds.top)),
+  };
+  layoutPinoGuide(guide);
+}
+
+let pinoPress, suppressPinoClick = false;
+function cancelPinoPress(){
+  if (!pinoPress) return;
+  clearTimeout(pinoPress.timer);
+  pinoPress.guide.classList.remove('pino-dragging');
+  pinoPress = null;
+}
+
+function startPinoPress(ev,summary){
+  if (ev.button !== 0 || ev.isPrimary === false) return;
+  cancelPinoPress();
+  suppressPinoClick = false;
+  const guide = summary.parentElement;
+  const press = {guide,summary,id:ev.pointerId,x:ev.clientX,y:ev.clientY,previous:pinoPosition};
+  pinoPress = press;
+  press.timer = setTimeout(() => beginPinoDrag(press),450);
+}
+
+function beginPinoDrag(press){
+  const {guide,summary} = press;
+  if (pinoPress !== press || press.dragging || !guide.isConnected) return;
+  clearTimeout(press.timer);
+  const {left,top,width,height} = summary.getBoundingClientRect();
+  press.dx = Math.min(width,Math.max(0,press.x-left));
+  press.dy = Math.min(height,Math.max(0,press.y-top));
+  press.dragging = suppressPinoClick = true;
+  closePinoGuide();
+  stopGuideMotion();
+  guide.classList.add('pino-dragging');
+  globalThis.navigator?.vibrate?.(12);
+  summary.setPointerCapture?.(press.id);
+}
+
+function movePinoPress(ev){
+  const press = pinoPress;
+  if (!press || ev.pointerId !== press.id) return;
+  if (!press.dragging) {
+    if (Math.hypot(ev.clientX-press.x,ev.clientY-press.y)>6) beginPinoDrag(press); // 바로 끌어도 이동
+    else return;
+  }
+  movePinoGuide(press.guide,ev.clientX-press.dx,ev.clientY-press.dy);
+}
+
+function finishPinoPress(ev){
+  const press = pinoPress;
+  if (!press || ev.pointerId !== press.id) return;
+  if (press.dragging && ev.type === 'pointerup') {
+    storePinoPosition();
+  }
+  if (press.dragging && ev.type !== 'pointerup') {
+    pinoPosition = press.previous;
+    if (!pinoPosition) press.guide.classList.remove('pino-positioned');
+    layoutPinoGuide(press.guide);
+  }
+  cancelPinoPress();
+}
+
+function breakdown(m, label = '계산 근거 보기'){
+  return `<details><summary>${label}</summary>${dl([
+    ['현금성 잔액', won(m.cash)], ['미출금 확정 필수 지출', won(-m.essentials)], ['보호 자금', won(-m.protectedFund)],
+    ['저축 예정액', won(-m.savings)], ['비정기 지출 예산', won(-m.irregular)], ['승인한 예정 지출', won(-m.reserved)],
+    ['사용 가능 생활비', won(available(m)), 'total'],
+  ])}<p class="sub" style="margin-top:8px">입금 전 예상 소득은 더하지 않았어요. 급여일까지 ${S.days}일 기준이에요. 이미 반영한 지출은 중복해서 차감하지 않아요.</p></details>`;
+}
+
+/* ---------- 온보딩 ---------- */
+// 체험은 가상 데이터와 기존 엔진(available·daily)으로 계산한다. 하루 생활비 기준 20,000원은 체험용 예시값이다.
+const ONB_STANDARD = 20000;
+function onbSim(){
+  const d = seed(), a0 = available(d.money), price = O.price ?? 180000, a1 = a0 - price, per = daily(a1, d.days);
+  const short = a1 < 0, tight = !short && per !== null && per < ONB_STANDARD, rec = Math.max(0, a0 - ONB_STANDARD * d.days);
+  const pct = v => a0 > 0 ? Math.max(0, Math.min(100, Math.round(v / a0 * 100))) : 0;
+  const bar = (label, v, cls) => `<div class="cmp"><div class="row"><span>${label}</span><strong>${won(v)}</strong></div><div class="cmp-track" aria-hidden="true"><i class="${cls}" style="width:${pct(v)}%"></i></div></div>`;
+  return `<p class="sub">구매 후 남는 생활비</p><span class="money">${won(a1)}</span>
+    <p>${badge(short || tight ? 'warn' : 'ok', short ? '계획 조정 필요' : tight ? '하루 기준보다 빠듯해요' : '하루 기준을 유지해요')} <span class="sub">${per === null ? '' : `하루 약 ${won(per)} 사용 가능`}</span></p>
+    <div class="cmp-group">${bar('구매 전', a0, 'before')}${bar('구매 후', a1, short ? 'warn' : 'after')}</div>
+    <p class="sub">하루 생활비 기준 ${won(ONB_STANDARD)} (체험용 예시) · 여행 저축은 별도로 확보돼 있어요.</p>
+    <p>${won(rec)} 이하로 구매하면 하루 생활비 기준을 유지할 수 있어요.</p>`;
+}
+function onboarding(){
+  const dots = `<div class="dots" role="img" aria-label="7단계 중 ${O.step+1}단계">${[0,1,2,3,4,5,6].map(i=>`<i class="${i===O.step?'on':i<O.step?'done':''}"></i>`).join('')}</div>`;
+  const err = O.error ? `<div class="alert err" role="alert">${O.error}</div>` : '';
+  const prev = '<button type="button" data-act="onb-prev">이전</button>';
+  const steps = [
+    () => `<div class="pino-hero">${pino('hero-image',{motion:'greet'})}</div><h1>사기 전에,<br>피노에게.</h1><p class="sub">나의 소비 습관과 금융 상황을 이해하고, 더 나은 소비 선택을 함께 고민해요.</p>
+      <button class="primary block" data-act="onb-next">피노 체험하기</button>
+      <a class="btn block" href="#settings">이미 계정이 있어요</a>
+      <button type="button" class="block" data-act="onb-finish" data-cal="off">건너뛰기</button>`,
+    () => `${badge('','가상 데이터 체험')}<h1>이 운동화,<br>지금 사도 될까요?</h1>
+      <div class="card"><span class="money">${won(O.price ?? 180000)}</span><p class="sub">체험용 가상 데이터예요. 실제 내 금융 정보와 달라요.</p></div>
+      <button class="primary block" data-act="onb-next">지금 사도 될까?</button><button type="button" data-act="onb-prev" class="block">이전</button>`,
+    () => `${badge('','가상 데이터 체험')}<h1>사면 생활비가<br>어떻게 달라질까요?</h1>
+      <div class="card"><div id="onb-sim">${onbSim()}</div>
+        <label for="onb-price">구매 금액 조절 · <output id="onb-out">${won(O.price ?? 180000)}</output></label><input id="onb-price" type="range" min="0" max="420000" step="10000" value="${O.price ?? 180000}">
+        <details><summary>판단 근거 보기</summary>${dl([['사용한 데이터','가상 데이터(체험용)'],['계산','남은 생활비 = 현금성 잔액 − 필수 지출 − 보호 자금 − 저축 예정액 − 비정기 지출'],['기준','하루 생활비 20,000원은 체험용 예시']])}</details></div>
+      <button class="primary block" data-act="onb-next">내 상황으로 시작하기</button>
+      <button type="button" class="block" data-act="onb-finish" data-cal="off">가상 데이터로 계속하기</button>`,
+    () => `<h1>어떻게<br>둘러볼까요?</h1><p class="sub">계정 없이 둘러볼 수 있어요. 실제 API 연결은 설정에서 관리해요.</p>
+      <button class="option" data-act="onb-mode" data-mode="demo" aria-pressed="${O.mode==='demo'}">가상 데이터로 체험<span>29세 직장인 예시 데이터로 바로 시작해요.</span></button>
+      <button class="option" data-act="onb-mode" data-mode="manual" aria-pressed="${O.mode==='manual'}">직접 입력<span>내가 넣은 금액으로 계산해요. FINO 계정에 로그인하면 직접 추가한 거래를 저장할 수 있어요.</span></button>
+      <div class="actions">${prev}<button class="primary" data-act="onb-next">다음</button></div>`,
+    () => `<h1>${O.mode==='demo'?'예시 금액을<br>확인해 주세요':'금액을<br>알려주세요'}</h1><p class="sub">실제 계좌 번호는 받지 않아요.</p>
+      <form id="onb-money">${[
+        ['cash','현금성 잔액'],['essentials','이번 급여 주기의 남은 필수 지출'],['protectedFund','건드리지 않을 보호 자금'],['savings','이번 달 저축 예정액'],['irregular','비정기 지출 예산'],
+      ].map(([k,l])=>`<label for="m-${k}">${l} (원)</label>${num('m-'+k, k, O.mode==='demo'?seed().money[k]:'', O.mode==='demo'?'readonly':'required')}`).join('')}
+      <label for="m-days">급여일까지 남은 일수</label><input id="m-days" name="days" type="number" min="0" max="62" value="${O.mode==='demo'?18:''}" ${O.mode==='demo'?'readonly':'required'}>
+      ${err}<div class="actions">${prev}<button class="primary">다음</button></div></form>`,
+    () => `<h1>돈을 쓸 때<br>중요한 기준은?</h1><p class="sub">고른 것만 기억해요. 나중에 고치거나 지울 수 있어요.</p>
+      <form id="onb-rules"><ul class="rows card" style="margin-top:16px">${['경조사는 관계를 우선해요','여행 저축은 가능하면 지켜요','식비는 급하게 줄이지 않아요','보호 자금은 건드리지 않아요'].map(r=>`<li><label class="check"><input type="checkbox" name="rule" value="${r}"><span>${r}</span></label></li>`).join('')}</ul>
+      <div class="actions">${prev}<button class="primary">다음</button></div></form>`,
+    () => `<h1>일정을 연결하면<br>먼저 알려드려요</h1><p class="sub">아래 버튼으로 가상 연결을 체험할 수 있어요. 실제 Google 연결은 설정에서 시작해 주세요.</p>
+      <div class="card" style="margin-top:16px">${dl([['권한','선택한 캘린더 읽기'],['쓰는 곳','생활 이벤트 후보 찾기'],['하지 않는 것','일정 수정·삭제'],['해제','설정에서 언제든']])}</div>
+      <button class="primary block" data-act="onb-finish" data-cal="connected">캘린더 읽기 허용 (시연)</button>
+      <button class="block" data-act="onb-finish" data-cal="off">나중에 할게요</button>`,
+  ];
+  return `<div class="onb">${dots}${steps[O.step]()}</div>`;
+}
+
+function finishOnboarding(cal){
+  const next = seed();
+  next.cal = cal;
+  next.rules = O.rules || [];
+  if (O.mode === 'manual'){
+    Object.assign(next, {mode:'manual', money:O.money, days:O.days, goals:[], tx:[], tasks:[], notes:[]});
+    next.event = {...next.event, status:'none', name:'', date:''};
+    next.buy.price = 0;
+  } else if (cal === 'connected'){
+    next.tasks[1] = {...next.tasks[1], state:'active', runs:['12.01 09:00 성공', ...next.tasks[1].runs]};
+    next.notes = next.notes.filter(n => n.key !== 'cal');
+  }
+  S = next; O.step = 0;
+  location.hash = 'home';
+  serviceApi()?.loadTransactions(next);
+}
+
+/* ---------- 홈 ---------- */
+const MAX_GOALS = 3;
+const goalNeed = g => monthlyNeeded(g.target, g.actual, monthsBetween(TODAY, g.due));
+const goalSum = (skip = -1) => S.goals.reduce((t, g, i) => i === skip ? t : t + goalNeed(g), 0);
+const goalBlock = (g, i, m) => `<div class="goal-item"><div class="row"><h3>${esc(g.name)}</h3><button type="button" class="soft" data-act="goal-edit" data-id="${i}" aria-label="${esc(g.name)} 수정">수정</button></div>
+  <progress value="${g.actual}" max="${g.target}" aria-label="${esc(g.name)} 실제 적립 비율"></progress>
+  <div class="row"><p>실제 <strong>${won(g.actual)}</strong> / ${won(g.target)}</p>${goalState(g, m.savings >= goalSum() ? goalNeed(g) : 0)}</div>
+  <p class="sub">${g.due}까지 · 월 필요액 ${won(goalNeed(g))}</p></div>`;
+const goalList = m => S.goals.length
+  ? S.goals.map((g, i) => goalBlock(g, i, m)).join('') + `<p class="sub">이번 달 저축 예정 ${won(m.savings)} (아직 저축 전) · 목표 월 필요액 합계 ${won(goalSum())}</p>`
+    + (S.goals.length < MAX_GOALS ? '<a class="btn soft block" href="#goal" data-act="goal-new">목표 추가</a>' : '')
+  : '<p class="sub">아직 목표가 없어요.</p><a class="btn soft block" href="#goal" data-act="goal-new">목표 만들기</a>';
+function goalState(g, planned){
+  if (g.actual >= g.target) return badge('ok','달성');
+  return planned >= monthlyNeeded(g.target, g.actual, monthsBetween(TODAY, g.due)) ? badge('ok','계획대로') : badge('warn','부족');
+}
+
+function homePriority(){
+  const e = S.event;
+  if (e.status === 'candidate') return {icon:'event', label:'지금 할 일 · 약 1분', title:`${esc(e.name)} 참석 여부를 확인해 주세요`, detail:'비용을 입력하면 생활비가 얼마나 달라지는지 바로 비교해요.', action:'참석과 비용 확인하기', act:'start-event'};
+  if (e.status === 'confirmed') return {icon:'event', label:'이어서 하기', title:'예정 지출 계획을 마무리해 주세요', detail:'보호 자금은 지키면서 생활비와 저축 계획을 조정해요.', action:'예산 조정 이어서 하기', act:'start-event'};
+  if (e.status === 'approved') return {icon:'event', label:'정산할 항목', title:`${esc(e.name)} 실제 비용을 알려 주세요`, detail:`예정한 ${won(e.amount)}과 실제 비용의 차이를 계획에 반영해요.`, action:'실제 비용 정산하기', act:'start-event'};
+  return {icon:'bag', label:'피노로 시작하기', title:'사기 전에 생활비 영향을 확인해 보세요', detail:'가격을 입력하면 구매 전후의 생활비를 나란히 비교해요.', action:'구매 영향 계산하기', act:'start-buy'};
+}
+
+const reviewState = () => { const d = pendingReviews()[0]; return S.review?.id && pendingReviews().some(x => x.id === S.review.id) ? S.review : {id:d?.id, outcome:null, rating:null, reason:null}; };
+// 결정 기록과 만족도 회고: 저장한 구매 결정을 남기고, 나중에 어땠는지 한 번 눌러 기록한다. 점수나 평가로 압박하지 않는다.
+const RATINGS = {good:'만족해요', ok:'보통이에요', regret:'아쉬워요'};
+const OUTCOMES = {bought:'구매했어요', thinking:'아직 고민 중이에요', skipped:'구매하지 않았어요'};
+const REASONS = ['가격이 부담돼서','지금은 필요하지 않아서','다른 선택을 해서'];
+const manwon = n => n % 10000 === 0 ? `${n / 10000}만 원` : won(n);
+const dayLabel = d => { const [, m, day] = d.split('-'); return `${+m}월 ${+day}일`; };
+const decisionTitle = d => `${d.at ? dayLabel(d.at) + ' · ' : ''}${won(d.spent)} 구매 상담`;
+const reviewEntry = () => pendingReviews().length ? `<a class="todo-row" href="#review"><span class="lead">${ic('brain')}</span><span><strong>지난 소비 돌아보기</strong><small>아직 돌아보지 않은 소비가 있어요.</small></span>${ic('chev')}</a>` : '';
+// 소비 회고: 어떤 기록인지 → 구매 여부 → (구매했을 때만) 만족도 / (구매하지 않았을 때) 이유 → 확인 후 반영. 선택 사항이라 언제든 나갈 수 있다.
+function review(){
+  const list = pendingReviews(), r = S.review, d = list.find(x => x.id === r?.id) || list[0];
+  const head = header('지난 소비 돌아보기', {back:'#home'});
+  if (!d) return `${head}<div class="stack"><section class="card"><p>돌아볼 소비가 없어요.</p><a class="btn block" href="#home">홈으로</a></section></div>`;
+  const st = r?.id === d.id ? r : {id:d.id, outcome:null, rating:null, reason:null, ask:false};
+  const opt = (act, key, label, cur) => `<button type="button" class="soft ${cur === key ? 'on' : ''}" data-act="${act}" data-v="${key}" aria-pressed="${cur === key}">${label}</button>`;
+  const rows = [
+    `<div class="card"><h2>${decisionTitle(d)}</h2><p class="sub">생활비 ${won(d.before)} → ${won(d.after)}으로 계산했어요.</p></div>`,
+    `<section class="card" aria-labelledby="rv-1"><h3 id="rv-1">실제로 구매하셨나요?</h3><div class="actions" role="group">${Object.entries(OUTCOMES).map(([k,v]) => opt('rv-outcome', k, v, st.outcome)).join('')}</div></section>`,
+  ];
+  if (st.outcome === 'bought') rows.push(`<section class="card" aria-labelledby="rv-2"><h3 id="rv-2">구매하고 나니 어떤가요?</h3><div class="actions" role="group">${Object.entries(RATINGS).map(([k,v]) => opt('rv-rating', k, v, st.rating)).join('')}</div></section>`);
+  if (st.outcome === 'skipped') rows.push(`<section class="card" aria-labelledby="rv-2"><h3 id="rv-2">이유가 있다면 알려 주세요 <span class="sub">(선택)</span></h3><div class="actions" role="group">${REASONS.map(v => opt('rv-reason', v, v, st.reason)).join('')}</div></section>`);
+  const ready = st.outcome && (st.outcome !== 'bought' || st.rating);
+  if (ready) rows.push(`<section class="card" aria-labelledby="rv-3"><h3 id="rv-3">피노가 참고해도 될까요?</h3><p class="sub">${esc(OUTCOMES[st.outcome])}${st.rating ? ' · ' + esc(RATINGS[st.rating]) : ''}${st.reason ? ' · ' + esc(st.reason) : ''}. 다음 상담의 참고로만 쓰고 금액 계산에는 쓰지 않아요.</p>
+    <div class="actions"><button type="button" class="primary" data-act="rv-save" data-reflect="1">참고하게 하기</button><button type="button" data-act="rv-save" data-reflect="0">기록만 남기기</button></div></section>`);
+  return `${head}<div class="stack">${rows.join('')}<p class="sub">돌아보기는 선택 사항이에요. 답하지 않아도 계획은 그대로예요.</p></div>`;
+}
+
+const wordmark = '<span class="wordmark" aria-label="FINO 홈">fino<i>.</i></span>';
+function upcomingSection(){
+  const e = S.event, mark = u => `${dayLabel(u.date)} · ${u.reflected ? '생활비에 반영됨' : '생활비에서 차감해 계산했어요'}`;
+  const need = {candidate:['예상 비용을 확인해 보세요.', '확인 필요'], confirmed:['예산 조정을 이어서 해 주세요.', '진행 중'], approved:['실제 비용을 알려 주세요.', '정산 필요']}[e.status];
+  const urgent = need ? `<button type="button" class="todo-row" data-act="start-event"><span class="lead">${ic('event')}</span><span><strong>${esc(e.name)}</strong><small>${need[0]}</small></span>${badge('warn', need[1])}</button>` : '';
+  const done = S.mode === 'demo' ? S.upcoming.filter(u => u.amount < 0).map(u => `<a class="done-row" href="#money"><span><strong>${esc(u.label)}</strong><small>${mark(u)}</small></span><b>${won(-u.amount)}</b></a>`).join('') : '';
+  return `<section aria-labelledby="up-h"><h2 id="up-h">다가오는 지출</h2>${urgent}${done}${urgent || done ? '' : '<p class="sub">지금 확인할 지출이 없어요.</p>'}</section>`;
+}
+function goalSummary(){
+  if (!S.prefs.homeGoal || !S.goals.length) return '';
+  const m = S.money, row = g => { const pct = Math.round(g.actual / g.target * 1000) / 10;
+    return `<a class="goal-row" href="#money"><div class="row"><h3>${esc(g.name)}</h3><span class="pct">${pct}%</span></div>
+    <progress value="${g.actual}" max="${g.target}" aria-label="${esc(g.name)} 실제 적립 비율"></progress>
+    <div class="row"><small>실제 적립 ${manwon(g.actual)} / ${manwon(g.target)}</small>${goalState(g, m.savings >= goalSum() ? goalNeed(g) : 0)}</div></a>`; };
+  return `<section aria-labelledby="goal-h"><h2 id="goal-h">나의 목표</h2>${S.goals.map(row).join('')}</section>`;
+}
+function home(){
+  const m = S.money, a = available(m), per = daily(a, S.days), fresh = isFresh();
+  const unread = S.notes.filter(n => !n.read).length;
+  const right = `<a class="icon-btn" href="#alerts" aria-label="알림, 읽지 않음 ${unread}개">${ic('alerts')}${unread?`<span class="count" aria-hidden="true">${unread}</span>`:''}</a><a class="icon-btn" href="#settings" aria-label="설정">${ic('settings')}</a>`;
+  const status = S.mode === 'demo' ? '가상 데이터 체험 중' : fresh ? '' : '직접 입력한 정보 기준';
+  const entry = S.prefs.pinoWidget ? '' : `<button type="button" class="todo-row" data-act="start-buy"><span class="lead">${ic('bag')}</span><span><strong>사기 전에, 피노에게</strong><small>지금 사면 생활비가 얼마나 남을지 알아봐요.</small></span>${ic('chev')}</button>`;
+  if (fresh) return `${header(wordmark, {right})}<div class="stack home-new">
+    <section class="new-hero"><h2>사기 전에, 피노에게.</h2><p class="sub">지금 사도 괜찮을지 함께 알아봐요.</p>
+      <button class="primary block" data-act="start-buy">피노 체험하기</button><a class="btn block" href="#money">내 금융 정보 설정하기</a></section>${entry}</div>`;
+  return `${header(wordmark, {right})}
+  <div class="stack ${S.prefs.pinoWidget ? 'has-pino' : ''}">
+    ${status ? `<p class="status-chip">${status}</p>` : ''}
+    <section class="brief" aria-labelledby="brief-h">
+      <p class="sub">다음 월급날까지 ${S.days}일</p><h2 id="brief-h">남은 생활비</h2>
+      <span class="money">${a < 0 ? '부족 ' + won(-a) : won(a)}</span>
+      <p>${per === null ? '하루 평균은 표시할 수 없어요.' : `하루 약 ${won(per)}씩 쓸 수 있어요.`}</p>
+      ${breakdown(m, '어떻게 계산했나요?')}</section>
+    ${entry}
+    ${upcomingSection()}
+    ${goalSummary()}
+    ${reviewEntry()}
+    <a class="btn home-settings" href="#settings">${ic('tune')}홈 화면 설정</a>
+  </div>`;
+}
+
+/* ---------- 피노 AI ---------- */
+// 피노가 먼저 하는 제안. 앱 상태로 만든 A2UI 문서이고, 검증을 통과한 것만 그린다. 금액은 사실값만 카드로 보여준다.
+let propOpen = false;
+function proposals(){
+  const e = S.event, doc = (id, title, body, actions = []) => ({schemaVersion:'1.0', documentId:'proposal_' + id, title, body:[{type:'core.badge', props:{label:'피노의 제안', tone:'ai'}}, {type:'core.card', props:{title}, children:body}], actions});
+  const text = t => ({type:'content.text', props:{text:t}});
+  const out = [], flowAct = (id, label, target) => [{id, label, kind:'submit_simulation', target}];
+  const event = {candidate:['참석 여부를 확인해 주세요', '캘린더에서 찾은 일정이에요. 비용을 입력하면 생활비가 얼마나 달라지는지 바로 비교해요.', '참석과 비용 확인하기'],
+    confirmed:['예정 지출 계획을 마무리해 주세요', '보호 자금은 지키면서 생활비와 저축 계획을 조정해요.', '예산 조정 이어서 하기'],
+    approved:['실제 비용을 알려 주세요', '예정한 금액과 실제 비용의 차이를 계획에 반영해요.', '실제 비용 정산하기']}[e.status];
+  if (event) out.push(doc('event', `${e.name} · ${event[0]}`, [text(event[1])], flowAct('event', event[2], 'life_event_cost')));
+  if (S.mode === 'demo') for (const u of S.upcoming){
+    const days = Math.round((Date.parse(u.date) - Date.parse(TODAY)) / 864e5);
+    if (u.amount < 0 && !u.reflected && days >= 0 && days <= 7) out.push({schemaVersion:'1.0', documentId:'proposal_due_' + u.date, title:'출금 예정', body:[{type:'core.badge', props:{label:'피노의 제안', tone:'ai'}},
+      {type:'core.inlineAlert', props:{tone:'info', title:`${u.date.slice(5).replace('-','.')} ${u.label} 출금 예정`, description:u.reflected ? '필수 지출에 이미 반영했어요. 중복해서 차감하지 않아요.' : '생활비에서 차감해 계산했어요.'}},
+      {type:'finance.moneyValue', props:{label:u.label, amount:-u.amount, kind:'fact'}}]});
+  }
+  if (!S.goals.length) out.push(doc('goal', '저축 목표를 세워 볼까요?', [text('목표 금액과 시점을 정하면 매달 필요한 저축액을 계산해요.')], [{id:'goal', label:'목표 세우기', kind:'navigate_host', target:'goal'}]));
+  if (!event) out.push(doc('buy', '사기 전에 영향을 확인해 볼까요?', [text('사고 싶은 물건의 가격을 알려 주시면, 사기 전후의 생활비를 나란히 비교해요.')], flowAct('buy', '구매 영향 계산하기', 'purchase_decision')));
+  return out.map(d => globalThis.A2UI?.render(d)).filter(Boolean);
+}
+// 피노가 큰 말풍선으로 지금 상황을 한마디로 말한다. 금액은 말하지 않는다(숫자는 카드·엔진이 보여준다).
+function pinoLine(cards){
+  if (S.flow) return '조건을 확인해 주세요. 계산 기준은 결과 아래에서 볼 수 있어요.';
+  if (S.chat.length) return '답변 드렸어요. 더 궁금한 게 있나요?';
+  return '안녕하세요, 피노예요. 오늘 어떤 소비를 고민하고 있나요?';
+}
+// 소비 습관·사용 한도 질문: 화면에 이미 있는 계산 결과(pinoSpending, available, perDay)를 그대로 말한다.
+function factAnswer(q){
+  const src = S.mode === 'demo' ? '가상 데이터 기준이에요.' : '직접 입력한 기록 기준이에요.';
+  if (/소비\s*(습관|패턴|흐름)/.test(q)){
+    const sp = pinoSpending();
+    // 직접 남긴 돌아보기만 센다. 남기지 않았으면 만족도를 추측하지 않는다.
+    const bought = S.decisions.filter(d => d.mode !== 'later'), rated = bought.filter(d => d.rating);
+    const review = rated.length
+      ? `돌아보기를 남긴 구매 결정 ${rated.length}개: ${Object.entries(RATINGS).map(([k,v]) => [v, rated.filter(d => d.rating === k).length]).filter(([,n]) => n).map(([v,n]) => `${v} ${n}개`).join(', ')}. 소비 이유는 아직 기록하지 않았어요.`
+      : bought.length ? `구매 결정 ${bought.length}개는 아직 돌아보기 전이라 만족도는 알 수 없어요.` : '구매 후 만족도는 아직 기록이 없어요.';
+    return sp.change === 'insufficient'
+      ? `아직 소비 흐름을 말씀드리기엔 기록이 부족해요. ${sp.detail} ${review} ${src}`
+      : `최근 소비 흐름은 '${sp.label}'이에요. ${sp.detail}. 기록된 지출만 비교한 결과예요. ${review} ${src}`;
+  }
+  if (/얼마까지|얼마나\s*쓸|쓸 수 있/.test(q)){
+    const a = available(S.money);
+    return a <= 0 ? `지금은 다음 월급날까지 쓸 수 있는 생활비가 남아 있지 않아요. ${src}`
+      : `다음 월급날까지 쓸 수 있는 생활비는 ${won(a)}이고, ${perDay(a)} 쓸 수 있어요. 필수 지출과 저축 예정액은 이미 뺀 금액이에요. ${src}`;
+  }
+  return '';
+}
+
+/* ---------- 음성 대화 ----------
+   음성은 입력 수단일 뿐이다. 받아쓴 글은 채팅과 같은 경로(FORMS.composer)로 보내고, 금액이 들렸으면 사용자가 맞다고 해야 보낸다.
+   음성으로는 승인할 수 없고, 읽어 주는 말에는 금액을 넣지 않는다(VOICE.speakable). */
+const voice = {on:false, state:'idle', text:'', reply:'', amounts:[], rec:null};
+const VOICE_LINE = {idle:'편하게 이야기해 주세요', listening:'듣고 있어요', confirm:'금액이 맞는지 확인해 주세요', processing:'답변을 준비하고 있어요', speaking:'피노가 답변하고 있어요', muted:'잠시 멈췄어요', error:'잘 듣지 못했어요. 다시 이야기해 주세요.'};
+function voiceSet(state, extra){ Object.assign(voice, {state}, extra); if (voice.on) render(); }
+function voiceStop(){ try { voice.rec?.abort(); } catch {} voice.rec = null; globalThis.speechSynthesis?.cancel(); }
+function voiceEnd(){ voiceStop(); Object.assign(voice, {on:false, state:'idle', text:'', reply:'', amounts:[]}); }
+function voiceListen(){
+  voiceStop();
+  const Rec = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
+  if (!Rec) return voiceSet('error', {text:'', reply:'이 환경에서는 음성 인식을 쓸 수 없어요. 채팅으로 이어가 주세요.'});
+  const rec = voice.rec = new Rec();
+  rec.lang = 'ko-KR'; rec.interimResults = true; rec.maxAlternatives = 1;
+  let heard = '';
+  rec.onresult = e => { heard = [...e.results].map(r => r[0].transcript).join(' ').slice(0, 200); voice.text = heard; $('.voice-text') && ($('.voice-text').textContent = heard); };
+  rec.onerror = () => { if (voice.rec === rec) voiceSet('error', {reply:''}); };
+  rec.onend = () => {
+    if (voice.rec !== rec) return;
+    voice.rec = null;
+    if (voice.state !== 'listening') return;
+    if (!heard.trim()) return voiceSet('error', {reply:''});
+    const found = VOICE.amounts(heard);
+    if (found.length) voiceSet('confirm', {text:heard, amounts:found}); else voiceSend(heard);
+  };
+  try { rec.start(); voiceSet('listening', {text:'', reply:'', amounts:[]}); } catch { voiceSet('error', {reply:''}); }
+}
+async function voiceSend(text){
+  voiceSet('processing', {text});
+  const form = $('#composer');
+  if (!form) return;
+  form.elements.q.value = text;
+  const before = S.chat.length;
+  await FORMS.composer(new FormData(form), form);
+  const answer = S.chat.slice(before).reverse().find(c => c.who !== 'user');
+  if (!voice.on) return;
+  voice.reply = answer?.text ? String(answer.text).slice(0, 160) : '';
+  const say = answer ? VOICE.speakable(answer.text || '', !!answer.ui || !!S.flow) : '';
+  if (say && globalThis.speechSynthesis && voice.state === 'processing' && location.hash.replace('#','').split('?')[0] === 'ai'){
+    const u = new SpeechSynthesisUtterance(say); u.lang = 'ko-KR';
+    u.onend = u.onerror = () => { if (voice.on && voice.state === 'speaking') voiceSet('idle'); };
+    voiceSet('speaking'); speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } else voiceSet('idle');
+}
+function voiceView(){
+  const st = voice.state, live = st === 'listening' || st === 'speaking';
+  const main = st === 'listening' ? `<button type="button" class="primary" data-act="voice-stop">말하기 끝</button>` : st === 'confirm' ? `<button type="button" class="soft" data-act="voice-yes">맞아요</button><button type="button" class="soft" data-act="voice-listen">다시 말할게요</button>` : st === 'processing' || st === 'speaking' ? '' : `<button type="button" class="primary" data-act="voice-listen">${st === 'idle' ? '말하기' : '다시 말하기'}</button>${st === 'error' ? `<button type="button" class="soft" data-act="voice-chat">채팅으로 입력하기</button>` : ''}`;
+  return `<section class="voice-mode" role="dialog" aria-modal="true" aria-labelledby="voice-h">
+    <h2 id="voice-h">음성 상담</h2>
+    <div class="voice-stage"><p class="voice-state" role="status">${VOICE_LINE[st]}</p>
+      <div class="voice-pino ${live ? 'live' : ''}">${pino('lg',{spending:pinoSpending()})}</div>
+      <div class="wave ${live ? 'on' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="voice-text">${esc(voice.text)}</p>
+      ${st === 'confirm' ? `<p>금액을 <strong>${voice.amounts.map(n => n.toLocaleString('ko-KR') + '원').join(', ')}</strong>으로 들었어요.</p>` : ''}
+      ${voice.reply && st !== 'listening' ? `<p class="voice-reply">${esc(voice.reply)}</p>` : ''}
+      <div class="actions">${main}</div></div>
+    <div class="voice-controls">
+      <button type="button" class="icon-btn round" data-act="voice-mute" aria-pressed="${st === 'muted'}" aria-label="마이크 음소거">${ic('mic')}</button>
+      <button type="button" class="icon-btn round" data-act="voice-chat" aria-label="채팅으로 전환">${ic('ai')}</button>
+      <button type="button" class="icon-btn round end" data-act="voice-end" aria-label="음성 상담 취소">${ic('close')}</button></div>
+    <p class="sub voice-note">음성으로는 승인할 수 없고, 금액은 화면에서 확인해요. 마이크는 이 화면에서만 사용해요.</p></section>`;
+}
+function ai(){
+  const spending = pinoSpending();
+  const status = serviceApi()?.status, gemini = !!status;   // 서버가 켜져 있으면 키 없이도 로컬 안내가 동작한다
+  const freeVoice = !!(globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition);
+  loadMemories();
+  const when = c => c.t ? `<time class="msg-time">${hm(c.t)}</time>` : '';
+  const msgs = S.chat.map((c,index) => c.who === 'user'
+    ? `<div class="chat-row user">${when(c)}<div class="msg user">${esc(c.text)}</div></div>`
+    : `<div class="chat-row"><div class="pino-message">${pino('sm')}<div class="msg">${(c.ui && globalThis.A2UI?.render(c.ui)) || esc(c.text)}${!c.ui && c.sources?.length ? `<p class="sub">참고 · FINO 정책 요약 · ${esc(c.sources.join(', '))}</p>` : ''}${gemini ? `<button type="button" class="soft" data-act="api-read-answer" data-id="${index}">답변 듣기</button>` : ''}</div>${when(c)}</div></div>`).join('');
+  const cards = proposals();
+  const chip = (act, icon, label) => `<button type="button" class="chip" data-act="${act}">${ic(icon)}${label}</button>`;
+  const ask = (icon, q) => `<button type="button" class="chip" data-act="ask" data-q="${esc(q)}">${ic(icon)}${esc(q)}</button>`;   // 질문 문장을 그대로 채팅으로 보낸다
+  const flow = S.flow === 'event' ? eventFlow() : S.flow === 'buy' ? buyFlow() : '';
+  const started = !!(S.chat.length || S.flow || S.notice);   // 대화가 시작되면 인사말·추천 질문·제안 요약을 모두 치운다
+  const tools = `${status ? `<button type="button" class="icon-btn" data-act="mem-toggle" aria-label="피노의 기억" aria-pressed="${!!S.memOpen}">${ic('brain')}</button>` : ''}${started ? `<button type="button" class="icon-btn" data-act="new-chat" aria-label="새 대화">${ic('plus')}</button>` : ''}`;
+  const limit = !status ? badge('warn','서버 미연결 · 고정 응답') : status.llm === 'local' ? badge('','무료 로컬 모드') : '';
+  const start = started ? '' : `<section class="chat-start" aria-label="대화 시작">
+      <div class="start-pino">${pino('lg',{spending})}</div>
+      <h2>오늘 어떤 소비를 고민하고 있나요?</h2><p class="sub">${S.mode === 'manual' && !S.tx.length ? '소비 고민을 이야기하면 앞으로의 생활비를 함께 확인해 드려요.' : '내 소비 습관과 금융 상황에 맞춰 함께 고민해요.'}</p>
+      ${cards.length ? `<button type="button" class="summary-row" data-act="prop-toggle" aria-expanded="${propOpen}"><span>확인이 필요한 일이 ${cards.length}개 있어요</span>${ic('chev')}</button>` : ''}
+      ${cards.length && propOpen ? `<div class="start-proposals">${cards.map(h => `<div class="msg proposal">${h}</div>`).join('')}</div>` : ''}
+      <div class="prompts" role="group" aria-label="이런 걸 물어볼 수 있어요">${ask('buy','이거 지금 사도 될까?')}${ask('event','이번 주에 얼마까지 쓸 수 있어?')}${ask('brain','나는 어떤 소비 습관을 갖고 있어?')}</div>
+      <p class="chat-note">소비 흐름 · ${spending.label} · ${S.mode === 'demo' ? '가상 데이터로 체험 중' : modeLabel()}</p></section>`;
+  return `${voice.on ? voiceView() : ''}${header('피노 AI', {right:limit + tools})}
+  <div class="chat ${started ? 'active' : 'start'}">
+    <div class="chat-thread">
+      ${start}
+      ${msgs}
+      ${flow ? `<div class="chat-flow">${flow}${S.flow ? '<button type="button" data-act="reset-flow">다른 도움 받기</button>' : ''}</div>` : ''}
+      ${S.notice ? `<div class="alert ok" role="status">${S.notice}</div>` : ''}
+      ${S.memOpen && status ? memoryCard() : ''}
+    </div>
+    <div class="chat-dock">
+      <p id="pino-api-message" class="sub" role="status"></p>
+      <form id="composer" class="composer"><button type="button" class="icon-btn attach" data-act="start-buy" aria-label="상품 이미지 첨부">${ic('image')}</button><textarea name="q" rows="1" maxlength="200" aria-label="메시지" placeholder="소비 고민을 이야기해 주세요" enterkeyhint="send" autocomplete="off" required></textarea>${freeVoice || status?.gemini ? `<button type="button" class="icon-btn mic" data-act="${freeVoice ? 'voice-open' : 'api-voice'}" aria-label="음성 상담 시작">${ic('mic')}</button>` : ''}<button class="send" aria-label="보내기">${ic('send')}</button></form>
+    </div>
+  </div>`;
+}
+
+// 피노의 기억: 사용자가 직접 적은 선호만 저장한다. 언제든 수정·삭제할 수 있고, 금액 계산에는 쓰이지 않는다.
+function memoryCard(){
+  const list = S.memories ?? [], edit = list.find(m => m.id === S.memEdit);
+  return `<details class="card" ${list.length || edit ? 'open' : ''}><summary><strong>피노의 기억</strong> <span class="sub" style="margin-left:6px">${list.length}개</span></summary>
+    <p class="sub">직접 알려준 선호만 기억해요. 답변의 근거로만 쓰고 금액 계산에는 쓰지 않아요.</p>
+    ${list.map(m => `<div class="voice-row"><span>${esc(m.text)}</span><button type="button" class="soft" data-act="mem-edit" data-id="${esc(m.id)}">수정</button><button type="button" class="soft" data-act="mem-del" data-id="${esc(m.id)}" aria-label="기억 삭제: ${esc(m.text)}">삭제</button></div>`).join('') || '<p class="sub">아직 기억한 내용이 없어요.</p>'}
+    <form id="memory-form" class="voice-row" style="margin-top:12px"><input type="text" name="text" maxlength="100" aria-label="기억할 내용" placeholder="예: 운동화는 두 달에 한 번만 사요" required value="${edit ? esc(edit.text) : ''}"><button class="soft">${edit ? '수정 저장' : '기억하기'}</button></form></details>`;
+}
+
+function eventFlow(){
+  const e = S.event;
+  if (e.status === 'dismissed') return '<div class="card">지출 없음으로 표시한 일정이에요. 홈에서 다시 확인할 수 있어요.</div>';
+  if (e.status === 'settled') return `<div class="card">${badge('ok','정산 완료')}<p>예정 지출이 실제 거래로 바뀌었어요.</p></div>`;
+  if (e.status === 'approved') return settleCard();
+  if (e.status === 'candidate' || e.status === 'none') return `<form class="card" id="confirm-event">
+    <h2>참석과 비용을 확인해 주세요</h2>
+    ${e.status === 'candidate' ? `<p class="sub">${esc(e.name)} · 2026.12.12 (토) · 캘린더 후보</p>` : `<label for="ev-name">일정 이름</label><input id="ev-name" name="name" maxlength="40" required value="${esc(e.name)}" placeholder="예: 친구 결혼식"><label for="ev-date">날짜</label><input id="ev-date" name="date" type="date" min="${spendingDate()}" required value="${esc(e.date)}">`}
+    <label for="amt">축의금과 교통비 합계 (원)</label>${num('amt','amount','','required min="1000" placeholder="직접 정해 주세요"')}
+    <p class="sub">교통비 자동 조회(ODsay)는 P1이라 직접 입력해요.</p>
+    <div class="actions"><button class="primary">예산 영향 계산하기</button>${e.status==='candidate'?'<button type="button" data-act="dismiss-event">참석 안 해요</button>':''}</div></form>`;
+
+  const m = S.money, need = eventPlan(m, e.amount, 0, 0).need, maxSave = Math.min(need, m.savings);
+  const preset = (label, save) => `<button data-act="preset" data-save="${save}" aria-pressed="${e.saveCut===save}">${label}</button>`;
+  return `<section class="card ai">${badge('ai','AI 분석')}<p style="margin-top:8px">비정기 지출 예산 ${won(Math.min(m.irregular, e.amount))}을 먼저 쓰면 <strong>${won(need)}</strong>이 더 필요해요. 보호 자금과 필수 지출은 그대로 둬요.</p></section>
+    <section class="card" aria-label="예산 시뮬레이터"><h2>어디에서 채울까요?</h2>
+      ${need ? `<div class="actions" style="margin-top:0">${preset('균형', balancedSaveCut(m, need))}${preset('저축 지키기', 0)}${preset('생활비 지키기', maxSave)}</div>
+      <label for="save">저축 계획에서 가져올 금액</label><input id="save" type="range" data-sim="save" min="0" max="${maxSave}" step="10000" value="${e.saveCut}">
+      <input type="number" data-sim="save" min="0" max="${maxSave}" step="1000" value="${e.saveCut}" aria-label="저축 계획에서 가져올 금액 직접 입력">
+      <p class="sub">나머지는 생활비에서 채워요.</p>` : '<p>비정기 지출 예산으로 충분해요.</p>'}</section>
+    <div id="sim">${eventSim()}</div>`;
+}
+
+
+/* ---------- 피노 설명 카드 (A2UI) ---------- */
+// 앱이 계산한 값(facts)만 서버에 보내고, 모델은 그 ID를 가리키는 설명 카드(A2UI)만 만든다.
+function explainBox(flow, facts){
+  if (!serviceApi()?.status) return '';
+  const key = flow + JSON.stringify(facts), cur = S.explain;
+  const body = cur?.key === key
+    ? (globalThis.A2UI?.render(cur.ui) || '')
+    : `<button type="button" class="soft block" data-act="explain" data-flow="${flow}">피노에게 설명 듣기</button>`;
+  return `<div class="explain" aria-live="polite" data-facts='${esc(JSON.stringify({flow,facts}))}'>${body}<p class="sub">설명은 AI가 만들고, 금액은 위 계산 결과를 그대로 가져와요.</p></div>`;
+}
+const fact = (label, amount, kind='calculated') => ({label, amount, kind});
+function eventFacts(){
+  const m = S.money, p = currentEventPlan(), a0 = available(m), a1 = available(p.next);
+  return {event_amount:fact('예정 지출', S.event.amount, 'user_entered'), living_before:fact('생활비(전)', a0), living_after:fact('생활비(후)', a1),
+    savings_before:fact('저축 계획(전)', m.savings), savings_after:fact('저축 계획(후)', p.next.savings),
+    irregular_before:fact('비정기 예산(전)', m.irregular), irregular_after:fact('비정기 예산(후)', p.next.irregular),
+    protected_fund:fact('보호 자금(유지)', m.protectedFund, 'fact'), shortfall:fact('부족한 재원', Math.max(0, p.shortfall))};
+}
+function buyFacts(){
+  const p = buyPlan();
+  return {price:fact('반영 가격', p.price, 'user_entered'), living_before:fact('생활비(전)', available(S.money)), living_after:fact('생활비(후)', available(p.next)),
+    savings:fact('저축 계획(유지)', S.money.savings, 'fact')};
+}
+
+// 저축에서 뺀 나머지를 생활비에서 채우되, 남은 생활비 이상은 빼지 않음 → 부족액 표시
+function currentEventPlan(){
+  const m = S.money, e = S.event;
+  const need = eventPlan(m, e.amount, 0, 0).need;
+  const livingCut = Math.max(0, Math.min(need - e.saveCut, available(m)));
+  return eventPlan(m, e.amount, livingCut, e.saveCut);
+}
+
+function eventSim(){
+  const m = S.money, p = currentEventPlan(), a0 = available(m), a1 = available(p.next);
+  const per = a => daily(a, S.days) === null ? '표시 불가' : won(daily(a, S.days));
+  return `<section class="card"><h2>변경 전후</h2>${dl([
+      ['생활비', `${won(a0)} → ${won(a1)}`], ['하루 평균', `${per(a0)} → ${per(a1)}`], ['저축 계획', `${won(m.savings)} → ${won(p.next.savings)}`],
+      ['비정기 예산', `${won(m.irregular)} → ${won(p.next.irregular)}`], ['보호 자금', `${won(m.protectedFund)} (유지)`]])}
+    ${p.shortfall > 0 ? `<div class="alert err" role="alert">재원이 ${won(p.shortfall)} 부족해요. 금액이나 저축 조정을 다시 확인해 주세요.</div>` : ''}${breakdown(p.next)}${explainBox('event', eventFacts())}
+    <div class="actions"><button class="primary" data-act="review-event" ${p.valid?'':'disabled'}>변경 내용 검토하기</button><button data-act="edit-amount">금액 다시 입력</button></div></section>`;
+}
+
+function settleCard(){
+  const e = S.event;
+  return `<section class="card"><h2>실제로 얼마를 썼나요?</h2><p class="sub">예정 ${won(e.amount)} · 확인한 금액만 거래로 바꿔요.</p>
+    <label for="actual">실제 비용 (원)</label>${num('actual','actual', e.actual === null ? '' : e.actual, 'data-sim="actual"')}<div id="sim">${settleSim()}</div></section>`;
+}
+
+function settlePlan(){
+  const m = S.money, e = S.event;
+  const diff = e.actual - e.amount; // + 초과, − 남음
+  const limit = diff > 0 ? Math.min(diff, m.savings) : -diff;
+  const delta = Math.min(Math.abs(e.delta), limit) * (diff > 0 ? -1 : 1);
+  const next = settle(m, e.amount, e.actual, delta);
+  return {diff, limit, delta, next, valid: available(next) >= 0};
+}
+
+function settleSim(){
+  const e = S.event;
+  if (e.actual === null) return '';
+  const p = settlePlan(), a = available(p.next);
+  const adjust = p.diff && p.limit ? `<label for="delta">${p.diff>0?'저축 계획을 줄여 메울 금액':'남은 돈 중 저축 계획에 더할 금액'}</label>
+    <input id="delta" type="range" data-sim="delta" min="0" max="${p.limit}" step="${p.limit % 10000 ? 1000 : 10000}" value="${Math.abs(p.delta)}"><p>${won(Math.abs(p.delta))}</p>` : '';
+  return `<p style="margin:12px 0">${p.diff > 0 ? `예정보다 <strong>${won(p.diff)} 더</strong> 썼어요.` : p.diff < 0 ? `예정보다 <strong>${won(-p.diff)} 덜</strong> 썼어요.` : '예정한 금액과 같아요.'}</p>
+    ${adjust}${dl([['생활비', `${won(available(S.money))} → ${won(a)}`], ['저축 계획', `${won(S.money.savings)} → ${won(p.next.savings)}`]])}
+    ${p.valid ? '' : `<div class="alert err" role="alert">생활비가 ${won(-a)} 부족해요.</div>`}
+    <button class="primary block" data-act="review-settle" ${p.valid?'':'disabled'}>정산 내용 검토하기</button>`;
+}
+
+function buyPlan(){
+  const b = S.buy, m = S.money;
+  const price = b.mode === 'adjust' ? Math.min(b.adjusted, b.price) : b.mode === 'later' ? 0 : b.price;
+  const next = {...m, reserved: m.reserved + price};
+  return {price, next, valid: b.price > 0 && (b.mode === 'later' ? b.date > TODAY : available(next) >= 0)};
+}
+
+// 구매 조건 입력: A2UI 입력 노드로 그린다(검증 통과 시). 값이 바뀌면 onSim이 엔진으로 다시 계산한다.
+function whatIf(){
+  const b = S.buy;
+  const node = b.mode === 'adjust' ? {type:'input.slider', props:{label:'조정한 가격', bind:'adjusted', min:0, max:b.price, step:1000, value:Math.min(b.adjusted, b.price)}}
+    : b.mode === 'later' ? {type:'input.date', props:{label:'다시 계산할 날짜', bind:'date', min:'2026-12-02', value:b.date}} : null;
+  return node ? globalThis.A2UI.render({schemaVersion:'1.0', documentId:'whatif', title:'조건', body:[node]}) || '' : '';
+}
+
+function loadMemories(){
+  if (serviceApi()?.status.llm && !S.memories && !S.memLoading){ S.memLoading = true; serviceApi().request('memory').then(r => { S.memories = r.memories; render(); }).catch(() => { S.memories = []; }); }
+}
+// 구매 전에 내가 남긴 기억·지난 결정을 참고로 보여준다. 금액 계산에는 쓰지 않는다.
+function pastNotes(){
+  loadMemories();
+  const past = S.decisions.filter(d => d.mode !== 'later').slice(0,3), mem = (S.memories ?? []).slice(0,3);
+  if (!past.length && !mem.length) return '';
+  return `<section class="card"><h2>내가 남긴 기록</h2>
+    ${past.map(d => `<p>${won(d.spent)} 구매 예정 · ${d.rating ? esc(RATINGS[d.rating]) : '아직 평가 전'}</p>`).join('')}
+    ${mem.map(m => `<p class="sub">내 기억 · ${esc(m.text)}</p>`).join('')}
+    <p class="sub">참고용이에요. 아래 계산에는 반영하지 않아요.</p></section>`;
+}
+function buyFlow(){
+  const b = S.buy;
+  if (b.done) return `<div class="card">${badge('ok','계획 저장됨')}<p>${esc(b.done)}</p><p class="sub">FINO는 구매나 결제를 하지 않아요.</p><button class="soft block" data-act="buy-again">다른 상품 비교하기</button></div>`;
+  const opt = (id, label) => `<button data-act="mode" data-mode="${id}" aria-pressed="${b.mode===id}">${label}</button>`;
+  return `${pastNotes()}<section class="card"><h2>살 때와 안 살 때를 비교해요</h2>
+    <input id="photo" class="file-hidden" type="file" accept="image/png,image/jpeg,image/webp"><label class="photo-pick" for="photo">${ic('image')}<span>${b.img ? '이미지 바꾸기' : '상품 사진 추가 (선택)'}</span></label>
+    ${b.img ? `<img class="preview" src="${b.img}" alt="첨부한 상품 이미지">${serviceApi()?.status.gemini ? '<button type="button" class="soft block" data-act="api-price">Gemini로 가격 읽기</button>' : '<div class="alert">사진을 보고 가격을 직접 입력해 주세요.</div>'}<button class="block" data-act="del-photo">이미지 삭제</button>` : ''}
+    <label for="price">확인한 상품 가격 (원)</label>${num('price','price', b.price||'', 'data-sim="price"')}
+    <div class="actions">${opt('now','지금 구매')}${opt('adjust','가격 조정')}${opt('later','나중에 재검토')}</div>
+    ${whatIf()}
+    </section><div id="sim">${buySim()}</div>`;
+}
+
+function flowRows(date){
+  const on = availableOn(S.money, S.upcoming, date);
+  return [['최대 구매 가능 금액', won(on.amount)], ...on.events.map(e => [`${e.date.slice(5).replace('-','.')} ${e.label}`,
+    e.amount > 0 ? `${won(e.amount)} · 확정 전이라 계산에서 제외` : `${won(-e.amount)} · ${e.reflected ? '필수 지출에 반영됨' : '차감함'}`])];
+}
+
+function buySim(){
+  const p = buyPlan(), a0 = available(S.money), a1 = available(p.next), later = S.buy.mode === 'later';
+  const short = a1 < 0, pct = v => a0 > 0 ? Math.max(0, Math.min(100, Math.round(v / a0 * 100))) : 0;
+  const bar = (label, v, cls) => `<div class="cmp"><div class="row"><span>${label}</span><strong>${won(v)}</strong></div><div class="cmp-track" aria-hidden="true"><i class="${cls}" style="width:${pct(v)}%"></i></div></div>`;
+  const rec = a0 > 0 ? `<p>${won(Math.max(0, a0))} 이하로 구매하면 생활비가 부족해지지 않아요.</p>` : '';
+  return `<section class="card"><p class="sub">구매 후 남는 생활비</p><span class="money">${won(a1)}</span>
+    <p>${short ? badge('err','계획 조정 필요') : badge('ok','생활비 유지 가능')} <span class="sub">${short ? `생활비가 ${won(-a1)} 부족해요.` : perDay(a1)}</span></p>
+    ${p.price ? `<div class="cmp-group">${bar('구매 전', a0, 'before')}${bar('구매 후', a1, short ? 'warn' : 'after')}</div>` : '<p class="sub">가격을 입력하면 구매 전후를 비교해요.</p>'}
+    ${short ? '<div class="alert err" role="alert">설정한 가격으로는 남은 생활비가 모자라요. 가격을 조정하거나 나중에 다시 검토해 보세요.</div>' : ''}
+    ${rec}
+    ${later ? `<h3>${esc(S.buy.date)} 기준</h3>${dl(flowRows(S.buy.date))}` : ''}
+    <details><summary>계산 기준 보기</summary>${dl([['반영 가격', won(p.price)], ...(a0 > 0 && p.price ? [['생활비 대비', `${Math.round(p.price / a0 * 100)}% 사용`]] : []), ['생활비', `${won(a0)} → ${won(a1)}`], ['하루 평균', `${perDay(a0)} → ${perDay(a1)}`], ['저축 계획', `${won(S.money.savings)} (유지)`]])}
+      <p class="sub">가격이 바뀌었거나 등록하지 않은 지출이 있으면 결과가 달라져요.</p>${explainBox('buy', buyFacts())}</details>
+    <button class="primary block" data-act="review-buy" ${p.valid?'':'disabled'}>${later?'재검토 일정 검토하기':'계획 검토하기'}</button></section>`;
+}
+
+/* ---------- 목표 ---------- */
+const draft = () => S.goalDraft ||= S.goals[S.goalIdx] ? {...S.goals[S.goalIdx]} : {name:'', target:0, actual:0, due:'2027-06'};
+
+function goalPlan(){
+  const d = draft(), months = monthsBetween(TODAY, d.due);
+  const monthly = monthlyNeeded(d.target, d.actual, months);
+  const next = {...S.money, savings: goalSum(S.goalIdx) + monthly};  // 저축 예정액 = 모든 목표의 월 필요액 합계
+  const room = S.goalIdx >= 0 || S.goals.length < MAX_GOALS;
+  return {d, months, monthly, next, valid: room && !!d.name.trim() && d.target > 0 && months >= 1 && available(next) >= 0};
+}
+
+function goalView(){
+  const d = draft();
+  return `${header('목표', {back:'#money'})}<div class="stack">
+    <section class="card">
+      <label for="g-name" style="margin-top:0">목표 이름</label><input id="g-name" data-sim="g-name" maxlength="30" value="${esc(d.name)}" placeholder="예: 여행 저축">
+      <label for="g-target">목표 금액 (원)</label>${num('g-target','', d.target||'', 'data-sim="g-target"')}
+      <label for="g-actual">지금까지 실제로 모은 금액 (원)</label>${num('g-actual','', d.actual, 'data-sim="g-actual"')}
+      <label for="g-due">목표 시점</label><input id="g-due" type="month" data-sim="g-due" min="2027-01" max="2036-12" value="${d.due}">
+    </section><div id="sim">${goalSim()}</div>${S.goals[S.goalIdx] ? '<button class="danger block" data-act="goal-del">이 목표 삭제</button>' : ''}</div>`;
+}
+
+function goalSim(){
+  const p = goalPlan(), d = p.d, a = available(p.next);
+  if (!d.target) return '<p class="sub">목표 금액을 넣으면 월별 계획을 계산해요.</p>';
+  const alt = [0, 3, 6].map(extra => { const mm = p.months + extra; return [`${mm}개월${extra?` (+${extra})`:''}`, `월 ${won(monthlyNeeded(d.target, d.actual, mm))}`]; });
+  return `<section class="card"><h2>월별 계획</h2><span class="money">월 ${won(p.monthly)}</span><p class="sub">${p.months}개월 기준 · 예상 저축이며 실제 적립과 달라요.</p>
+    <h3 style="margin:16px 0 8px">기간을 늘리면</h3>${dl(alt)}
+    <h3 style="margin:16px 0 8px">이번 달에 반영하면</h3>${dl([['저축 계획 (목표 합계)', `${won(S.money.savings)} → ${won(p.next.savings)}`], ['생활비', `${won(available(S.money))} → ${won(a)}`]])}
+    ${a < 0 ? `<div class="alert err" role="alert">생활비가 ${won(-a)} 부족해요. 기간을 늘리거나 금액을 낮춰 보세요.</div>` : ''}
+    <button class="primary block" data-act="review-goal" ${p.valid?'':'disabled'}>목표 계획 검토하기</button></section>`;
+}
+
+/* ---------- 승인 (PRD §9): 바텀시트 · 버전 · 만료 · 일회성 ---------- */
+function openSheet(r){
+  closePinoGuide();
+  S.approval = {...r, version:S.version, expires:Date.now()+TTL};
+  $('#sheet').innerHTML = `<div class="agent-presence" style="margin-bottom:16px">${pino('md')}<div><h2 id="ap-h">승인 전에 확인해 주세요</h2><p class="sub">피노는 승인하기 전까지 변경하지 않아요.</p></div></div><div class="row">${badge('warn','승인 대기')}</div>
+    <div style="margin:16px 0">${dl(r.rows)}</div><ul style="padding-left:20px">${r.effects.map(x=>`<li>${x}</li>`).join('')}</ul>
+    <p class="sub">한 번만 쓸 수 있고 ${hm(S.approval.expires)}에 만료돼요. 조건을 바꾸면 다시 검토해야 해요.</p>
+    <button class="primary block" data-act="approve">${esc(r.label)}</button><button class="block" data-act="reject">취소</button>`;
+  $('#sheet').showModal();
+}
+
+const moneyRows = next => [['생활비', `${won(available(S.money))} → ${won(available(next))}`], ['저축 계획', `${won(S.money.savings)} → ${won(next.savings)}`]];
+
+const REVIEW = {
+  event(){
+    const p = currentEventPlan(); if (!p.valid) return;
+    const e = S.event;
+    openSheet({label:`생활비 계획을 ${won(available(p.next))}으로 변경`, rows:moneyRows(p.next),
+      effects:['앱 안의 계획 기록만 바뀌어요. 송금은 없어요.', '일정 변경·종료를 확인하는 업무가 추가돼요.'],
+      run(){
+        S.money = p.next; e.status = 'approved';
+        const ok = S.cal === 'connected';
+        S.tasks.unshift({id:Date.now(), name:`${e.name} 점검`, scope:'일정 변경·종료 확인', every:'매일', until:e.date, notify:'일정 변경, 실제 비용 확인', state: ok?'active':'limited', needsCal:true, last:'아직 실행 전', runs:[]});
+      }});
+  },
+  buy(){
+    const p = buyPlan(); if (!p.valid) return;
+    const b = S.buy, later = b.mode === 'later';
+    openSheet({label: later ? `${b.date} 재검토 일정 저장` : `구매 예정 ${won(p.price)}을 계획에 저장`, rows:moneyRows(p.next),
+      effects:[later?'지정한 날짜에 다시 계산해 알려요.':'예정 지출로만 기록해요.', '구매나 결제는 하지 않아요.'],
+      run(){
+        const rec = {price:b.price, spent:p.price, mode:b.mode, before:available(S.money), after:available(p.next), at:spendingDate()};
+        // 같은 날 같은 금액·방식의 아직 돌아보지 않은 기록은 새로 쌓지 않는다(같은 구매가 목록에 여러 번 보이던 원인)
+        const same = S.decisions.some(d => !d.outcome && !d.rating && d.at === rec.at && d.spent === rec.spent && d.mode === rec.mode);
+        if (!same) S.decisions.unshift({id:'local-' + Date.now(), ...rec, rating:null});
+        if (!same) serviceApi()?.request('decisions', rec).then(r => { S.decisions = r.decisions; render(); }).catch(() => {});
+        S.money = p.next; b.done = (later ? `${b.date}에 다시 계산해요.` : `구매 예정 ${won(p.price)}을 저장했어요.`);
+        if (later) S.tasks.unshift({id:Date.now(), name:'구매 재검토', scope:`${won(b.price)} 구매 영향 계산`, every:'1회', until:b.date, notify:'계산 완료', state:'active', last:'아직 실행 전', runs:[]});
+      }});
+  },
+  settle(){
+    const p = settlePlan(); if (!p.valid) return;
+    const e = S.event;
+    openSheet({label:`실제 비용 ${won(e.actual)}으로 정산`, rows:moneyRows(p.next), effects:['예정 지출을 실제 거래 기록으로 대체해요.', '송금은 하지 않아요.'],
+      run(){
+        S.money = p.next; e.status = 'settled';
+        S.tx.unshift([e.date, e.name, -e.actual, '사용자 확인']);
+        const t = S.tasks.find(t => t.name === `${e.name} 점검`); if (t) t.state = 'done';
+      }});
+  },
+  goalDel(){
+    const g = S.goals[S.goalIdx]; if (!g) return;
+    const next = {...S.money, savings: goalSum(S.goalIdx)}, i = S.goalIdx;
+    openSheet({label:`목표 삭제 · 저축 계획을 ${won(next.savings)}으로 저장`, rows:[['삭제할 목표', `${esc(g.name)} ${won(g.target)}`], ...moneyRows(next)],
+      effects:['이 목표의 월 필요액이 저축 예정액에서 빠져요.', '이미 모은 금액은 움직이지 않아요. 송금은 하지 않아요.'],
+      run(){ S.money = next; S.goals.splice(i,1); S.goalDraft = null; S.goalIdx = -1; location.hash = 'money'; }});
+  },
+  goal(){
+    const p = goalPlan(); if (!p.valid) return;
+    openSheet({label:`월 저축 계획을 ${won(p.next.savings)}으로 저장`, rows:[['목표', `${esc(p.d.name)} ${won(p.d.target)}`], ['목표 시점', p.d.due], ...moneyRows(p.next)],
+      effects:['저축 예정액만 바뀌어요. 실제 적립은 아니에요.', '송금은 하지 않아요.'],
+      run(){ S.money = p.next; S.goals[S.goalIdx >= 0 ? S.goalIdx : S.goals.length] = {...p.d}; S.goalDraft = null; S.goalIdx = -1; location.hash = 'money'; }});
+  },
+};
+
+function approve(){
+  const a = S.approval; if (!a) return;
+  S.approval = null; // 일회성: 먼저 소모해 중복 클릭 차단
+  $('#sheet').close();
+  if (Date.now() > a.expires || a.version !== S.version){ alert('승인이 만료됐어요. 다시 검토해 주세요.'); render(); return; }
+  S.version++;
+  S.notice = '저장했어요. 실제 계좌 이동은 없어요.';
+  audit(`승인·저장: ${a.label}`);
+  notify({key:'saved-'+S.version, sev:'ok', title:'승인한 내용을 저장했어요', body:a.label, href:'#tasks'});
+  a.run();
+  render(); say(S.notice);
+}
+
+/* ---------- 맡긴 일 ---------- */
+const TASK = {active:['ok','관리 중'], paused:['','일시정지'], limited:['err','연결 필요'], done:['','완료']};
+
+function taskDetail(t){
+  const when = String(t.last).replace(/\s*(성공|실패)$/,'');
+  const link = t.needsCal ? (S.cal === 'connected' ? '캘린더 연결됨' : '캘린더 연결 필요') : '앱에 입력한 데이터';
+  const acts = t.state === 'done' ? '' : `<div class="actions">${t.state === 'limited' ? '' : `<button class="soft" data-act="task-toggle" data-id="${t.id}">${t.state==='active'?'일시정지':'다시 시작'}</button>`}<a class="btn" href="#newtask?${t.id}">설정 수정</a></div>
+    <button type="button" class="danger block" data-act="task-end" data-id="${t.id}">업무 종료</button>`;
+  return `<div class="sheet-body"><h2 id="ap-h">${esc(t.name)}</h2><p>${badge(...TASK[t.state])}</p>
+    ${dl([['최근 점검', esc(when)], ['다음 점검', '자동 점검이 연결되면 알려드려요'], ['관리 범위', esc(t.scope)], ['반복 주기', esc(t.every)], ['종료 조건', `${esc(t.until)}까지`], ['알림 조건', esc(t.notify)], ['데이터 연결', link]])}
+    <h3>실행 이력</h3><ul class="rows">${t.runs.length ? t.runs.map(x=>`<li class="sub">${esc(x)}</li>`).join('') : '<li class="sub">아직 실행 이력이 없어요.</li>'}</ul>
+    ${acts}<p class="sub">피노는 금융 정보를 확인하고 알려드려요. 금융 계획을 변경할 때는 다시 확인을 요청해요.</p>
+    <button type="button" class="block" data-act="sheet-close">닫기</button></div>`;
+}
+
+function tasks(){
+  const when = t => String(t.last).replace(/\s*(성공|실패)$/,'');
+  const result = t => {
+    if (t.state === 'limited') return '캘린더 연결이 끊겼어요. 다시 연결하면 새로운 지출 일정을 확인할 수 있어요. 기존 기록은 그대로 남아 있어요.';
+    const run = t.runs[0] || '', note = run.match(/성공 · (.+)$/)?.[1];
+    return t.runs.length ? `최근 점검을 완료했어요${note ? ` · ${esc(note)}` : ''}` : '아직 점검 전이에요.';
+  };
+  const item = t => `<section class="card"><div class="row"><h2 style="margin:0">${esc(t.name)}</h2>${t.state === 'active' ? '' : badge(...TASK[t.state])}</div>
+    <p class="sub">${esc(t.every)} · ${esc(t.until)}까지</p><p>${result(t)}</p>
+    ${t.state === 'limited' ? '<a class="btn primary block" href="#settings">캘린더 다시 연결하기</a>' : ''}<button type="button" class="soft" data-act="task-detail" data-id="${t.id}">관리 내용 보기</button></section>`;
+  const group = (title, list) => list.length ? `<h2>${title}</h2>${list.map(item).join('')}` : '';
+  const by = (...states) => S.tasks.filter(t => states.includes(t.state));
+  const need = by('limited').length, live = by('active').length;
+  const summary = S.tasks.length ? `<p role="status">${need ? `<strong>확인이 필요한 일이 ${need}개 있어요.</strong>` : '확인이 필요한 일은 없어요.'}${live ? ` 나머지 ${live}개는 관리 중이에요.` : ''}</p>` : '';
+  const add = `<a class="icon-btn" href="#newtask" aria-label="피노에게 일 맡기기">${ic('plus')}</a>`;
+  return `${header('맡긴 일', {right:add})}<div class="stack">
+    <p class="sub">자동 점검이 연결되지 않았어요. 현재는 데모로 확인할 수 있어요.</p>
+    ${summary}
+    ${S.tasks.length ? group('확인이 필요한 일', by('limited')) + group('관리 중인 일', by('active')) + group('일시정지한 일', by('paused')) + group('완료한 일', by('done')) : '<section class="card"><h2>아직 맡긴 일이 없어요</h2><p class="sub">점검이 필요한 일을 맡기면 여기에서 상태를 볼 수 있어요.</p><a class="btn primary block" href="#newtask">피노에게 일 맡기기</a></section>'}
+    <p class="sub">피노는 금융 정보를 확인하고 알려드려요. 금융 계획을 변경할 때는 다시 확인을 요청해요.</p>
+    ${S.log.length ? `<details><summary>전체 활동 내역</summary><ul class="rows">${S.log.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details>` : ''}</div>`;
+}
+
+const taskId = () => +location.hash.split('?')[1] || 0;
+const TASK_PRESETS = [
+  {name:'매일 남은 생활비 확인하기', scope:'잔액·예정 지출 조회', every:'매일', notify:'생활비 부족 위험'},
+  {name:'예정된 지출 미리 확인하기', scope:'선택한 캘린더 읽기', every:'매일', notify:'일정 추가·변경·취소'},
+  {name:'여행 저축 목표 점검하기', scope:'목표 진행 확인', every:'매주', notify:'목표 계획 부족'},
+  {name:''},
+];
+function newTask(){
+  if (!taskId() && !S.taskPreset) return `${header('피노에게 일 맡기기', {back:'#tasks'})}<div class="stack"><h2>피노에게 어떤 일을 맡길까요?</h2>
+    <div class="stack">${TASK_PRESETS.map((p,i) => `<button type="button" class="${i === 3 ? '' : 'soft'} block" data-act="task-preset" data-i="${i}">${p.name ? esc(p.name) : '직접 이야기하기'}</button>`).join('')}</div>
+    <p class="sub">고른 뒤에 범위와 주기를 확인하고 마지막에 승인해요. 승인하기 전에는 아무것도 시작하지 않아요.</p></div>`;
+  const t = S.tasks.find(t => t.id === taskId()) || {name:'', scope:'잔액·예정 지출 조회', every:'매일', until:'2026-12-31', notify:'생활비 부족 위험', ...S.taskPreset};
+  const select = (name, list, v) => `<select id="t-${name}" name="${name}">${[...new Set([v, ...list])].map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  return `${header(taskId()?'업무 수정':'피노에게 일 맡기기', {back:'#tasks'})}<form id="task-form" class="card">
+    <label for="t-name" style="margin-top:0">어떤 일을 맡길까요?</label><input id="t-name" name="name" maxlength="60" required value="${esc(t.name)}" placeholder="예: 생활비가 부족해지면 알려줘">
+    <label for="t-scope">조회 범위</label>${select('scope', ['잔액·예정 지출 조회','선택한 캘린더 읽기','목표 진행 확인'], t.scope)}
+    <label for="t-every">주기</label>${select('every', ['매일','매주','6시간마다','1회'], t.every)}
+    <label for="t-until">종료일</label><input id="t-until" name="until" type="date" required min="2026-12-02" value="${t.until}">
+    <label for="t-notify">알림 조건</label>${select('notify', ['생활비 부족 위험','일정 추가·변경·취소','목표 계획 부족'], t.notify)}
+    <button class="primary block">업무 범위 검토하기</button></form>`;
+}
+
+function reviewTask(data){
+  const id = taskId(), old = S.tasks.find(t => t.id === id);
+  const t = {name:String(data.get('name')).trim(), scope:data.get('scope'), every:data.get('every'), until:data.get('until'), notify:data.get('notify')};
+  if (!t.name) return;
+  const needsCal = t.scope === '선택한 캘린더 읽기';
+  openSheet({label:`'${t.name}' 업무 ${old?'수정':'맡기기'}`, rows:[['범위', esc(t.scope)], ['주기', esc(t.every)], ['종료일', esc(t.until)], ['알림', esc(t.notify)]],
+    effects:['조회와 알림만 해요. 계획을 바꾸지 않아요.', '언제든 일시정지하거나 종료할 수 있어요.'],
+    run(){
+      const state = needsCal && S.cal !== 'connected' ? 'limited' : old?.state === 'paused' ? 'paused' : 'active';
+      if (old) Object.assign(old, t, {needsCal, state});
+      else S.tasks.unshift({id:Date.now(), ...t, needsCal, state, last:'아직 실행 전', runs:[]});
+      location.hash = 'tasks';
+    }});
+}
+
+/* ---------- 내 금융 ---------- */
+function money(){
+  const m = S.money;
+  return `${header('내 금융', {right:badge('', modeLabel())})}<div class="stack">
+    <section class="card"><h3>현금성 잔액</h3><span class="money">${won(m.cash)}</span><p class="sub">${S.mode==='demo'?'관측값 · 가상 계좌':'사용자 입력값'} · 12.01 09:00</p>${breakdown(m)}</section>
+    <section class="card">${cardHead('예산','#edit')}${dl([['보호 자금 (비상금)', won(m.protectedFund)], ['확정 필수 지출', won(m.essentials)], ['비정기 지출 예산', won(m.irregular)], ['승인한 예정 지출', won(m.reserved)], ['사용 가능 생활비', won(available(m)), 'total']])}</section>
+    <section class="card">${cardHead('목표','#goal')}${goalList(m)}</section>
+    <section class="card"><h2>최근 내역</h2>${S.tx.length ? `<ul class="rows">${S.tx.map(([d,n,v,s])=>`<li><div class="row"><div><h3>${esc(n)}</h3><p class="sub">${esc(d.slice(-5).replace('-','.'))} · ${s}</p></div><strong>${v>0?'+':''}${won(v)}</strong></div></li>`).join('')}</ul>` : '<p class="sub">아직 내역이 없어요.</p>'}
+      <a class="btn block" href="#addtx">내역 직접 추가</a></section>
+    <section class="card"><ul class="rows">${navRow('#rules','내 금융 기준', `${S.rules.length}개`,'shield')}</ul></section></div>`;
+}
+
+function editBudget(){
+  const m = S.money;
+  return `${header('금액 수정', {back:'#money'})}<form id="edit-money" class="card">
+    ${[['cash','현금성 잔액'],['essentials','남은 필수 지출'],['protectedFund','보호 자금'],['savings','저축 예정액'],['irregular','비정기 지출 예산']].map(([k,l])=>`<label for="e-${k}">${l} (원)</label>${num('e-'+k, k, m[k], 'required')}`).join('')}
+    <p class="sub" style="margin-top:12px">보호 자금을 바꾸면 한 번 더 확인해요.</p><button class="primary block">변경 내용 검토하기</button></form>`;
+}
+
+function reviewBudget(data){
+  const next = {...S.money};
+  for (const k of ['cash','essentials','protectedFund','savings','irregular']) next[k] = toWon(data.get(k));
+  const protectedChanged = next.protectedFund !== S.money.protectedFund;
+  openSheet({label:`생활비를 ${won(available(next))}으로 다시 계산해 저장`, rows:[...moneyRows(next), ['보호 자금', `${won(S.money.protectedFund)} → ${won(next.protectedFund)}`]],
+    effects:[protectedChanged ? '<strong>보호 자금이 바뀌어요. 별도로 확인해 주세요.</strong>' : '보호 자금은 그대로예요.', '앱 안의 기록만 바뀌어요.'],
+    run(){ S.money = next; location.hash = 'money'; }});
+}
+
+function addTx(){
+  const today = spendingDate();
+  return `${header('내역 추가', {back:'#money'})}<form id="tx-form" class="card">
+    <label for="x-name" style="margin-top:0">내용</label><input id="x-name" name="name" maxlength="40" required>
+    <label for="x-dir">구분</label><select id="x-dir" name="dir"><option value="-1">지출</option><option value="1">수입</option></select>
+    <label for="x-amt">금액 (원)</label>${num('x-amt','amount','','required min="1" step="1"')}
+    <label for="x-date">날짜</label><input id="x-date" name="date" type="date" required max="${today}" value="${today}">
+    <p class="sub" style="margin-top:12px">저장하면 현금성 잔액에도 반영돼요.${S.mode === 'manual' && serviceApi()?.status.signedIn ? ' 이 내역은 FINO 계정에 저장돼요.' : ''}</p><p id="api-status" class="sub" role="status"></p><button class="primary block">내역 저장하기</button></form>`;
+}
+
+function rules(){
+  return `${header('내 금융 기준', {back:'#money'})}<div class="stack"><section class="card"><p class="sub" style="margin-bottom:12px">AI가 제안할 때 참고하는 기억이에요. 언제든 고치거나 지울 수 있어요.</p>
+    ${S.rules.length ? `<ul class="rows">${S.rules.map((r,i)=>`<li><p>${esc(r)}</p><div class="actions" style="margin-top:8px"><button data-act="edit-rule" data-id="${i}">수정</button><button data-act="del-rule" data-id="${i}">삭제</button></div></li>`).join('')}</ul>` : '<p>저장한 기준이 없어요.</p>'}</section>
+    <form id="add-rule" class="composer"><input type="text" name="rule" maxlength="100" aria-label="새 금융 기준" placeholder="새 기준 추가" required><button class="soft">추가</button></form></div>`;
+}
+
+/* ---------- 알림 ---------- */
+function alerts(){
+  const sev = {err:['err','중요'], warn:['warn','확인'], ok:['ok','완료'], '':['','안내']};
+  return `${header('알림', {back:'#home', right: S.notes.some(n=>!n.read) ? '<button data-act="read-all">모두 읽음</button>' : ''})}
+    ${S.notes.length ? `<section class="card"><ul class="rows">${S.notes.map((n,i)=>`<li><a class="navrow" href="${n.href}" data-act="read" data-id="${i}"><span><span class="row" style="justify-content:flex-start;gap:8px">${badge(...sev[n.sev])}${n.read?'':'<span class="sub">새 알림</span>'}</span><h3 style="margin-top:4px">${esc(n.title)}</h3><span class="sub">${esc(n.body)}</span></span>${ic('chev')}</a></li>`).join('')}</ul></section>`
+    : '<section class="card"><h2>알림이 없어요</h2><p class="sub">확인할 일이 생기면 여기에 모여요.</p></section>'}`;
+}
+
+/* ---------- 설정·연결 관리 ---------- */
+function settings(){
+  const cal = {connected:['ok','연결됨'], expired:['err','권한 만료'], off:['','연결 안 함']}[S.cal];
+  const toggle = (k, label, desc) => `<li><label class="check"><span>${label}<br><span class="sub">${desc}</span></span><input type="checkbox" role="switch" data-pref="${k}" ${S.prefs[k]?'checked':''}></label></li>`;
+  return `${header('설정', {back:'#home'})}<div class="stack">
+    ${serviceApi()?.settings() || ''}
+    <section class="card"><h2>가상 캘린더 연결</h2><div class="row"><h3>시연 상태</h3>${badge(...cal)}</div>
+      <p class="sub">선택한 캘린더 읽기 · ${S.cal==='off'?'동기화 안 함':'마지막 동기화 '+(S.cal==='connected'?'12.01 09:00':'11.30 18:00')}</p>
+      <div class="actions">${S.cal==='connected' ? '' : `<button class="soft" data-act="cal-on">${S.cal==='expired'?'다시 연결':'연결'} (시연)</button>`}${S.cal==='off' ? '' : '<button data-act="cal-off">연결 해제</button>'}</div></section>
+    <section class="card"><h2>알림</h2><ul class="rows">${toggle('inApp','앱 안 알림','중요한 확인 사항을 알려요')}${toggle('quiet','조용한 시간','22시~08시에는 보내지 않아요')}${toggle('device','기기 알림','앱이 열려 있을 때만 보내요. 브라우저 권한이 필요해요')}${toggle('hideAmount','잠금 화면에서 숨기기','금액과 민감한 일정을 가려요')}</ul></section>
+    <section class="card"><h2>홈 화면</h2><ul class="rows">${toggle('homeGoal','저축 목표 카드','브리핑 아래에 목표 진행 상황을 보여줘요')}</ul></section>
+    <section class="card"><h2>화면 도움</h2><ul class="rows">${toggle('pinoWidget','피노 도움 위젯','홈, 내 금융, 알림 화면에서 피노가 도움을 제안해요')}</ul></section>
+    <section class="card"><h2>동의</h2><ul class="rows">${toggle('analytics','사용 행동 분석 (선택)','금액·일정 제목·대화 원문은 보내지 않아요')}</ul></section>
+    <section class="card"><h2>데이터</h2><ul class="rows">${navRow('#rules','AI 메모리·금융 기준', `${S.rules.length}개`,'brain')}</ul>
+      <button class="block" data-act="export">내 데이터 내보내기</button><button class="danger block" data-act="delete-account">계정과 데이터 삭제</button></section>
+    <section class="card"><ul class="rows">${navRow('#onboarding','온보딩 다시 보기','','reset')}</ul><p class="sub" style="margin-top:12px">문의 창구는 공개 전에 정해야 해요.</p></section></div>`;
+}
+
+/* ---------- 라우팅·이벤트 ---------- */
+const TABS = {home:'홈', ai:'피노 AI', tasks:'맡긴 일', money:'내 금융'};
+const VIEWS = {home:[home,'home'], review:[review,'home'], ai:[ai,'ai'], tasks:[tasks,'tasks'], money:[money,'money'], onboarding:[onboarding], alerts:[alerts,'home'], settings:[settings,'home'],
+  'pino-motions':[pinoMotions],
+  newtask:[newTask,'tasks'], goal:[goalView,'money'], edit:[editBudget,'money'], addtx:[addTx,'money'], rules:[rules,'money']};
+const route = () => { const r = location.hash.slice(1).split('?')[0]; return VIEWS[r] ? r : r ? 'home' : 'onboarding'; };
+
+// 날짜 기준 알림: 7일 안에 출금이 예정돼 있으면 한 번 알린다(금액은 확정된 출금만, 예상 소득은 제외).
+function dueNotes(){
+  if (S.mode !== 'demo') return;
+  for (const e of S.upcoming){
+    const days = Math.round((Date.parse(e.date) - Date.parse(TODAY)) / 864e5);
+    if (e.amount >= 0 || days < 0 || days > 7) continue;
+    notify({key:`due-${e.date}-${e.label}`, sev:'', title:`${e.date.slice(5).replace('-','.')} ${e.label} 출금 예정`,
+      body: e.reflected ? '필수 지출에 이미 반영했어요.' : '생활비에서 차감해 계산했어요.', href:'#home'});
+  }
+}
+let chatSeen = 0;
+function render(){
+  dueNotes();
+  const r = route(), [view, tab] = VIEWS[r], m = S.money;
+  cancelPinoPress();
+  stopGuideMotion();
+  pinoPlayRequest++;
+  pinoStage?.dispose();
+  pinoStage = null;
+  document.body.classList.toggle('bare', r === 'onboarding' || r === 'pino-motions');
+  $('nav').innerHTML = '<span class="brand">FINO</span>' + Object.entries(TABS).map(([k,l]) => `<a href="#${k}" ${k===tab?'aria-current="page"':''}>${ic(k)}${l}</a>`).join('')
+    + `<a class="extra" href="#alerts">${ic('alerts')}알림</a><a class="extra" href="#settings">${ic('settings')}설정</a>`;
+  $('main').innerHTML = view();
+  if (r === 'pino-motions' && $('.pino-motion-stage .pino-stage-canvas')) loadPinoStage();
+  $('aside').innerHTML = `<div class="card"><h2>지금 내 상황</h2>${dl([['생활비', won(available(m))], ['저축 계획', won(m.savings)], ['보호 자금', won(m.protectedFund)], ['급여일까지', S.days+'일']])}<p class="sub" style="margin-top:8px">${modeLabel()}</p></div>`;
+  $('#pino-widget').innerHTML = r === 'tasks' ? '' : pinoGuide(r); // 맡긴 일에서는 캐릭터가 콘텐츠를 가리지 않게 숨겨요
+  layoutPinoGuide();
+  mountGuidePino();
+  const seen = r === 'ai' ? S.chat.length + ':' + S.flow : null;
+  if (seen && seen !== chatSeen) globalThis.scrollTo?.({top:document.documentElement.scrollHeight});
+  chatSeen = seen;
+}
+
+function startFlow(flow){
+  S.flow = flow; S.notice = '';
+  if (route() !== 'ai') location.hash = 'ai'; else render();
+}
+
+const task = b => S.tasks.find(t => t.id == b.dataset.id);
+const ACTS = {
+  'mem-edit': b => { S.memEdit = b.dataset.id; render(); },
+  'mem-del': async b => {
+    const api = serviceApi();
+    await api.action(b, async () => { S.memories = (await api.request('memory/delete', {id:b.dataset.id})).memories; if (S.memEdit === b.dataset.id) S.memEdit = null; render(); });
+  },
+  explain: async b => {
+    const api = serviceApi(), {flow, facts} = JSON.parse(b.closest('.explain').dataset.facts), view = S;
+    await api.action(b, async () => {
+      const {ui} = await api.request('a2ui', {flow, facts});
+      if (S !== view) return;
+      S.explain = {key: flow + JSON.stringify(facts), ui};
+      $('#sim').innerHTML = flow === 'event' ? eventSim() : buySim();
+    });
+  },
+  a2ui: b => {
+    const {kind,target} = b.dataset;
+    if (!A2UI.TARGETS[kind]?.includes(target)) return;
+    if (kind === 'navigate_host') location.hash = target;
+    else startFlow(target === 'life_event_cost' ? 'event' : 'buy');
+  },
+  'pino-play': b => playPinoMotion(b.dataset.motion),
+  'pino-stop': () => playPinoMotion(),
+  'pino-close': () => closePinoGuide({focus:true}),
+  'pino-place': b => {
+    const guide = b.closest('.pino-guide');
+    pinoPosition = {x:(pinoPosition?.x ?? 1)>.5?0:1,y:pinoPosition?.y ?? .5};
+    closePinoGuide({focus:true});
+    storePinoPosition();
+  },
+  'onb-next': () => { O.step++; O.error=''; render(); },
+  'onb-prev': () => { O.step--; O.error=''; render(); },
+  'onb-mode': b => { O.mode = b.dataset.mode; render(); },
+  'onb-finish': b => finishOnboarding(b.dataset.cal),
+  'rv-outcome': b => { S.review = {...reviewState(), outcome:b.dataset.v, rating:null, reason:null}; render(); },
+  'rv-rating': b => { S.review = {...reviewState(), rating:b.dataset.v}; render(); },
+  'rv-reason': b => { const r = reviewState(); S.review = {...r, reason:r.reason === b.dataset.v ? null : b.dataset.v}; render(); },
+  'rv-save': b => {
+    const r = reviewState(), d = S.decisions.find(x => x.id === r.id); if (!d || !r.outcome) return;
+    d.outcome = r.outcome; if (b.dataset.reflect === '1' && r.rating) d.rating = r.rating;   // 만족도는 사용자가 반영을 허락했을 때만 개인화 정보가 된다
+    S.review = null;
+    if (!String(d.id).startsWith('local-')) serviceApi()?.request('decisions', {id:d.id, outcome:d.outcome, ...(d.rating ? {rate:d.rating} : {})}).catch(() => {});
+    location.hash = pendingReviews().length ? 'review' : 'home'; render();
+  },
+  'start-event': () => startFlow('event'),
+  'start-buy': () => startFlow('buy'),
+  'reset-flow': () => startFlow(null),
+  'new-task': () => { location.hash = 'newtask'; },
+  'mem-toggle': () => { S.memOpen = !S.memOpen; render(); },
+  'dismiss-event': () => { S.event.status='dismissed'; render(); },
+  'undo-dismiss': () => { S.event.status='candidate'; render(); },
+  'edit-amount': () => { S.event.status = S.mode==='demo' ? 'candidate' : 'none'; render(); },
+  'preset': b => { S.event.saveCut = +b.dataset.save; render(); },
+  'mode': b => { S.buy.mode = b.dataset.mode; render(); },
+  'del-photo': () => { URL.revokeObjectURL(S.buy.img); S.buy.img=null; if (serviceApi()) serviceApi().photo=null; render(); },
+  'buy-again': () => { S.buy.done=null; S.notice=''; render(); },
+  'review-event': () => REVIEW.event(),
+  'review-buy': () => REVIEW.buy(),
+  'review-settle': () => REVIEW.settle(),
+  'review-goal': () => REVIEW.goal(),
+  'goal-del': () => REVIEW.goalDel(),
+  'task-preset': b => { S.taskPreset = {...TASK_PRESETS[+b.dataset.i]}; render(); $('#t-name')?.focus(); },
+  'voice-open': () => { voice.on = true; voiceListen(); },
+  'voice-listen': () => voiceListen(),
+  'voice-stop': () => { try { voice.rec?.stop(); } catch { voiceSet('error', {reply:''}); } },
+  'voice-yes': () => voiceSend(voice.text),
+  'voice-mute': () => { if (voice.state === 'muted') voiceListen(); else { voiceStop(); voiceSet('muted'); } },
+  'voice-chat': () => { voiceEnd(); render(); },
+  'voice-end': () => { voiceEnd(); render(); },
+  'ask': b => { const f = $('#composer'); if (!f) return; f.elements.q.value = b.dataset.q; FORMS.composer(new FormData(f), f); },
+  'prop-toggle': () => { propOpen = !propOpen; render(); },
+  'new-chat': () => { S.chat = []; propOpen = false; ACTS['reset-flow'](); },
+  'goal-new': () => { S.goalIdx = -1; S.goalDraft = null; location.hash = 'goal'; },
+  'goal-edit': b => { S.goalIdx = Number(b.dataset.id); S.goalDraft = null; location.hash = 'goal'; },
+  'approve': approve,
+  'reject': () => { $('#sheet').close(); audit('승인 취소'); say('변경하지 않았어요.'); },
+  'task-detail': b => { const t = task(b); if (!t) return; closePinoGuide(); $('#sheet').innerHTML = taskDetail(t); $('#sheet').showModal(); },
+  'sheet-close': () => $('#sheet').close(),
+  'task-toggle': b => { $('#sheet').close(); ACTS.toggle(b); },
+  'task-end': b => { $('#sheet').close(); ACTS.end(b); },
+  'toggle': b => { const t=task(b); t.state = t.state==='active'?'paused':'active'; audit(`${t.name}: ${t.state==='paused'?'일시정지':'다시 시작'}`); render(); },
+  'end': b => { const t=task(b); if (confirm(`'${t.name}' 업무를 종료할까요?`)){ t.state='done'; audit(`${t.name}: 종료`); render(); } },
+  'cal-on': () => { S.cal='connected'; S.tasks.forEach(t => { if (t.needsCal && t.state==='limited') t.state='active'; }); S.notes = S.notes.filter(n=>n.key!=='cal'); audit('캘린더 연결 (시연)'); render(); },
+  'cal-off': () => { if (!confirm('연결을 해제할까요? 캘린더를 쓰는 업무는 중단되고, 이미 저장한 계획은 남아요.')) return; S.cal='off'; S.tasks.forEach(t => { if (t.needsCal && t.state!=='done') t.state='limited'; }); audit('캘린더 연결 해제'); render(); },
+  'read': b => { const n=S.notes[b.dataset.id]; n.read=true; location.hash=n.href.slice(1); },
+  'read-all': () => { S.notes.forEach(n=>n.read=true); render(); },
+  'export': async () => {
+    const api = serviceApi(), saved = {memories:[],decisions:[]};
+    if (api?.status.llm) for (const k of Object.keys(saved)) try { Object.assign(saved, await api.request(k)); } catch {}
+    const {goal,tx,tasks,notes,prefs,rules} = S;
+    const url = URL.createObjectURL(new Blob([JSON.stringify({app:'FINO',exportedAt:new Date().toISOString(),demo:true,...saved,goal,tx,tasks,notes,prefs,rules},null,2)],{type:'application/json'}));
+    Object.assign(document.createElement('a'),{href:url,download:'fino-data.json'}).click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+    say('내 데이터를 fino-data.json으로 내려받았어요.');
+  },
+  'delete-account': async () => { if (!confirm('이 시연의 데이터를 모두 지우고 처음으로 돌아갈까요? 서버에 저장된 기억과 결정 기록도 지워지고 되돌릴 수 없어요.')) return;
+    const api = serviceApi(); if (api?.status.llm) try { await api.request('profile/delete',{}); } catch { say('서버 데이터를 지우지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
+    S = seed(); O.step=0; location.hash='onboarding'; },
+  'edit-rule': b => { const v = prompt('금융 기준 수정', S.rules[b.dataset.id]); if (v && v.trim()){ S.rules[b.dataset.id]=v.trim().slice(0,100); render(); } },
+  'del-rule': b => { if (confirm('이 기준을 삭제할까요?')){ S.rules.splice(b.dataset.id,1); render(); } },
+};
+
+document.addEventListener('click', ev => {
+  if (ev.detail && suppressPinoClick && ev.target.closest?.('.pino-guide summary')) {
+    suppressPinoClick = false;
+    ev.preventDefault();
+    return;
+  }
+  const b = ev.target.closest('[data-act]');
+  if (!b) return;
+  if (b.tagName === 'A') ev.preventDefault();
+  ACTS[b.dataset.act]?.(b);
+});
+document.addEventListener('toggle',pinoGuideToggle,true);
+document.addEventListener('visibilitychange',() => { if (document.hidden) stopGuideMotion(); });
+document.addEventListener('pointerdown',ev => {
+  const summary = ev.target.closest?.('.pino-guide summary');
+  if (summary) startPinoPress(ev,summary);
+  else if (!ev.target.closest?.('.pino-guide')) closePinoGuide();
+});
+document.addEventListener('pointermove',movePinoPress);
+document.addEventListener('pointerup',finishPinoPress);
+document.addEventListener('pointercancel',finishPinoPress);
+document.addEventListener('contextmenu',ev => {
+  if (pinoPress && ev.target.closest?.('.pino-guide summary')) ev.preventDefault();
+});
+addEventListener('resize',() => layoutPinoGuide());
+let pinoScrollTimer;
+addEventListener('scroll',() => {   // 스크롤 중에는 작게 물러나고, 멈추면 돌아온다
+  const g = $('.pino-guide'); if (!g) return;
+  g.classList.add('pino-scrolling'); clearTimeout(pinoScrollTimer);
+  pinoScrollTimer = setTimeout(() => g.classList.remove('pino-scrolling'), 250);
+},{passive:true});
+document.addEventListener('keydown',ev => {
+  if (ev.key !== 'Escape' || $('#sheet').open) return;
+  if (closePinoGuide({focus:!!ev.target.closest?.('.pino-guide')})) ev.preventDefault();
+});
+document.addEventListener('input', e => { if (e.target.id === 'onb-price'){ O.price = +e.target.value; $('#onb-sim').innerHTML = onbSim(); $('#onb-out').textContent = won(O.price); return; } const f = e.target.closest?.('#composer'); if (f?.elements.q){ f.classList.toggle('has-text', !!f.elements.q.value.trim()); fitComposer(e.target); } });
+function fitComposer(t){ if (t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = Math.max(44, t.scrollHeight) + 'px'; }
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches?.('#composer textarea')){ e.preventDefault(); e.target.form.requestSubmit(); } });
+$('#sheet').addEventListener('close', () => { S.approval = null; }); // ESC·취소 = 승인 폐기
+
+// 입력 중 포커스를 지키려고 #sim만 다시 그림. delta 슬라이더는 #sim 안에 있어 change에서 처리.
+const onSim = ev => {
+  const el = ev.target, k = el.dataset.sim;
+  if (!k || (k === 'delta') !== (ev.type === 'change')) return;
+  if (k === 'save'){
+    S.event.saveCut = Math.min(toWon(el.value), +el.max);
+    document.querySelectorAll('[data-sim=save]').forEach(o => { if (o !== el) o.value = S.event.saveCut; });
+    document.querySelectorAll('[data-act=preset]').forEach(o => o.setAttribute('aria-pressed', +o.dataset.save === S.event.saveCut));
+    $('#sim').innerHTML = eventSim();
+  } else if (k === 'actual'){
+    S.event.actual = el.value === '' ? null : toWon(el.value); S.event.delta = 0;
+    $('#sim').innerHTML = settleSim();
+  } else if (k === 'delta'){
+    S.event.delta = toWon(el.value);
+    $('#sim').innerHTML = settleSim(); $('#delta').focus();
+  } else if (k.startsWith('g-')){
+    const f = k.slice(2);
+    if (f === 'due' && !el.value) return;
+    draft()[f] = f === 'name' || f === 'due' ? el.value : toWon(el.value);
+    $('#sim').innerHTML = goalSim();
+  } else {
+    S.buy[k] = k === 'date' ? el.value : toWon(el.value);
+    const adj = $('[data-sim="adjusted"]'); if (k === 'price' && adj) adj.max = S.buy.price;
+    $('#sim').innerHTML = buySim();
+  }
+};
+document.addEventListener('input', onSim);
+document.addEventListener('change', onSim);
+
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if (el.id === 'pino-play-with-motion' && !el.checked) playPinoMotion();
+  if (el.dataset.pref) S.prefs[el.dataset.pref] = el.checked;
+  if (el.dataset.pref === 'device' && el.checked){
+    if (!globalThis.Notification){ S.prefs.device = el.checked = false; say('이 브라우저는 기기 알림을 지원하지 않아요.'); }
+    else Notification.requestPermission().then(r => { if (r !== 'granted'){ S.prefs.device = false; el.checked = false; say('브라우저에서 알림을 허용해 주세요.'); } });
+  }
+  if (el.id === 'photo'){
+    const f = el.files[0]; if (!f) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 10 * 1024 * 1024){ alert('PNG·JPG·WEBP, 10MB 이하 이미지를 골라 주세요.'); el.value=''; return; }
+    if (S.buy.img) URL.revokeObjectURL(S.buy.img);
+    S.buy.img = URL.createObjectURL(f);
+    if (serviceApi()) serviceApi().photo = f;
+    render();
+  }
+});
+document.addEventListener('animationend', ({target}) => {
+  if (target.matches?.('.pino-rig-body')) delete target.parentElement.dataset.motion;
+});
+
+const FORMS = {
+  'onb-money'(data){
+    O.money = {reserved:0};
+    for (const k of ['cash','essentials','protectedFund','savings','irregular']) O.money[k] = toWon(data.get(k));
+    O.days = toWon(data.get('days'));
+    if (available(O.money) < 0){
+      O.error = `잔액보다 따로 둔 금액이 ${won(-available(O.money))} 많아요. 금액을 확인해 주세요.`;
+      // 입력값을 지우지 않도록 메시지만 추가
+      const form = $('#onb-money'); form.querySelector('.alert')?.remove();
+      form.querySelector('.actions').insertAdjacentHTML('beforebegin', `<div class="alert err" role="alert">${O.error}</div>`);
+      O.error = ''; return;
+    }
+    O.step++; render();
+  },
+  'onb-rules'(data){ O.rules = data.getAll('rule'); O.step++; render(); },
+  'confirm-event'(data){
+    const amount = toWon(data.get('amount')); if (!amount) return;
+    if (data.has('name')) Object.assign(S.event, {name:String(data.get('name')).trim() || '예정 지출', date:data.get('date')});
+    const need = eventPlan(S.money, amount, 0, 0).need;
+    Object.assign(S.event, {status:'confirmed', amount, saveCut:balancedSaveCut(S.money, need)});
+    render();
+  },
+  async composer(data, form){
+    const q = String(data.get('q')).trim(); if (!q) return;
+    // 앱이 이미 계산한 값으로만 답하는 질문은 모델을 거치지 않는다(금액·판단을 모델이 만들지 않는다).
+    const own = factAnswer(q);
+    if (own){ S.chat.push({who:'user', text:q, t:Date.now()}, {who:'', text:own, t:Date.now()}); render(); return; }
+    // "사도 될까?" 같은 구매 질문은 모델 판단에 맡기지 않고 항상 구매 비교로 안내한다(모델이 글로만 답하는 경우를 막는다).
+    if (/사도|살까|사고 싶|구매할/.test(q) && !/목표|모으|경조|결혼/.test(q)){
+      S.chat.push({who:'user', text:q, t:Date.now()}, {who:'', t:Date.now(), text:'구매 전후 예산을 비교하는 화면으로 안내할게요.'});
+      startFlow('buy'); return;
+    }
+    const api = serviceApi();
+    if (api?.status){
+      const view = S;
+      const button = form.querySelector('button:last-child');
+      await api.action(button,async () => {
+        const answer = await api.request('chat',{text:q});
+        if (S !== view || !form.isConnected) return;
+        S.chat.push({who:'user',text:q,t:Date.now()}, {who:'',text:answer.text,sources:answer.sources,ui:answer.ui,t:Date.now()});
+        if (answer.action === 'open_goal') location.hash = 'goal';
+        else if (answer.action === 'open_task') location.hash = 'newtask';
+        else startFlow(({open_event:'event',open_purchase:'buy'})[answer.action] || null);
+      });
+      return;
+    }
+    S.chat.push({who:'user', text:q, t:Date.now()});
+    if (/목표|모으/.test(q)){ location.hash = 'goal'; return; }
+    if (/맡|알려줘|점검/.test(q)){ location.hash = 'newtask'; return; }
+    const flow = /결혼|경조|축의|장례|조의/.test(q) ? 'event' : /살까|구매|사고|사도/.test(q) ? 'buy' : null;
+    S.chat.push({who:'', t:Date.now(), text: flow ? '아래에서 조건을 확인해 주세요.' : '이 시연은 경조사, 구매, 목표, 일 맡기기만 도와드려요.'});
+    startFlow(flow);
+  },
+  async 'memory-form'(data, form){
+    const api = serviceApi(), id = S.memEdit;
+    await api.action(form.querySelector('button'), async () => {
+      S.memories = (await api.request('memory', {text:String(data.get('text')), ...(id ? {id} : {})})).memories;
+      S.memEdit = null; render();
+    });
+  },
+  'task-form': reviewTask,
+  'edit-money': reviewBudget,
+  'api-login'(data, form){
+    const api = serviceApi();
+    return api.action(form.querySelector('button'),async () => {
+      await api.request('login',{email:data.get('email'),password:data.get('password')});
+      api.status.signedIn = true;
+      if (route() === 'settings') render();
+      api.loadTransactions(S);
+    });
+  },
+  async 'tx-form'(data, form){
+    const amount = toWon(data.get('amount')) * +data.get('dir'), name = String(data.get('name')).trim();
+    if (!amount || !name) return;
+    const date = String(data.get('date')), view = S, api = serviceApi();
+    const record = id => {
+      if (S !== view) return;
+      if (!id || !S.tx.some(row => row[4] === id)) S.tx.unshift([date, name, amount, id ? 'FINO 계정' : '사용자 입력', id]);
+      S.money = {...S.money, cash: S.money.cash + amount}; S.version++;
+      if (route() === 'addtx' || !form) location.hash = 'money';
+      else render();
+    };
+    if (view.mode === 'manual' && api?.status.signedIn){
+      await api.action(form.querySelector('button'),async () => record(await api.saveTransaction(date,name,amount)));
+    } else record();
+  },
+  'add-rule'(data){ const v = String(data.get('rule')).trim(); if (v){ S.rules.push(v); render(); } },
+};
+document.addEventListener('submit', ev => { ev.preventDefault(); FORMS[ev.target.id]?.(new FormData(ev.target),ev.target); });
+
+addEventListener('hashchange', () => {
+  if ($('#sheet').open) $('#sheet').close();
+  if (route() !== 'newtask') S.taskPreset = null;
+  if (route() !== 'ai' && voice.on) voiceEnd();
+  if (route() !== 'goal') { S.goalDraft = null; S.goalIdx = -1; }
+  render(); scrollTo(0,0); $('main').focus({preventScroll:true});
+});
+document.addEventListener('error', ({target}) => {
+  if (!target.matches?.('img.pino')) return;
+  const fallback = target.dataset.pinoFallback;
+  if (fallback) {
+    delete target.dataset.pinoFallback;
+    target.src = fallback;
+  } else {
+    target.style.visibility = 'hidden';
+  }
+}, true);
+render();
+</script>
+<script src="a2ui.js"></script>
+<script src="voice.js"></script>
+<script src="api-ui.js" defer></script>
+</body>
+</html>

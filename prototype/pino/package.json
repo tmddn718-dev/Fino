@@ -1,0 +1,9 @@
+{
+  "name": "@fino/pino",
+  "version": "1.0.0",
+  "description": "Embeddable FINO PINO mascot for web and WebView",
+  "type": "module",
+  "exports": "./index.js",
+  "files": ["index.js", "embed.js", "catalog.json", "pino-motion.js", "pino-rig.js", "assets", "vendor"],
+  "license": "UNLICENSED"
+}
