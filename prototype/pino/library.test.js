@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {PINO_DEFAULTS,PINO_MOTIONS,createPino,fetchPinoConfig,normalizePinoConfig} from './index.js';
+import {createPinoFrames} from './pino-frames.js';
 
 const catalog = JSON.parse(await readFile(new URL('./catalog.json',import.meta.url)));
 assert.deepEqual(catalog.defaults,PINO_DEFAULTS);
@@ -88,4 +89,30 @@ assert.equal(timers.size,0);
 assert.equal(documentListeners.size,0);
 assert.equal(await pino.play(),false);
 assert.throws(() => pino.configure({size:100}));
+
+for (const name of PINO_MOTIONS){
+  const sheet = await readFile(new URL('./assets/motions/' + name + '.webp',import.meta.url));
+  assert.equal(sheet.toString('ascii',8,12),'WEBP');
+}
+let advanceFrame;
+const sourceRects = [];
+const frameBrowser = {
+  requestAnimationFrame(callback){ advanceFrame = callback; },
+  cancelAnimationFrame(){ advanceFrame = null; },
+};
+const frameCanvas = {
+  ownerDocument:{defaultView:frameBrowser,createElement:() => ({decode:async () => {}})},
+  dataset:{},
+  getContext:() => ({clearRect(){},drawImage(_sheet,...coords){ sourceRects.push(coords.slice(0,2)); }}),
+};
+const frames = createPinoFrames(frameCanvas,() => {});
+let completed = false;
+assert.equal(await frames.play('walk',() => { completed = true; },1.15),true);
+advanceFrame(0);
+advanceFrame(900);
+assert.notDeepEqual(sourceRects[0],sourceRects.at(-1));
+assert.equal(frameCanvas.dataset.pinoFrame,'16');
+advanceFrame(2850);
+assert.equal(completed,true);
+assert.equal(frameCanvas.dataset.pinoFrame,'0');
 console.log('PINO library ok');

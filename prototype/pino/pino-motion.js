@@ -125,9 +125,23 @@
   }
 
   export const PINO_MOTIONS = Object.freeze(Object.keys(clips));
+  export const PINO_MOTION_DURATIONS = Object.freeze(Object.fromEntries(PINO_MOTIONS.map(name => [name,clips[name].duration])));
 
   for (const clip of Object.values(clips)) {
     clip.curves = Object.entries(clip.tracks).map(([channel,keys])=>[channel,curve(keys,rest[channel],clip.duration)]);
+  }
+
+  export function samplePinoMotion(name,time){
+    const clip = clips[name];
+    if (!clip || time <= 0 || time >= clip.duration) return {...rest};
+    const pose = {...rest};
+    for (const [channel,evaluate] of clip.curves) pose[channel] = evaluate(time);
+    if (clip.flight){
+      const [takeoff,landing,apex] = clip.flight;
+      const phase = clamp((time-takeoff)/(landing-takeoff),0,1);
+      pose.y = 4*apex*phase*(1-phase);
+    }
+    return pose;
   }
 
   // Both renderers use the same authored motion curves and transition timing.
@@ -138,7 +152,7 @@
     stop();
     return {
       stop,
-      play(name,onEnd) {
+      play(name,onEnd,speed=1) {
         const clip = clips[name];
         if (!clip) return;
         cancelAnimationFrame(raf);
@@ -146,7 +160,7 @@
         let start, last = -Infinity;
         const tick = now => {
           start ??= now;
-          const time = now-start;
+          const time = (now-start)*speed;
           if (time >= clip.duration) {
             stop();
             onEnd?.();
@@ -154,13 +168,7 @@
           }
           if (now-last >= 15) {
             last = now;
-            const pose = {...rest};
-            for (const [channel,evaluate] of clip.curves) pose[channel] = evaluate(time);
-            if (clip.flight) {
-              const [takeoff,landing,apex]=clip.flight;
-              const phase=clamp((time-takeoff)/(landing-takeoff),0,1);
-              pose.y=4*apex*phase*(1-phase);
-            }
+            const pose = samplePinoMotion(name,time);
             const blend = Math.min(1,time/170), weight = blend*blend*(3-2*blend);
             if (weight < 1) {
               for (const channel of Object.keys(rest)) pose[channel] = from[channel] + (pose[channel]-from[channel])*weight;

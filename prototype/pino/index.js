@@ -58,12 +58,7 @@ function loadArt(document,width){
   });
 }
 
-function tintPoster(canvas, image, color){
-  const context = canvas.getContext('2d',{willReadFrequently:true});
-  if (!context) return false;
-  const {width,height} = canvas;
-  context.clearRect(0,0,width,height);
-  context.drawImage(image,0,0,width,height);
+function tintPixels(context,width,height,color){
   const pixels = context.getImageData(0,0,width,height);
   const rgb = color.slice(1).match(/../g).map(channel => parseInt(channel,16));
   for (let p=0;p<pixels.data.length;p+=4){
@@ -74,14 +69,23 @@ function tintPoster(canvas, image, color){
     for (let c=0;c<3;c++) pixels.data[p+c] = pixels.data[p+c]*(1-weight)+rgb[c]*light*weight;
   }
   context.putImageData(pixels,0,0);
+}
+
+function tintPoster(canvas, image, color){
+  const context = canvas.getContext('2d',{willReadFrequently:true});
+  if (!context) return false;
+  const {width,height} = canvas;
+  context.clearRect(0,0,width,height);
+  context.drawImage(image,0,0,width,height);
+  tintPixels(context,width,height,color);
   return true;
 }
 
-export function createPino(target, config={}){
+export function createPino(target, config={}, {preferFrames=false}={}){
   if (!target || target.nodeType !== 1) throw new TypeError('PINO requires a mount element');
   const document = target.ownerDocument;
   const browser = document.defaultView;
-  let state = normalizePinoConfig(config), stage, pending, disposed = false, request = 0;
+  let state = normalizePinoConfig(config), stage, frameStage, pending, disposed = false, request = 0;
   let cancelPrompt = () => {};
   const reduced = browser.matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.createElement('span');
@@ -93,13 +97,16 @@ export function createPino(target, config={}){
   poster.addEventListener('error',() => { poster.src = artwork[128].png; },{once:true});
   const tint = document.createElement('canvas');
   tint.width = tint.height = 128;
+  const frames = document.createElement('canvas');
   const canvas = document.createElement('canvas');
-  for (const layer of [poster,tint,canvas]){
+  for (const layer of [poster,tint,frames,canvas]){
     Object.assign(layer.style,{...squared,gridArea:'1 / 1'});
     layer.setAttribute('aria-hidden','true');
     root.append(layer);
   }
-  Object.assign(canvas.style,{position:'absolute',width:'134%',height:'134%',inset:'-17%',display:'none'});
+  for (const surface of [frames,canvas]){
+    Object.assign(surface.style,{position:'absolute',width:'134%',height:'134%',inset:'-17%',display:'none'});
+  }
   target.append(root);
 
   let posterArt;
@@ -123,21 +130,26 @@ export function createPino(target, config={}){
     if (state.color !== previous?.color){
       showPoster();
       if (stage?.available) stage.setColor(state.color);
+      frameStage?.setColor();
     }
   };
   const posterReady = loadArt(document,128).then(image => {
     if (!disposed){ posterArt = image; showPoster(); }
   }).catch(() => {});
 
-  const release = () => {
-    stage?.dispose();
+  const release = (releaseContext=false) => {
+    stage?.dispose({releaseContext});
     stage = null;
-    canvas.style.display = 'none';
+    frameStage?.dispose();
+    frameStage = null;
+    canvas.style.display = frames.style.display = 'none';
     poster.style.visibility = tint.style.visibility = '';
+    root.removeAttribute('data-pino-renderer');
   };
   const stop = () => {
     request++;
     stage?.stop();
+    frameStage?.stop();
   };
   const reduce = () => { if (reduced.matches){ stop(); release(); } };
   const lost = () => release();
@@ -145,6 +157,12 @@ export function createPino(target, config={}){
   reduced.addEventListener('change',reduce);
   applyConfig();
 
+  const show = surface => {
+    frames.style.display = surface === frames ? 'block' : 'none';
+    canvas.style.display = surface === canvas ? 'block' : 'none';
+    poster.style.visibility = tint.style.visibility = 'hidden';
+    root.setAttribute('data-pino-renderer',surface === frames ? 'frames' : 'webgl');
+  };
   return {
     configure(patch){
       if (disposed) throw new Error('PINO instance was destroyed');
@@ -154,22 +172,38 @@ export function createPino(target, config={}){
       return {...state,voice:{...state.voice}};
     },
     get config(){ return {...state,voice:{...state.voice}}; },
-    async play(name=state.motion){
+    async play(name=state.motion,{speed=1}={}){
       if (!PINO_MOTIONS.includes(name)) throw new RangeError('Unknown PINO motion');
+      if (!bounded(speed,.25,4)) throw new RangeError('Invalid PINO motion speed');
       if (disposed || reduced.matches || !root.isConnected) return false;
       const current = ++request;
+      const stale = () => disposed || current !== request || reduced.matches || !root.isConnected;
+      const complete = () => root.dispatchEvent(new browser.CustomEvent('pino:motionend',{bubbles:true,detail:{motion:name}}));
+      if (!preferFrames && !frameStage){
+        try {
+          if (!stage) await (pending ??= Promise.all([import('./pino-rig.js'),loadArt(document,480)])
+            .then(([{createPinoRig},image]) => {
+              if (disposed || reduced.matches || !root.isConnected) return;
+              stage = createPinoRig(canvas,image,{compact:state.size <= 180,color:state.color});
+            }).finally(() => { pending = null; }));
+          if (stale()) return false;
+          if (stage?.available){
+            show(canvas);
+            stage.play(name,complete,speed);
+            return true;
+          }
+        } catch { if (stale()) return false; release(true); }
+      }
       try {
-        if (!stage) await (pending ??= Promise.all([import('./pino-rig.js'),loadArt(document,480)])
-          .then(([{createPinoRig},image]) => {
-            if (disposed || reduced.matches || !root.isConnected) return;
-            stage = createPinoRig(canvas,image,{compact:state.size <= 180,color:state.color});
-          }).finally(() => { pending = null; }));
-        if (disposed || current !== request || !stage?.available || reduced.matches) return false;
-        canvas.style.display = 'block';
-        poster.style.visibility = tint.style.visibility = 'hidden';
-        stage.play(name,() => root.dispatchEvent(new browser.CustomEvent('pino:motionend',{bubbles:true,detail:{motion:name}})));
+        const {createPinoFrames} = await import('./pino-frames.js');
+        if (stale()) return false;
+        frameStage ??= createPinoFrames(frames,(ctx,width,height) => {
+          if (state.color !== blue) tintPixels(ctx,width,height,state.color);
+        });
+        if (!await frameStage.play(name,complete,speed) || stale()) return false;
+        show(frames);
         return true;
-      } catch { release(); await posterReady; return false; }
+      } catch { if (!stale()) release(true); await posterReady; return false; }
     },
     stop,
     schedulePrompt({delayMs=8000, motion='guide', canShow=() => true, onShow}={}){
@@ -220,7 +254,7 @@ export function createPino(target, config={}){
       cancelPrompt();
       reduced.removeEventListener('change',reduce);
       canvas.removeEventListener('webglcontextlost',lost);
-      release(); root.remove();
+      release(true); root.remove();
     },
   };
 }

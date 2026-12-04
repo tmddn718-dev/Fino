@@ -1,6 +1,6 @@
 /* PINO's 3D body profile is traced in the coordinates of the approved artwork. */
 import T from './vendor/three-r160.module.js';
-import {createPinoPlayer} from './pino-motion.js';
+import {createPinoPlayer,samplePinoMotion} from './pino-motion.js';
 
   const S = 220;
   const RAD = Math.PI / 180;
@@ -293,13 +293,14 @@ import {createPinoPlayer} from './pino-motion.js';
     canvas.addEventListener('webglcontextlost',contextLost);
     return {
       ...player,
+      renderFrame(name,time){ draw(samplePinoMotion(name,time)); },
       setColor(value){
         bodyMaterial.color.set(value);
         limbMaterial.color.set(value);
         draw(lastPose);
       },
       get available(){ return !renderer.getContext().isContextLost(); },
-      dispose(){
+      dispose({releaseContext=false}={}){
         player.pause();
         canvas.removeEventListener('webglcontextlost',contextLost);
         const resources=new Set([artwork,shadowTexture]);
@@ -310,6 +311,7 @@ import {createPinoPlayer} from './pino-motion.js';
         resources.forEach(resource=>resource.dispose());
         key.shadow.dispose();
         renderer.dispose();
+        if (releaseContext) renderer.forceContextLoss();
       },
     };
   };

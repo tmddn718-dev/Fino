@@ -117,6 +117,26 @@ ul.rows.card{padding:4px 20px}ul.rows.card>li{padding:14px 0}
 .task-row>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.task-row>span>strong{font-weight:600}
 .task-row .lead{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--primary-soft);color:var(--link)}
 .task-row .lead svg,.task-row svg{width:20px;height:20px;color:var(--text-2)}.task-row .lead svg{color:var(--link)}
+.task-form{display:grid;gap:12px}
+.task-form>*+*:not(label){margin-top:0}
+.task-form-intro{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-radius:16px;background:var(--primary-soft)}
+.task-form-intro h2{margin:0 0 4px;font-size:1.125rem;line-height:1.5}
+.task-form-intro .tk-ico{flex:none;background:var(--surface)}
+.task-form-group{min-width:0;margin:0;padding:0 16px 12px;border:0;border-radius:16px;background:var(--surface)}
+.task-form-group legend{float:left;width:100%;padding:12px 0 8px;font-size:1rem;font-weight:700}
+.task-form-fields{clear:both;display:grid;gap:12px}
+.task-form-field{min-width:0}
+.task-form-field label{margin:0 0 4px;color:var(--text-2);font-size:.875rem}
+.task-form-control{position:relative;display:block}
+.task-form-control :is(select,input[type=date]){display:block;min-width:0;min-height:48px;padding:0 12px;border-radius:12px;font-size:1rem;color-scheme:light dark}
+.task-form-control select{appearance:none;padding-inline-end:40px}
+.task-form-control svg{position:absolute;inset-inline-end:12px;top:50%;width:18px;height:18px;transform:translateY(-50%) rotate(90deg);color:var(--text-2);pointer-events:none}
+.task-form-control input[type=date]::-webkit-calendar-picker-indicator{width:18px;height:18px;margin:0;padding:0}
+.task-form-note{padding:0 4px;color:var(--text-2);font-size:.875rem;line-height:1.5}
+.task-form-note strong{color:var(--text);font-weight:600}
+.task-form-note p+p{margin-top:4px}
+.task-form .primary{width:100%}
+@media (min-width:360px){.task-form-fields.schedule{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .task-hero{padding:16px}.task-hero h2{margin:0 0 2px;font-size:1.0625rem}
 .task-status{display:flex;align-items:center;gap:6px;margin:-4px 0 0;color:var(--text-2);font-size:.8125rem}
 .task-status .link{min-height:32px;padding:0 4px;font-weight:700}
@@ -136,14 +156,20 @@ main a.primary.block.flow{position:static}
 .tk-count{font-size:.8125rem;color:var(--text-2)}
 .tk-link{display:inline-flex;align-items:center;min-height:44px;margin:-8px 0;padding:0 0 0 12px;background:none;border-radius:0;font-size:.875rem;font-weight:400;color:var(--text-2);text-decoration:none}
 .tk-link.strong{color:var(--link);font-weight:600;padding:0 0 0 12px;margin:-12px 0}
-.tk-add{min-height:44px;padding:0 16px;border-radius:999px;font-size:.875rem;box-shadow:none}
+.btn.tk-add{min-height:44px;min-width:44px;padding:0;background:none;color:var(--link);font-size:.875rem}
+.tk-add span{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 12px;border-radius:12px;background:var(--primary-soft)}
+.tk-add svg,.tk-plus svg{width:16px;height:16px}
 .tk-bubble-row{display:flex;align-items:center;gap:12px}
-.tk-bubble-row .pino{flex:none}
-.tk-bubble{flex:1;min-width:0;padding:16px;border-radius:16px;background:var(--primary-soft)}
+.tk-bubble-row .pino{flex:none;width:52px;height:52px;filter:none}
+.tk-bubble-row .pino[data-spending="lower"]{filter:hue-rotate(-65deg)}
+.tk-bubble-row .pino[data-spending="higher"]{filter:hue-rotate(43deg)}
+.tk-bubble{flex:1;min-width:0;padding:12px 16px;border-radius:16px;background:var(--primary-soft)}
 .tk-bubble .tk-title{margin-bottom:4px}
-.tk-status{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;font-size:.75rem;line-height:1rem;color:var(--text-2)}
+.tk-status{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;column-gap:8px;margin-top:12px;padding:0 12px;border-radius:12px;background:var(--subtle);font-size:.75rem;line-height:1.25;color:var(--text-2)}
+.tk-status>span{display:flex;align-items:center;gap:6px;padding:6px 0}
+.tk-status .tk-link{min-height:44px;margin:0;padding:0;font-size:.75rem}
 .tk-alert{margin-top:12px;padding:16px;border-radius:16px;background:var(--warn-bg);color:var(--warn)}
-.tk-alert .tk-desc{color:inherit;margin:4px 0 12px}.tk-alert button{width:100%;min-height:44px}
+.tk-alert .tk-desc{color:inherit;margin:4px 0 8px}.tk-alert button{width:100%;min-height:44px}
 .tk-card{margin:0;padding:0 16px;list-style:none;border-radius:16px;background:var(--surface)}
 .tk-list>li+li{border-top:1px solid var(--border)}
 .tk-title{display:block;font-size:1rem;line-height:1.375rem;font-weight:600;color:var(--text)}
@@ -152,21 +178,21 @@ main a.primary.block.flow{position:static}
 .tk-meta{font-size:.75rem;line-height:1rem;color:var(--text-2);margin:0 0 4px}
 .tk-flag{display:inline-block;margin-left:4px;padding:0 6px;border-radius:6px;font-weight:600}
 .tk-flag.err{background:var(--err-bg);color:var(--err)}.tk-flag.warn{background:var(--warn-bg);color:var(--warn)}
-.tk-rec{padding:16px 0}.tk-rec p{margin:0}
+.tk-rec{padding:12px 0}.tk-rec p{margin:0}
 .tk-rec .tk-title{margin-bottom:4px}
-.tk-row{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:16px 0;border-radius:0;background:none;text-align:left;justify-content:flex-start;font-weight:400}
+.tk-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 0;border-radius:0;background:none;text-align:left;justify-content:flex-start;font-weight:400}
 .tk-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--primary-soft);color:var(--link)}
 .tk-ico svg{width:20px;height:20px;color:var(--link)}
 .tk-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .tk-chev{flex:none;display:grid;place-items:center}.tk-chev svg{width:20px;height:20px;color:var(--text-2)}
-.tk-fix{display:flex;align-items:center;min-height:44px;margin:-12px 0 4px 52px;font-size:.875rem;font-weight:600;color:var(--link);text-decoration:none}
-.tk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tk-offer{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:16px;border-radius:16px;background:var(--surface);text-align:left;font-weight:400;min-height:0}
-.tk-offer .tk-ico{margin-bottom:12px}.tk-offer .tk-title{margin-bottom:4px}
-.tk-plus{position:absolute;top:16px;right:16px;width:24px;height:24px;display:grid;place-items:center}
-.tk-plus svg{width:24px;height:24px;color:var(--link)}
+.tk-fix{display:flex;align-items:center;width:fit-content;min-height:44px;margin:-8px 0 0 52px;font-size:.875rem;font-weight:600;color:var(--link);text-decoration:none}
+.tk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.tk-offer{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;min-width:0;min-height:44px;padding:16px;border-radius:16px;background:var(--surface);text-align:left;font-weight:400}
+.tk-offer-icons{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:8px}
+.tk-offer .tk-title{margin-bottom:4px}
+.tk-plus{flex:none;display:grid;place-items:center;color:var(--link)}
+.tk-row:active,.tk-offer:active,.tk-add:active span{background:var(--subtle)}
 .tk>details.tk-sec>summary{min-height:44px;display:flex;align-items:center;color:var(--text-2);font-size:.875rem}
-@media (max-width:359px){.tk-grid{grid-template-columns:1fr}.tk-bubble-row .pino{width:56px;height:56px}}
 .sugg{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:96px;padding:14px;text-align:left;border:1px solid var(--border);border-radius:16px;background:var(--surface);font-weight:400}
 .sugg>strong{font-size:.9375rem;font-weight:700}
 button.link{min-height:44px;padding:0;background:none;color:var(--link);font-size:.8125rem}
@@ -228,6 +254,11 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--link);font-weight:600;
 .pino-sm{--pino-size:32px;filter:none}
 .pino-lg{--pino-size:96px}
 .pino-hero-image{--pino-size:192px}
+.pino-inline{position:relative;display:inline-grid;flex:none}
+.pino-inline-3d{position:absolute;inset:0;pointer-events:none;visibility:hidden}
+.pino-inline-3d>span{display:block!important;width:100%!important;height:100%}
+.pino-3d-active>.pino-inline-3d{visibility:visible}
+.pino-3d-active>.pino{visibility:hidden}
 .pino-guide-image{--pino-size:44px}
 .agent-presence{display:flex;align-items:center;gap:16px;padding:16px 20px;background:var(--ai-bg);border:1px solid var(--ai-border);border-radius:20px}
 .agent-presence>div{min-width:0}
@@ -355,11 +386,7 @@ body:has(main :is(input,textarea,[contenteditable="true"]):focus) #pino-widget{d
   .pino-guide{--pino-edge:max(24px,calc(var(--safe-right) + 12px));--pino-size-lg:88px;margin-top:-72px}
 }
 @media(prefers-reduced-motion:no-preference){
-  .pino-guide:not([open]) .pino-guide-portrait{animation:pino-float 3.2s ease-in-out infinite}
-}
-@keyframes pino-float{50%{transform:translateY(-8px)}}
-@media(prefers-reduced-motion:no-preference){
-  .pino-hero-image[data-motion=greet]{animation:pino-greet 680ms ease-in-out}
+  :is(.pino,.pino-guide-portrait)[data-idle-motion]{transform-origin:50% 92%;animation:var(--pino-idle-motion) 1.55s ease-in-out}
 }
 .pino-rig[data-motion=greet]{--duration:1500ms}
 .pino-rig[data-motion=breathe]{--duration:2820ms}
@@ -548,7 +575,6 @@ form>*+*:not(label){margin-top:12px}form>label+*:not(label){margin-top:8px}
 .story-bubble p{margin:0;font-size:.9375rem;line-height:1.5rem;font-weight:600;color:var(--text);text-wrap:balance}
 .story-cta{display:inline-flex;align-items:center;gap:2px;min-height:44px;margin:-8px 0 -12px;color:var(--link);font-size:.875rem;font-weight:600;text-decoration:none}
 .story-pino .pino{width:88px;height:88px;object-fit:contain;display:block}
-@media(prefers-reduced-motion:no-preference){.story-pino{animation:pino-float 3.2s ease-in-out infinite}}
 .done-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 4px;color:var(--text-2);font-size:.875rem;text-decoration:none}.done-row .amt{display:grid;justify-items:end;gap:2px}.done-row b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}.done-row small{font-size:.75rem}
 .goals{border-top:1px solid var(--border);padding-top:20px}
 .goal-row{display:grid;gap:8px;color:inherit;text-decoration:none}.goal-row h3{margin:0;font-size:.9375rem}.goal-row .pct{display:inline-flex;align-items:center;color:var(--link);font-weight:600;font-variant-numeric:tabular-nums}.goal-row small{color:var(--text-2);font-size:.75rem}.goal-row progress{height:6px}.goal-row+.goal-row{margin-top:20px}
@@ -756,10 +782,11 @@ const header = (title, {back, right=''}={}) => `<header class="page"><div class=
 const cardHead = (title, href) => `<a class="card-head" href="${href}"><h2>${title}</h2>${ic('chev')}</a>`;
 const navRow = (href, label, value='', icon='') => `<li><a class="navrow" href="${href}">${icon ? `<i class="lead">${ic(icon)}</i>` : ''}<span>${label}</span><em>${value}</em>${ic('chev')}</a></li>`;
 const badge = (cls, t) => `<span class="badge ${cls}">${t}</span>`;
-function pino(size, {motion, layer, spending}={}){
+function pino(size, {layer, spending}={}){
   const width = size === 'hero-image' ? 480 : 128;
   const asset = `pino/assets/pino-v2-${width}`;
-  return `<img class="pino pino-${size}${layer ? ` pino-rig-${layer}` : ''}" src="${asset}.webp" data-pino-fallback="${asset}.png" ${motion ? `data-motion="${motion}"` : ''} ${spending ? `data-spending="${spending.change}" data-pino-color="${spending.color}"` : ''} width="${width}" height="${width}" alt="" decoding="async">`;
+  const poster = `<img class="pino pino-${size}${layer ? ` pino-rig-${layer}` : ''}" src="${asset}.webp" data-pino-fallback="${asset}.png" ${spending ? `data-spending="${spending.change}" data-pino-color="${spending.color}"` : ''} width="${width}" height="${width}" alt="" decoding="async">`;
+  return layer ? poster : `<span class="pino-inline" aria-hidden="true">${poster}<span class="pino-inline-3d"></span></span>`;
 }
 
 const PINO_MOTIONS = new Map([
@@ -785,7 +812,7 @@ function pinoMotions(){
         </div>
       </div>
     </div>
-    <p class="pino-motion-caption" role="status">동작을 선택하면 한 번 재생해요.</p>
+    <p class="pino-motion-caption" role="status">3초마다 동작을 무작위로 재생해요. 아래에서 직접 고를 수도 있어요.</p>
     <div class="pino-motion-grid">${Array.from(PINO_MOTIONS, ([key, [label]]) =>
       `<button class="soft" data-act="pino-play" data-motion="${key}">${label}</button>`).join('')}</div>
     <button class="pino-motion-stop" data-act="pino-stop">동작 정지</button>
@@ -795,6 +822,7 @@ function pinoMotions(){
 let pinoStage;
 let pinoScripts;
 let pinoPlayRequest = 0;
+let pinoPreviewPaused = false;
 function loadPinoScripts(){
   return pinoScripts ??= Promise.all([
     import('./pino/pino-motion.js'),
@@ -828,7 +856,7 @@ function loadPinoStage(){
   }).catch(() => null);
 }
 
-function playPinoMotion(key){
+function playPinoMotion(key,{automatic=false}={}){
   const preview = $('.pino-rig');
   const caption = $('.pino-motion-caption');
   delete preview.dataset.motion;
@@ -837,13 +865,13 @@ function playPinoMotion(key){
   const motion = PINO_MOTIONS.get(key);
   if (!motion) {
     pinoStage?.stop();
-    caption.textContent = '기본 자세로 돌아왔어요.';
+    if (!automatic) caption.textContent = '기본 자세로 돌아왔어요.';
     return;
   }
 
   const [label, description] = motion;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches && !$('#pino-play-with-motion')?.checked;
-  caption.textContent = `${label} · ${description}${reduced ? ' 모션 줄이기가 켜져 있어요. 아래에서 미리보기 모션을 허용할 수 있어요.' : ''}`;
+  if (!automatic) caption.textContent = `${label} · ${description}${reduced ? ' 모션 줄이기가 켜져 있어요. 아래에서 미리보기 모션을 허용할 수 있어요.' : ''}`;
   if (reduced) {
     pinoStage?.stop();
     return;
@@ -859,7 +887,7 @@ function playPinoMotion(key){
     if (request !== pinoPlayRequest || !preview.isConnected) return;
     if (!stage) return playFallback();
     preview.dataset.motion = key;
-    stage.play(key, () => { delete preview.dataset.motion; });
+    stage.play(key, () => { delete preview.dataset.motion; }, automatic ? pinoIdleSpeed(key) : 1);
   });
 }
 
@@ -911,10 +939,11 @@ function markPinoPromptSeen(key = pinoKey()){
 }
 
 // 위젯 속 피노는 @fino/pino 라이브러리(pino/index.js)의 createPino로 그림
-let pinoLib, guidePino;
+let pinoLib, guidePino, guideMotionUntil = 0;
 function mountGuidePino(){
   guidePino?.destroy();
   guidePino = null;
+  guideMotionUntil = 0;
   const guide = $('.pino-guide');
   const mount = guide?.querySelector('.pino-guide-portrait');
   if (!mount) return;
@@ -927,7 +956,7 @@ function mountGuidePino(){
     const color = guideColor(mount,sync);
     if (color) config.color = color;
     if (sync?.voice) config.voice = sync.voice;
-    guidePino = createPino(mount,config);
+    guidePino = createPino(mount,config,{preferFrames:true});
     const key = pinoKey();
     if (pinoSeen.has(key)) return;
     const title = pinoHelp(route())?.title;
@@ -941,6 +970,7 @@ function mountGuidePino(){
       onShow:() => {
         if (pinoSeen.has(key) || guide?.open) return false;
         markPinoPromptSeen(key);
+        guideMotionUntil = performance.now() + 3000;
         guide.dataset.proactive = '';
         guide.open = true;
         layoutPinoGuide(guide);
@@ -976,14 +1006,20 @@ addEventListener('storage',ev => {
   try {
     guidePino.configure({size:Math.round(mount.getBoundingClientRect().width) || 64,motion:sync.motion,voice:sync.voice,color:guideColor(mount,sync)});
   } catch { return; }
-  if (saved.playAt) void guidePino.play(sync.motion);
+  if (saved.playAt) playGuideMotion(sync.motion);
 });
 
 const stopGuideMotion = () => guidePino?.stop();
-function playGuideMotion(key){
+function playGuideMotion(key,{automatic=false}={}){
   const guide = $('.pino-guide');
-  if (!guide || guide.classList.contains('pino-dragging') || document.hidden || $('#sheet').open) return;
-  void guidePino?.play(key);
+  if (!guidePino || !guide?.getClientRects().length || guide.classList.contains('pino-dragging') || document.hidden || $('#sheet').open) return;
+  if (!automatic) guideMotionUntil = performance.now() + 3300;
+  const portrait = guide.querySelector('.pino-guide-portrait');
+  const player = guidePino;
+  void player.play(key,{speed:automatic ? pinoIdleSpeed(key) : 1}).then(played => {
+    if (!played && guidePino === player && portrait.isConnected && !document.hidden &&
+        !guide.classList.contains('pino-dragging') && !$('#sheet').open) playPosterMotion(portrait,key);
+  });
 }
 
 // 타이머가 연 말풍선은 라이브러리에서 모션을 재생하고, 직접 열면 설정한 동작을 재생한다.
@@ -1151,7 +1187,7 @@ function onboarding(){
   const err = O.error ? `<div class="alert err" role="alert">${O.error}</div>` : '';
   const prev = '<button type="button" data-act="onb-prev">이전</button>';
   const steps = [
-    () => `<div class="pino-hero">${pino('hero-image',{motion:'greet'})}</div><h1>사기 전에,<br>피노에게.</h1><p class="sub">나의 소비 습관과 금융 상황을 이해하고, 더 나은 소비 선택을 함께 고민해요.</p>
+    () => `<div class="pino-hero">${pino('hero-image')}</div><h1>사기 전에,<br>피노에게.</h1><p class="sub">나의 소비 습관과 금융 상황을 이해하고, 더 나은 소비 선택을 함께 고민해요.</p>
       <button class="primary block" data-act="onb-next">피노 체험하기</button>
       <a class="btn block" href="#settings">이미 계정이 있어요</a>
       <button type="button" class="block" data-act="onb-finish" data-cal="off">건너뛰기</button>`,
@@ -1825,10 +1861,10 @@ const TASK = {active:['ok','챙기는 중'], paused:['','잠시 쉬는 중'], li
 // 피노에게 맡길 수 있는 일. 모두 앱의 금융 계산·저장 데이터만 읽고 알려줘요. 결제·송금·계획 변경은 하지 않아요.
 // 서버 스케줄러가 아직 없어서, 맡길 때 한 번과 '지금 확인하기'를 누를 때 실행해요(자동 정기 실행은 스케줄러 연결 후).
 const KINDS = {
-  living:{short:'생활비 챙기기', card:'생활비', tag:'월급날까지 생활비가 부족해지기 전에', name:'생활비 부족하기 전에 알려주기', desc:'월급날까지 생활비가 부족해질 것 같으면 미리 알려드려요.', scope:'잔액·예정 지출 조회', notifies:['생활비 부족 위험','하루 사용 가능액이 줄어들 때'], icon:'money'},
-  upcoming:{short:'다가오는 지출 챙기기', card:'다가오는 지출', tag:'돈이 필요한 일정이 생기기 전에', name:'다가오는 지출 미리 챙기기', desc:'결혼식, 여행, 약속처럼 돈이 필요한 일정을 미리 확인해요.', scope:'선택한 캘린더 읽기', notifies:['일정 추가·변경·취소'], needsCal:true, icon:'event'},
-  goal:{short:'저축 목표 챙기기', card:'저축 목표', tag:'목표 달성이 어려워지기 전에', name:'저축 목표 챙기기', desc:'목표 달성이 어려워질 것 같으면 계획을 함께 살펴봐요.', scope:'목표 진행 확인', notifies:['목표 계획 부족'], icon:'savings'},
-  spike:{short:'소비 습관 챙기기', card:'소비 습관', tag:'평소보다 많이 쓸 때', name:'평소보다 많이 쓸 때 알려주기', desc:'평소 소비 패턴과 달라진 부분이 있으면 알려드려요.', scope:'최근 지출 기록 비교', notifies:['지출이 늘어났을 때'], icon:'alerts'},
+  living:{short:'생활비 부족 알림', card:'생활비', tag:'월급날까지 생활비가 부족해지기 전에', name:'생활비 부족하기 전에 알려주기', desc:'월급날까지 생활비가 부족해질 것 같으면 미리 알려드려요.', scope:'잔액·예정 지출 조회', notifies:['생활비 부족 위험','하루 사용 가능액이 줄어들 때'], icon:'money'},
+  upcoming:{short:'예정된 지출 챙기기', card:'다가오는 지출', tag:'돈이 필요한 일정이 생기기 전에', name:'다가오는 지출 미리 챙기기', desc:'결혼식, 여행, 약속처럼 돈이 필요한 일정을 미리 확인해요.', scope:'선택한 캘린더 읽기', notifies:['일정 추가·변경·취소'], needsCal:true, icon:'event'},
+  goal:{short:'저축 목표 챙기기', card:'저축 목표', tag:'목표 달성이 어려워지면 알려드려요.', name:'저축 목표 챙기기', desc:'목표 달성이 어려워질 것 같으면 계획을 함께 살펴봐요.', scope:'목표 진행 확인', notifies:['목표 계획 부족'], icon:'goal'},
+  spike:{short:'소비 습관 챙기기', card:'소비 습관', tag:'평소보다 많이 쓰면 알려드려요.', name:'평소보다 많이 쓸 때 알려주기', desc:'평소 소비 패턴과 달라진 부분이 있으면 알려드려요.', scope:'최근 지출 기록 비교', notifies:['지출이 늘어났을 때'], icon:'alerts'},
   bill:{short:'결제일 챙기기', card:'결제일', tag:'카드 대금이 빠져나가기 전에', name:'다가오는 결제일 챙기기', desc:'예정된 카드 대금이나 정기 지출을 미리 알려드려요.', scope:'예정 지출 조회', notifies:['결제일 7일 전'], icon:'card'},
 };
 const EVERY = ['매일','매주','6시간마다','1회'], VIA = ['앱 안 알림','기기 알림'];
@@ -1904,6 +1940,10 @@ const taskLine = t => {
   if (t.state === 'paused') return '잠시 쉬는 중이에요';
   if (calLost(t)) return '캘린더 연결이 필요해요.';
   const r = latest(t);
+  if (t.kind === 'living' && (!r || r.tone === 'ok')){
+    const per = daily(available(S.money), S.days);
+    if (S.money.cash > 0 && per !== null) return `월급날까지 하루 ${won(per)} 사용 가능`;
+  }
   return r ? (r.brief && r.tone === 'ok' ? r.brief : r.tone === 'ok' ? r.body : r.title) : canRun(t) ? '아직 확인 전이에요. 지금 확인해 볼까요?' : t.scope;
 };
 
@@ -1924,7 +1964,6 @@ function taskDetail(t){
     <button type="button" class="block" data-act="sheet-close">닫기</button></div>`;
 }
 
-const RECSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
 const dateLabel = at => { const [m, d] = at.split(' ')[0].split('.'); return `${+m}월 ${+d}일`; };
 const timeLabel = at => at.split(' ').slice(1).join(' ');
 const recMeta = r => `${dateLabel(r.at)} ${timeLabel(r.at)} · ${r.demo ? '체험 기록' : '실제 기록'}`;
@@ -1933,26 +1972,37 @@ const recItem = r => `<li class="tk-rec"><p class="tk-meta">${esc(recMeta(r))} $
 
 function tasks(){
   const live = S.tasks.filter(t => t.state !== 'done'), ended = S.tasks.filter(t => t.state === 'done');
-  const urgent = live.filter(t => !calLost(t) && latest(t)?.tone === 'warn')[0];
+  const demo = S.mode === 'demo';
+  const active = live.filter(t => t.state === 'active');
+  const urgent = active.find(t => latest(t)?.tone === 'warn');
+  const needsAttention = live.some(calLost) || active.some(t => ['warn','err','none'].includes(latest(t)?.tone));
+  const today = stampNow().split(' ')[0];
+  const checkedToday = active.some(t => {
+    const result = latest(t);
+    return result?.tone === 'ok' && !result.demo && result.at.split(' ')[0] === today;
+  });
   const rec = S.records[0];
-  const brief = urgent ? ['같이 확인해 볼 일이 생겼어요.', '확인이 필요한 일이 있어요.']
-    : S.mode !== 'demo' && live.length ? ['맡겨주신 일을 챙기고 있어요.', rec ? `최근 확인: ${rec.title}` : '아직 확인 전이에요.']
-    : ['피노가 이런 일을 챙겨드려요.', '생활비와 예정된 지출을 미리 살펴봐요.'];
-  const sched = S.mode === 'demo' ? '체험 모드 · 실제 자동 관리 연결 전' : '실제 자동 관리 연결 전';
+  const brief = demo ? ['제가 어떤 일을 챙기는지 살펴보세요.', '생활비부터 예정된 지출까지 챙겨드려요.']
+    : needsAttention ? ['같이 확인해 볼 일이 있어요.','맡긴 일에서 확인 결과를 볼 수 있어요.']
+    : checkedToday ? ['오늘도 맡겨주신 일을 챙겼어요!','오늘 확인한 내용은 아래 기록에 남겼어요.']
+    : !live.length ? ['깜빡하기 쉬운 지출, 제가 챙겨드릴게요.','생활비부터 결제일까지 맡겨보세요.']
+    : !active.length ? ['맡긴 일을 잠시 쉬고 있어요.','맡긴 일에서 다시 확인할 수 있어요.']
+    : ['맡긴 일을 확인해 볼까요?','각 항목에서 ‘지금 확인하기’를 누르면 살펴봐요.'];
+  const sched = demo ? '가상 금융 정보로 체험 중' : '자동 관리 연결 전';
   const row = t => {
     const lost = calLost(t);
-    return `<li><button type="button" class="tk-row" data-act="task-detail" data-id="${t.id}"><i class="tk-ico">${ic(KINDS[t.kind]?.icon || 'tasks')}</i><span class="tk-txt"><span class="tk-title">${esc(label(t))}</span><span class="tk-desc${lost ? ' err' : ''}">${esc(taskLine(t))}</span></span><i class="tk-chev">${ic('chev')}</i></button>${lost ? '<a class="tk-fix" href="#settings">다시 연결하기 ›</a>' : ''}</li>`;
+    return `<li><button type="button" class="tk-row" data-act="task-detail" data-id="${t.id}"><i class="tk-ico">${ic(KINDS[t.kind]?.icon || 'tasks')}</i><span class="tk-txt"><span class="tk-title">${esc(label(t))}</span><span class="tk-desc${lost ? ' err' : ''}">${esc(taskLine(t))}</span></span><i class="tk-chev">${ic('chev')}</i></button>${lost ? '<a class="tk-fix" href="#settings">캘린더 연결하기 ›</a>' : ''}</li>`;
   };
   const offers = ['goal', 'spike', 'bill', 'living', 'upcoming'].filter(k => !held(k));
-  const offer = k => { const v = KINDS[k]; return `<button type="button" class="tk-offer" data-act="task-preset" data-k="${k}"><i class="tk-ico">${ic(v.icon)}</i><span class="tk-plus">${RECSVG}</span><span class="tk-title">${v.card}</span><span class="tk-desc">${v.tag}</span></button>`; };
-  const add = '<a class="btn primary tk-add" href="#newtask">＋ 일 맡기기</a>';
+  const offer = k => { const v = KINDS[k]; return `<button type="button" class="tk-offer" data-act="task-preset" data-k="${k}"><span class="tk-offer-icons"><i class="tk-ico">${ic(v.icon)}</i><span class="tk-plus">${ic('plus')}</span></span><span class="tk-title">${v.short}</span><span class="tk-desc">${v.tag}</span></button>`; };
+  const add = `<a class="btn tk-add" href="#newtask"><span>${ic('plus')}일 맡기기</span></a>`;
   const sec = (title, link, body) => `<section class="tk-sec"><div class="tk-head"><h2>${title}</h2>${link || ''}</div>${body}</section>`;
   return `${header('맡긴 일', {right:add})}<div class="tk">
-    <section class="tk-sec tk-brief"><div class="tk-bubble-row">${pino('md')}<div class="tk-bubble"><p class="tk-title">${brief[0]}</p><p class="tk-desc">${esc(brief[1])}</p></div></div>
-      <div class="tk-status"><span>${sched}</span><button type="button" class="tk-link strong" data-act="sched-info">연결하기 ›</button></div>
+    <section class="tk-sec tk-brief"><div class="tk-bubble-row">${pino('md',{spending:demo ? undefined : pinoSpending()})}<div class="tk-bubble"><p class="tk-title">${brief[0]}</p><p class="tk-desc">${esc(brief[1])}</p></div></div>
+      <div class="tk-status"><span><i class="dot" aria-hidden="true"></i>${sched}</span><button type="button" class="tk-link strong" data-act="sched-info">자동 관리 안내 ›</button></div>
       ${urgent ? `<div class="tk-alert"><p class="tk-title">${esc(latest(urgent).title)}</p><p class="tk-desc">${esc(latest(urgent).body)}</p><button type="button" class="soft" data-act="task-ask" data-id="${urgent.id}">피노와 함께 확인하기</button></div>` : ''}</section>
-    ${live.length ? sec('피노에게 맡긴 일', `<span class="tk-count">${live.length}개</span>`, `<ul class="tk-card tk-list">${live.map(row).join('')}</ul>`) : ''}
-    ${offers.length ? sec('이런 일도 맡길 수 있어요', '<a class="tk-link" href="#newtask">전체 보기 ›</a>', `<div class="tk-grid">${offers.slice(0, 2).map(offer).join('')}</div>`) : ''}
+    ${live.length ? sec('맡긴 일', `<span class="tk-count">${live.length}개</span>`, `<ul class="tk-card tk-list">${live.map(row).join('')}</ul>`) : ''}
+    ${offers.length ? sec('피노에게 더 맡겨보세요', '<a class="tk-link" href="#newtask">전체 보기 ›</a>', `<div class="tk-grid">${offers.slice(0, 2).map(offer).join('')}</div>`) : ''}
     ${rec ? sec('피노가 챙겨준 기록', '<a class="tk-link" href="#records">전체 보기 ›</a>', `<ul class="tk-card tk-list">${recItem(rec)}</ul>`) : ''}
     ${ended.length ? `<details class="tk-sec"><summary>그만 맡긴 일 ${ended.length}개</summary><ul class="tk-card tk-list">${ended.map(t => `<li><button type="button" class="tk-row" data-act="task-detail" data-id="${t.id}"><span class="tk-txt"><span class="tk-title">${esc(label(t))}</span></span><i class="tk-chev">${ic('chev')}</i></button></li>`).join('')}</ul></details>` : ''}
   </div>`;
@@ -2005,17 +2055,28 @@ function newTask(){
   }
   const k = old?.kind || kind, K = KINDS[k] || {}, t = old || {scope:K.scope, every:'매일', until:'2026-12-31', notify:K.notifies[0], via:VIA[0]};
   const select = (name, list, v) => `<select id="t-${name}" name="${name}">${[...new Set([v, ...list])].map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  const field = (name, label, control, icon = '') => `<div class="task-form-field">
+    <label for="t-${name}">${label}</label><div class="task-form-control">${control}${icon}</div></div>`;
   const cal = K.needsCal ? (S.cal === 'connected' ? '캘린더 연결됨' : '캘린더 연결 필요 · 맡기면 연결 필요 상태로 시작해요') : '앱에 입력한 데이터';
-  return `${header(old ? '맡긴 일 수정' : '피노에게 일 맡기기', {back:'#tasks'})}<form id="task-form" class="card">
+  return `${header(old ? '맡긴 일 수정' : '피노에게 일 맡기기', {back:'#tasks'})}<form id="task-form" class="task-form" aria-labelledby="task-form-title">
     <input type="hidden" name="kind" value="${k}">
-    <h2 style="margin:0">${esc(K.name || old.name)}</h2><p class="sub">${esc(K.desc || '')}</p>
-    <label for="t-notify">언제 알려줄까요?</label>${select('notify', K.notifies || [], t.notify)}
-    <label for="t-every">얼마나 자주 확인할까요?</label>${select('every', EVERY, t.every)}
-    <label for="t-until">언제까지 챙길까요?</label><input id="t-until" name="until" type="date" required min="2026-12-02" value="${t.until}">
-    <label for="t-via">알림 방식</label>${select('via', VIA, t.via || VIA[0])}
-    <p class="sub" style="margin-top:12px">필요한 데이터 · ${esc(t.scope)} · ${cal}</p>
-    <p class="sub">자동 확인은 아직 연결되지 않았어요. 맡기면 바로 한 번 확인하고, 이후에는 '지금 확인하기'로 볼 수 있어요.</p>
-    <button class="primary block">맡길 내용 확인하기</button></form>`;
+    <div class="task-form-intro">
+      <span class="tk-ico">${ic(K.icon || 'tasks')}</span>
+      <div><h2 id="task-form-title">${esc(K.name || old.name)}</h2><p class="tk-desc">${esc(K.desc || '')}</p></div>
+    </div>
+    <fieldset class="task-form-group"><legend>확인 일정</legend><div class="task-form-fields schedule">
+      ${field('every', '확인 주기', select('every', EVERY, t.every), ic('chev'))}
+      ${field('until', '종료일', `<input id="t-until" name="until" type="date" required min="2026-12-02" value="${esc(t.until)}">`)}
+    </div></fieldset>
+    <fieldset class="task-form-group"><legend>알림 설정</legend><div class="task-form-fields">
+      ${field('notify', '알림을 받는 조건', select('notify', K.notifies || [], t.notify), ic('chev'))}
+      ${field('via', '알림 받는 곳', select('via', VIA, t.via || VIA[0]), ic('chev'))}
+    </div></fieldset>
+    <div class="task-form-note">
+      <p><strong>필요한 데이터</strong> · ${esc(t.scope)} · ${cal}</p>
+      <p><strong>자동 확인 연결 전</strong> · 맡길 때 한 번 확인해요. 그다음은 ‘지금 확인하기’를 이용해 주세요.</p>
+    </div>
+    <button class="primary">맡길 내용 확인하기</button></form>`;
 }
 
 function reviewTask(data){
@@ -2127,10 +2188,96 @@ function dueNotes(){
   }
 }
 let chatSeen = 0;
+const PINO_IDLE_MOTIONS = [...PINO_MOTIONS.keys()];
+const PINO_AVATAR_MOTIONS = ['breathe','listen','think','nod'];
+const PINO_ENTRY_MOTIONS = ['greet','guide','hop','walk','springGreet'];
+// The two longest clips finish before the next three-second automatic tick.
+const pinoIdleSpeed = motion => motion === 'walk' || motion === 'springGreet' ? 1.15 : 1;
+const lastPinoMotion = new WeakMap();
+function randomPinoMotion(element,motions = PINO_IDLE_MOTIONS){
+  const choices = motions.filter(motion => motion !== lastPinoMotion.get(element));
+  const next = choices[Math.floor(Math.random() * choices.length)];
+  lastPinoMotion.set(element,next);
+  return next;
+}
+function pinoOnScreen(element){
+  const {top,bottom,left,right,width,height} = element.getBoundingClientRect();
+  return width > 0 && height > 0 && bottom > 0 && top < innerHeight && right > 0 && left < innerWidth;
+}
+function playPosterMotion(poster,motion){
+  const cssMotion = {walk:'guide',springGreet:'spring-greet'}[motion] || motion;
+  poster.style.setProperty('--pino-idle-motion','pino-' + cssMotion);
+  poster.dataset.idleMotion = motion;
+}
+const inlinePinos = new Map();
+function disposeInlinePino(poster,entry){
+  inlinePinos.delete(poster);
+  entry.host.classList.remove('pino-3d-active');
+  entry.layer.removeEventListener('webglcontextlost',entry.contextLost,true);
+  entry.player?.destroy();
+}
+async function playInlinePino(poster,motion){
+  const host = poster.parentElement;
+  const layer = host?.querySelector('.pino-inline-3d');
+  if (!layer) return playPosterMotion(poster,motion);
+  let entry = inlinePinos.get(poster);
+  if (!entry){
+    entry = {host,layer,loading:true,contextLost:() => host.classList.remove('pino-3d-active')};
+    layer.addEventListener('webglcontextlost',entry.contextLost,true);
+    inlinePinos.set(poster,entry);
+    try {
+      pinoLib ??= import('./pino/index.js');
+      const {createPino} = await pinoLib;
+      if (inlinePinos.get(poster) !== entry || !poster.isConnected) return;
+      const size = Math.max(24,Math.round(poster.getBoundingClientRect().width));
+      entry.player = createPino(layer,{size,color:poster.dataset.pinoColor || PINO_BLUE,label:''},{preferFrames:true});
+    } catch { /* Keep the original artwork if the 3D library is unavailable. */ }
+    finally { entry.loading = false; }
+  }
+  if (entry.loading || inlinePinos.get(poster) !== entry || document.hidden) return;
+  const played = await entry.player?.play(motion,{speed:pinoIdleSpeed(motion)});
+  if (inlinePinos.get(poster) !== entry || document.hidden) return;
+  host.classList.toggle('pino-3d-active',!!played);
+  if (!played) playPosterMotion(poster,motion);
+}
+function playIdlePinos(){
+  if (document.hidden) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const preview = $('.pino-rig');
+  if (preview && !pinoPreviewPaused && !preview.dataset.motion && pinoOnScreen(preview) &&
+      (!reduced || $('#pino-play-with-motion')?.checked)) playPinoMotion(randomPinoMotion(preview),{automatic:true});
+  const sheet = $('#sheet');
+  const scene = sheet.open ? sheet : $('main');
+  for (const [poster,entry] of inlinePinos){
+    if (reduced || !scene.contains(poster) || !pinoOnScreen(poster)) disposeInlinePino(poster,entry);
+  }
+  if (reduced) return;
+  const guide = $('.pino-guide-portrait');
+  if (guide && !sheet.open && !pinoPress && pinoOnScreen(guide) && performance.now() >= guideMotionUntil){
+    playGuideMotion(randomPinoMotion(guide),{automatic:true});
+  }
+  for (const poster of scene.querySelectorAll?.('img.pino:not(.pino-rig-torso)') || []){
+    if (!pinoOnScreen(poster)) continue;
+    const motions = poster.classList.contains('pino-sm') ? PINO_AVATAR_MOTIONS
+      : lastPinoMotion.has(poster) ? PINO_IDLE_MOTIONS : PINO_ENTRY_MOTIONS;
+    const motion = randomPinoMotion(poster,motions);
+    void playInlinePino(poster,motion);
+  }
+}
+let idlePinoRoute, idlePinoTimer;
+
 function render(){
   dueNotes();
   const r = route(), [view, tab] = VIEWS[r], m = S.money;
+  const entering = r !== idlePinoRoute;
+  if (entering){
+    idlePinoRoute = r;
+    pinoPreviewPaused = false;
+    clearInterval(idlePinoTimer);
+    idlePinoTimer = setInterval(playIdlePinos,3000);
+  }
   cancelPinoPress();
+  for (const [poster,entry] of inlinePinos) if (!$('#sheet').contains(poster)) disposeInlinePino(poster,entry);
   stopGuideMotion();
   pinoPlayRequest++;
   pinoStage?.dispose();
@@ -2147,6 +2294,9 @@ function render(){
   const seen = r === 'ai' ? S.chat.length + ':' + S.flow : null;
   if (seen && seen !== chatSeen) globalThis.scrollTo?.({top:document.documentElement.scrollHeight});
   chatSeen = seen;
+  if (entering && r !== 'pino-motions') globalThis.requestAnimationFrame?.(() => {
+    if (r === route()) playIdlePinos();
+  });
 }
 
 function startFlow(flow){
@@ -2181,8 +2331,8 @@ const ACTS = {
     }
     else startFlow(target === 'life_event_cost' ? 'event' : 'buy');
   },
-  'pino-play': b => playPinoMotion(b.dataset.motion),
-  'pino-stop': () => playPinoMotion(),
+  'pino-play': b => { pinoPreviewPaused = false; playPinoMotion(b.dataset.motion); },
+  'pino-stop': () => { pinoPreviewPaused = true; playPinoMotion(); },
   'pino-close': () => closePinoGuide({focus:true}),
   'pino-place': b => {
     const guide = b.closest('.pino-guide');
@@ -2296,7 +2446,13 @@ document.addEventListener('click', ev => {
   ACTS[b.dataset.act]?.(b);
 });
 document.addEventListener('toggle',pinoGuideToggle,true);
-document.addEventListener('visibilitychange',() => { if (document.hidden) stopGuideMotion(); });
+document.addEventListener('visibilitychange',() => {
+  if (!document.hidden) return;
+  stopGuideMotion();
+  for (const [poster,entry] of inlinePinos) disposeInlinePino(poster,entry);
+  if ($('.pino-rig')) playPinoMotion(undefined,{automatic:true});
+  for (const poster of document.querySelectorAll('[data-idle-motion]')) delete poster.dataset.idleMotion;
+});
 document.addEventListener('pointerdown',ev => {
   const summary = ev.target.closest?.('.pino-guide summary');
   if (summary) startPinoPress(ev,summary);
@@ -2373,6 +2529,7 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('animationend', ({target}) => {
   if (target.matches?.('.pino-rig-body')) delete target.parentElement.dataset.motion;
+  if (target.dataset?.idleMotion) delete target.dataset.idleMotion;
 });
 
 async function chatPhoto(file){

@@ -58,6 +58,7 @@ const elements = {
 };
 const handlers = {};
 const location = {hash:'#home'};
+let randomMotionTick;
 const context = vm.createContext({
   document: {
     querySelector: key => elements[key],
@@ -65,13 +66,43 @@ const context = vm.createContext({
     addEventListener: (name, handler) => { handlers[name] = handler; },
   },
   addEventListener() {},
-  setInterval() {},
+  setInterval(fn,ms) { if (fn.name === 'playIdlePinos'){ assert.equal(ms,3000); randomMotionTick = fn; } },
+  clearInterval() {},
   location,
   VOICE: require('./voice.js'),
 });
 const app = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 vm.runInContext(src + app, context);
+const poster = (top,size='md') => ({
+  dataset:{}, style:{setProperty(){}}, classList:{contains:name=>name === 'pino-' + size},
+  getBoundingClientRect:()=>({top,bottom:top+48,left:0,right:48,width:48,height:48}),
+});
+const visiblePino = poster(20), offscreenPino = poster(700), approvalPino = poster(100);
+Object.assign(context,{innerWidth:320,innerHeight:600,matchMedia:()=>({matches:false})});
+elements.main.querySelectorAll = () => [visiblePino,offscreenPino];
+elements['#sheet'].querySelectorAll = () => [approvalPino];
+randomMotionTick();
+const initialMotion = visiblePino.dataset.idleMotion;
+assert(initialMotion);
+randomMotionTick();
+assert.notEqual(visiblePino.dataset.idleMotion,initialMotion);
+assert.equal(offscreenPino.dataset.idleMotion,undefined);
+const latestMotion = visiblePino.dataset.idleMotion;
+elements['#sheet'].open = true;
+randomMotionTick();
+assert(approvalPino.dataset.idleMotion);
+assert.equal(visiblePino.dataset.idleMotion,latestMotion);
+elements['#sheet'].open = false;
+context.document.hidden = true;
+randomMotionTick();
+assert.equal(visiblePino.dataset.idleMotion,latestMotion);
+context.document.hidden = false;
+context.matchMedia = () => ({matches:true});
+randomMotionTick();
+assert.equal(visiblePino.dataset.idleMotion,latestMotion);
+context.matchMedia = () => ({matches:false});
 const widget = elements['#pino-widget'];
+assert.match(elements.main.innerHTML, /class="pino-inline"[^>]*><img class="pino pino-md"[^>]*><span class="pino-inline-3d"/);
 widget.innerHTML = vm.runInContext("pinoGuide('home')", context);   
 assert.match(widget.innerHTML, /<details class="pino-guide">/);
 assert.doesNotMatch(widget.innerHTML, /<details class="pino-guide" open>/);
@@ -122,7 +153,7 @@ assert.match(elements.main.innerHTML, /data-pino-color="#365DC9"/);
 vm.runInContext("S = seed(); S.event.status='none'", context);
 location.hash = '#tasks';
 vm.runInContext('render()', context);
-assert.match(elements.main.innerHTML, /href="#newtask"[^>]*>＋ 일 맡기기/);
+assert.match(elements.main.innerHTML, /class="btn tk-add" href="#newtask">[\s\S]*일 맡기기<\/span><\/a>/);
 assert.equal(widget.innerHTML, '');
 location.hash = '#newtask';
 vm.runInContext('render()', context);
@@ -377,21 +408,30 @@ elements['#sheet'].showModal = elements['#sheet'].close = () => {};
 run("S = seed(); S.event.status = 'none'");
 location.hash = '#tasks'; run('render()');
 let th = elements.main.innerHTML;
-assert.match(th, /피노가 이런 일을 챙겨드려요\.[\s\S]*생활비와 예정된 지출을 미리 살펴봐요\./);
-assert.match(th, /체험 모드 · 실제 자동 관리 연결 전/);                              // 자동 관리가 연결되지 않았으면 체험·연결 전으로 구분
-assert.match(th, /피노에게 맡긴 일[\s\S]*생활비 챙기기[\s\S]*다가오는 지출 챙기기[\s\S]*이런 일도 맡길 수 있어요[\s\S]*피노가 챙겨준 기록/);   // 화면 순서와 짧은 제목
-assert.match(th, /캘린더 연결이 필요해요\.[\s\S]*다시 연결하기 ›/);              // 연결 오류는 해당 항목 안에서 해결
+assert.match(th, /제가 어떤 일을 챙기는지 살펴보세요\.[\s\S]*생활비부터 예정된 지출까지 챙겨드려요\./);
+assert.match(th, /가상 금융 정보로 체험 중[\s\S]*자동 관리 안내/);
+assert.match(th, /<h2>맡긴 일<\/h2>[\s\S]*생활비 부족 알림[\s\S]*하루 23,333원 사용 가능[\s\S]*예정된 지출 챙기기[\s\S]*피노에게 더 맡겨보세요[\s\S]*피노가 챙겨준 기록/);
+assert.match(th, /캘린더 연결이 필요해요\.[\s\S]*href="#settings">캘린더 연결하기 ›/);
+assert.match(th, /저축 목표 챙기기[\s\S]*목표 달성이 어려워지면 알려드려요\.[\s\S]*소비 습관 챙기기[\s\S]*평소보다 많이 쓰면 알려드려요\./);
 assert.doesNotMatch(th, /확인이 필요해요<|캘린더 일정 변경 확인|급여 주기 생활비 점검|관리 내용 보기|실행 이력|금융 정보를 확인하고 알려드려요/);
 assert.strictEqual((th.match(/class="tk-offer"/g) || []).length, 2);              // 추천은 최대 2개
 assert.strictEqual((th.match(/class="tk-rec"/g) || []).length, 1);                // 기록은 최근 1개
 assert.doesNotMatch(th, /피노에게 일 맡기기<\/a>/);                                // 하단 중복 CTA 없음
 assert.match(th, /체험 기록/);
 // 신규 사용자: 맡긴 일이 없으면 핵심 카피, 관리 중인 척하지 않는다
-run("S.tasks = []; S.records = []; render()");
+run("S.mode = 'manual'; S.tasks = []; S.records = []; render()");
 th = elements.main.innerHTML;
-assert.match(th, /피노가 이런 일을 챙겨드려요\./);
-assert.doesNotMatch(th, /맡겨주신 일을 챙기고 있어요|피노가 챙겨준 기록|피노에게 맡긴 일/);
-assert.match(th, /이런 일도 맡길 수 있어요/);
+assert.match(th, /깜빡하기 쉬운 지출, 제가 챙겨드릴게요\.[\s\S]*자동 관리 연결 전/);
+assert.doesNotMatch(th, /오늘도 맡겨주신 일을 챙겼어요|피노가 챙겨준 기록|가상 금융 정보로 체험 중|<h2>맡긴 일<\/h2>/);
+assert.match(th, /피노에게 더 맡겨보세요/);
+run("S = seed(); S.mode = 'manual'; S.tasks = [S.tasks[0]]; S.records = []; render()");
+assert.doesNotMatch(elements.main.innerHTML, /오늘도 맡겨주신 일을 챙겼어요/);
+run("runTask(S.tasks[0]); render()");
+assert.match(elements.main.innerHTML, /오늘도 맡겨주신 일을 챙겼어요![\s\S]*실제 기록/);
+run("S.records[0].tone = 'warn'; render()");
+assert.match(elements.main.innerHTML, /같이 확인해 볼 일이 있어요\./);
+run("S.tasks[0].state = 'paused'; render()");
+assert.match(elements.main.innerHTML, /맡긴 일을 잠시 쉬고 있어요\./);
 // 실제 계산 결과로만 문구를 만든다
 run("S = seed(); S.event.status='none'");
 const check = k => run(`checkTask({kind:'${k}'})`);
@@ -409,7 +449,7 @@ assert.match(check('bill').title, /4일 뒤 카드 대금 380,000원/);
 // 맡기기: 승인 후에만 생성, 같은 일은 중복 생성 안 됨
 run("S = seed(); S.event.status='none'; S.tasks = []; S.records = []");
 location.hash = '#newtask?kind=spike'; run('render()');
-assert.match(elements.main.innerHTML, /평소보다 많이 쓸 때 알려주기[\s\S]*언제 알려줄까요\?[\s\S]*얼마나 자주 확인할까요\?[\s\S]*알림 방식/);
+assert.match(elements.main.innerHTML, /평소보다 많이 쓸 때 알려주기[\s\S]*<legend>확인 일정<\/legend>[\s\S]*for="t-every">확인 주기[\s\S]*for="t-until">종료일[\s\S]*<legend>알림 설정<\/legend>[\s\S]*for="t-notify">알림을 받는 조건[\s\S]*for="t-via">알림 받는 곳/);
 run("FORMS['task-form'](new Map([['kind','spike'],['every','매일'],['until','2026-12-31'],['notify','지출이 늘어났을 때'],['via','앱 안 알림']]))");
 assert.strictEqual(run('S.tasks.length'), 0);                                      // 시트에서 동의하기 전에는 시작하지 않는다
 run("S.approval.run()");
