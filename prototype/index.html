@@ -120,7 +120,7 @@ ul.rows.card{padding:4px 16px}ul.rows.card>li{padding:14px 0}
 .task-form-field{min-width:0}
 .task-form-field label{margin:0 0 4px;color:var(--text-2);font-size:.875rem}
 .task-form-control{position:relative;display:block}
-.task-form-control :is(select,input[type=date]){display:block;min-width:0;min-height:48px;padding:0 12px;border-radius:12px;font-size:1rem;color-scheme:light dark}
+.task-form-control :is(select,input[type=date]){display:block;width:100%;max-width:100%;min-width:0;min-height:52px;appearance:none;-webkit-appearance:none;padding:0 12px;border-radius:12px;font-size:1rem;color-scheme:light dark}
 .task-form-control select{appearance:none;padding-inline-end:40px}
 .task-form-control svg{position:absolute;inset-inline-end:12px;top:50%;width:18px;height:18px;transform:translateY(-50%) rotate(90deg);color:var(--text-2);pointer-events:none}
 .task-form-control input[type=date]::-webkit-calendar-picker-indicator{width:18px;height:18px;margin:0;padding:0}
@@ -128,7 +128,20 @@ ul.rows.card{padding:4px 16px}ul.rows.card>li{padding:14px 0}
 .task-form-note strong{color:var(--text);font-weight:600}
 .task-form-note p+p{margin-top:4px}
 .task-form .primary{width:100%}
-@media (min-width:360px){.task-form-fields.schedule{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 금액 입력(CurrencyInput) · 생활비 미리보기 */
+.amt-echo{display:block;margin-top:6px;font-size:.875rem;font-weight:600;color:var(--text-2);font-variant-numeric:tabular-nums}.amt-echo:empty{display:none}
+.mf-stack{display:grid;gap:24px}.mf-sec{min-width:0}.mf-sec>h2{margin:0 0 4px;font-size:1.125rem;font-weight:600}.mf-sec>.sub{margin:0 0 16px}
+.mf-fields{display:grid;gap:24px}.mf{min-width:0}.mf label{margin:0;font-size:1rem;font-weight:600}
+.mf-d{margin:4px 0 8px;font-size:.875rem;color:var(--text-2)}.mf-x{margin:6px 0 0;font-size:.8125rem;color:var(--text-2)}
+.mf-ctl{position:relative}.mf-ctl input{min-height:56px;padding:0 48px 0 16px;font-size:1.125rem;font-weight:500;font-variant-numeric:tabular-nums}
+.mf-ctl input:focus{border-color:var(--action);outline:2px solid var(--action);outline-offset:0}
+.mf-ctl input[aria-invalid=true]{border-color:var(--err)}
+.mf-unit{position:absolute;inset-inline-end:16px;top:50%;transform:translateY(-50%);color:var(--text-2);pointer-events:none}
+.mf-e{margin:6px 0 0;font-size:.875rem;font-weight:600;color:var(--err)}.mf-e:empty{display:none}
+.mf-sum{background:var(--primary-soft);border:0}.mf-sum .money{display:block;margin:4px 0}
+.mf-sum.short{background:var(--warn-bg)}.mf-cmp{margin-top:8px}.mf-sum details{margin-top:12px}
+.mf-cta{position:sticky;bottom:0;margin:24px -4px 0;padding:12px 4px calc(12px + var(--safe-bottom));background:var(--canvas);border-top:1px solid var(--border)}.mf-cta .sub{font-size:.8125rem}
+.mf-cta .primary{width:100%;min-height:56px}.mf-cta .primary:disabled{opacity:.5}
 .task-hero{padding:16px}.task-hero h2{margin:0 0 2px;font-size:1.0625rem}
 .task-status{display:flex;align-items:center;gap:6px;margin:-4px 0 0;color:var(--text-2);font-size:.8125rem}
 .task-status .link{min-height:32px;padding:0 4px;font-weight:700}
@@ -759,8 +772,8 @@ const seed = () => ({
   prefs: {inApp:true, quiet:true, hideAmount:true, pinoWidget:true, homeGoal:true, device:false},
   tx: [['2026-11-30','편의점',-8200,'승인'],['2026-11-29','교통카드 충전',-30000,'승인'],['2026-11-28','점심',-11000,'승인'],['2026-11-25','급여',3200000,'입금 확인'],['2026-11-23','장보기',-52000,'승인'],['2026-11-20','외식',-23000,'승인']],
   tasks: [
-    {id:1, kind:'living', via:'앱 안 알림', name:'생활비 부족하기 전에 알려주기', scope:'잔액·예정 지출 조회', every:'매일', until:'2026-12-31', notify:'생활비 부족 위험', state:'active', last:'12.01 09:00 성공', runs:['12.01 09:00 성공 · 위험 없음','11.30 09:00 성공 · 위험 없음']},
-    {id:2, kind:'upcoming', via:'앱 안 알림', name:'다가오는 지출 미리 챙기기', scope:'선택한 캘린더 읽기', every:'6시간마다', until:'2027-03-01', notify:'일정 추가·변경·취소', state:'limited', needsCal:true, last:'11.30 18:00 성공', runs:['12.01 00:00 실패 · 권한 만료','11.30 18:00 성공']},
+    {id:1, kind:'living', via:'앱 안 알림', name:'생활비 부족하기 전에 알려주기', scope:'잔액·예정 지출 조회', every:'매일', until:'2026-12-31', notify:'월급날 전에 생활비가 부족해질 것 같을 때', state:'active', last:'12.01 09:00 성공', runs:['12.01 09:00 성공 · 위험 없음','11.30 09:00 성공 · 위험 없음']},
+    {id:2, kind:'upcoming', via:'앱 안 알림', name:'다가오는 지출 미리 챙기기', scope:'선택한 캘린더 읽기', every:'6시간마다', until:'2027-03-01', notify:'새 지출 일정이 생기거나 바뀌거나 취소될 때', state:'limited', needsCal:true, last:'11.30 18:00 성공', runs:['12.01 00:00 실패 · 권한 만료','11.30 18:00 성공']},
   ],
   records: [
     {id:1, taskId:1, kind:'living', at:'12.01 오전 09:00', demo:true, tone:'ok', title:'월급날까지 생활비를 확인했어요.', body:'현재 설정한 생활비 기준이라면 월급날까지 생활비를 유지할 수 있어요.', head:'월급날까지 생활비를 유지할 수 있어요.', note:'현재 설정한 생활비 기준으로 확인했어요.', brief:'월급날까지 유지할 수 있어요'},
@@ -820,7 +833,11 @@ function devicePush(n){
   try { new Notification(n.title, {body: S.prefs.hideAmount ? 'FINO에서 확인해 주세요.' : n.body, tag:n.key}); } catch {}
 }
 const dl = rows => '<dl>' + rows.map(([k, v, c]) => `<dt class="${c||''}">${k}</dt><dd class="${c||''}">${v}</dd>`).join('') + '</dl>';
-const num = (id, name, value, extra='') => `<input id="${id}" name="${name}" type="number" inputmode="numeric" min="0" max="1000000000" step="1000" value="${value}" ${extra}>`;
+/* 금액 입력: 화면에는 쉼표를 붙여 보여주고, 계산·저장에는 쉼표 없는 숫자만 쓴다. 빈 값(미입력)과 0원은 구분한다. */
+const AMT_MAX = 1e9;
+const fmtAmt = n => n === null || n === '' || n === undefined ? '' : Number(n).toLocaleString('ko-KR');
+const parseAmt = v => { const t = String(v ?? '').replace(/[,\s원]/g, ''); return /^\d{1,10}$/.test(t) && +t <= AMT_MAX ? +t : null; };
+const num = (id, name, value, extra='') => `<input class="amt-n" id="${id}" name="${name}" type="number" inputmode="numeric" min="0" max="1000000000" step="1000" value="${value}" ${extra}><span class="amt-echo" aria-live="polite">${value === '' || value === undefined ? '' : won(Number(value) || 0)}</span>`;
 
 const ICON = {
   // Lucide (ISC) — https://lucide.dev
@@ -1239,9 +1256,9 @@ function finishPinoPress(ev){
 
 function breakdown(m, label = '계산 근거 보기'){
   return `<details><summary>${label}</summary>${dl([
-    ['현금성 잔액', won(m.cash)], ['미출금 확정 필수 지출', won(-m.essentials)], ['보호 자금', won(-m.protectedFund)],
-    ['저축 예정액', won(-m.savings)], ['비정기 지출 예산', won(-m.irregular)], ['승인한 예정 지출', won(-m.reserved)],
-    ['사용 가능 생활비', won(available(m)), 'total'],
+    ['지금 가지고 있는 돈', won(m.cash)], ['앞으로 꼭 내야 하는 돈', won(-m.essentials)], ['쓰지 않고 남겨둘 돈', won(-m.protectedFund)],
+    ['앞으로 저축할 돈', won(-m.savings)], ['갑자기 쓸 일에 대비할 돈', won(-m.irregular)], ['승인한 예정 지출', won(-m.reserved)],
+    ['앞으로 쓸 수 있는 생활비', won(available(m)), 'total'],
   ])}<p class="sub" style="margin-top:8px">입금 전 예상 소득은 더하지 않았어요. 급여일까지 ${S.days}일 기준이에요. 이미 반영한 지출은 중복해서 차감하지 않아요.</p></details>`;
 }
 
@@ -1263,7 +1280,7 @@ function onboarding(){
   if (S.mode === 'manual') return '<div class="onb"><h1>이미 내 정보로 시작했어요</h1><div class="onb-choices"><a class="btn primary block" href="#home">홈으로 돌아가기</a></div></div>';
   const status = serviceApi()?.status;
   const back = '<button type="button" class="block" data-act="onb-back">이전으로</button>';
-  const rules = ['경조사는 관계를 우선해요','여행 저축은 가능하면 지켜요','식비는 급하게 줄이지 않아요','보호 자금은 건드리지 않아요'];
+  const rules = ['경조사는 관계를 우선해요','여행 저축은 가능하면 지켜요','식비는 급하게 줄이지 않아요','쓰지 않고 남겨둘 돈은 건드리지 않아요'];
   const fields = [
     ['cash','현재 잔액'],['essentials','월급날까지 남은 필수 지출'],['protectedFund','따로 지켜둘 돈'],['savings','이번 달에 저축할 돈'],['irregular','기타 지출에 남겨둘 돈'],
   ];
@@ -1339,7 +1356,7 @@ const goalBlock = (g, i, m) => `<div class="goal-item"><div class="row"><h3>${es
   <div class="row"><p>실제 <strong>${won(g.actual)}</strong> / ${won(g.target)}</p>${goalState(g, m.savings >= goalSum() ? goalNeed(g) : 0)}</div>
   <p class="sub">${g.due}까지 · 월 필요액 ${won(goalNeed(g))}</p></div>`;
 const goalList = m => S.goals.length
-  ? S.goals.map((g, i) => goalBlock(g, i, m)).join('') + `<p class="sub">이번 달 저축 예정 ${won(m.savings)} (아직 저축 전) · 목표 월 필요액 합계 ${won(goalSum())}</p>`
+  ? S.goals.map((g, i) => goalBlock(g, i, m)).join('') + `<p class="sub">앞으로 저축할 돈 ${won(m.savings)} (아직 저축 전) · 목표 월 필요액 합계 ${won(goalSum())}</p>`
     + (S.goals.length < MAX_GOALS ? '<a class="btn soft block" href="#goal" data-act="goal-new">목표 추가</a>' : '')
   : '<p class="sub">아직 목표가 없어요.</p><a class="btn soft block" href="#goal" data-act="goal-new">목표 만들기</a>';
 function goalState(g, planned){
@@ -1350,7 +1367,7 @@ function goalState(g, planned){
 function homePriority(){
   const e = S.event;
   if (e.status === 'candidate') return {icon:'event', label:'지금 할 일 · 약 1분', title:`${esc(e.name)} 참석 여부를 확인해 주세요`, detail:'비용을 입력하면 생활비가 얼마나 달라지는지 바로 비교해요.', action:'참석과 비용 확인하기', act:'start-event'};
-  if (e.status === 'confirmed') return {icon:'event', label:'이어서 하기', title:'예정 지출 계획을 마무리해 주세요', detail:'보호 자금은 지키면서 생활비와 저축 계획을 조정해요.', action:'예산 조정 이어서 하기', act:'start-event'};
+  if (e.status === 'confirmed') return {icon:'event', label:'이어서 하기', title:'예정 지출 계획을 마무리해 주세요', detail:'쓰지 않고 남겨둘 돈은 지키면서 생활비와 저축 계획을 조정해요.', action:'예산 조정 이어서 하기', act:'start-event'};
   if (e.status === 'approved') return {icon:'event', label:'정산할 항목', title:`${esc(e.name)} 실제 비용을 알려 주세요`, detail:`예정한 ${won(e.amount)}과 실제 비용의 차이를 계획에 반영해요.`, action:'실제 비용 정산하기', act:'start-event'};
   return {icon:'bag', label:'피노로 시작하기', title:'사기 전에 생활비 영향을 확인해 보세요', detail:'가격을 입력하면 구매 전후의 생활비를 나란히 비교해요.', action:'구매 영향 계산하기', act:'start-buy'};
 }
@@ -1437,7 +1454,7 @@ function proposals(){
   const text = t => ({type:'content.text', props:{text:t}});
   const out = [], flowAct = (id, label, target) => [{id, label, kind:'submit_simulation', target}];
   const event = {candidate:['참석 여부를 확인해 주세요', '캘린더에서 찾은 일정이에요. 비용을 입력하면 생활비가 얼마나 달라지는지 바로 비교해요.', '참석과 비용 확인하기'],
-    confirmed:['예정 지출 계획을 마무리해 주세요', '보호 자금은 지키면서 생활비와 저축 계획을 조정해요.', '예산 조정 이어서 하기'],
+    confirmed:['예정 지출 계획을 마무리해 주세요', '쓰지 않고 남겨둘 돈은 지키면서 생활비와 저축 계획을 조정해요.', '예산 조정 이어서 하기'],
     approved:['실제 비용을 알려 주세요', '예정한 금액과 실제 비용의 차이를 계획에 반영해요.', '실제 비용 정산하기']}[e.status];
   if (event) out.push(doc('event', `${e.name} · ${event[0]}`, [text(event[1])], flowAct('event', event[2], 'life_event_cost')));
   if (S.mode === 'demo') for (const u of S.upcoming){
@@ -1692,7 +1709,7 @@ function factAnswer(q){
     if (S.cashConfigured === false) return '쓸 수 있는 생활비를 알려드리려면 먼저 잔액과 지출을 입력해 주세요.';
     const a = available(S.money);
     return a <= 0 ? `지금은 다음 월급날까지 쓸 수 있는 생활비가 남아 있지 않아요. ${src}`
-      : `다음 월급날까지 쓸 수 있는 생활비는 ${won(a)}이고, ${perDay(a)} 쓸 수 있어요. 필수 지출과 저축 예정액은 이미 뺀 금액이에요. ${src}`;
+      : `다음 월급날까지 쓸 수 있는 생활비는 ${won(a)}이고, ${perDay(a)} 쓸 수 있어요. 꼭 내야 하는 돈과 저축할 돈은 이미 뺀 금액이에요. ${src}`;
   }
   return '';
 }
@@ -1945,12 +1962,12 @@ function eventFlow(){
 
   const m = S.money, need = eventPlan(m, e.amount, 0, 0).need, maxSave = Math.min(need, m.savings);
   const preset = (label, save) => `<button data-act="preset" data-save="${save}" aria-pressed="${e.saveCut===save}">${label}</button>`;
-  return `<section class="card ai">${badge('ai','AI 분석')}<p style="margin-top:8px">비정기 지출 예산 ${won(Math.min(m.irregular, e.amount))}을 먼저 쓰면 <strong>${won(need)}</strong>이 더 필요해요. 보호 자금과 필수 지출은 그대로 둬요.</p></section>
+  return `<section class="card ai">${badge('ai','AI 분석')}<p style="margin-top:8px">갑자기 쓸 일에 대비할 돈 ${won(Math.min(m.irregular, e.amount))}을 먼저 쓰면 <strong>${won(need)}</strong>이 더 필요해요. 보호 자금과 필수 지출은 그대로 둬요.</p></section>
     <section class="card" aria-label="예산 시뮬레이터"><h2>어디에서 채울까요?</h2>
       ${need ? `<div class="actions" style="margin-top:0">${preset('균형', balancedSaveCut(m, need))}${preset('저축 지키기', 0)}${preset('생활비 지키기', maxSave)}</div>
       <label for="save">저축 계획에서 가져올 금액</label><input id="save" type="range" data-sim="save" min="0" max="${maxSave}" step="10000" value="${e.saveCut}">
       <input type="number" data-sim="save" min="0" max="${maxSave}" step="1000" value="${e.saveCut}" aria-label="저축 계획에서 가져올 금액 직접 입력">
-      <p class="sub">나머지는 생활비에서 채워요.</p>` : '<p>비정기 지출 예산으로 충분해요.</p>'}</section>
+      <p class="sub">나머지는 생활비에서 채워요.</p>` : '<p>갑자기 쓸 일에 대비할 돈으로 충분해요.</p>'}</section>
     <div id="sim">${eventSim()}</div>`;
 }
 
@@ -1992,7 +2009,7 @@ function eventSim(){
   const per = a => daily(a, S.days) === null ? '표시 불가' : won(daily(a, S.days));
   return `<section class="card"><h2>변경 전후</h2>${dl([
       ['생활비', `${won(a0)} → ${won(a1)}`], ['하루 평균', `${per(a0)} → ${per(a1)}`], ['저축 계획', `${won(m.savings)} → ${won(p.next.savings)}`],
-      ['비정기 예산', `${won(m.irregular)} → ${won(p.next.irregular)}`], ['보호 자금', `${won(m.protectedFund)} (유지)`]])}
+      ['갑자기 쓸 일에 대비할 돈', `${won(m.irregular)} → ${won(p.next.irregular)}`], ['쓰지 않고 남겨둘 돈', `${won(m.protectedFund)} (유지)`]])}
     ${p.shortfall > 0 ? `<div class="alert err" role="alert">재원이 ${won(p.shortfall)} 부족해요. 금액이나 저축 조정을 다시 확인해 주세요.</div>` : ''}${breakdown(p.next)}${explainBox('event', eventFacts())}
     <div class="actions"><button class="primary" data-act="review-event" ${p.valid?'':'disabled'}>변경 내용 검토하기</button><button data-act="edit-amount">금액 다시 입력</button></div></section>`;
 }
@@ -2180,13 +2197,13 @@ const REVIEW = {
     const g = S.goals[S.goalIdx]; if (!g) return;
     const next = {...S.money, savings: goalSum(S.goalIdx)}, i = S.goalIdx;
     openSheet({label:`목표 삭제 · 저축 계획을 ${won(next.savings)}으로 저장`, rows:[['삭제할 목표', `${esc(g.name)} ${won(g.target)}`], ...moneyRows(next)],
-      effects:['이 목표의 월 필요액이 저축 예정액에서 빠져요.', '이미 모은 금액은 움직이지 않아요. 송금은 하지 않아요.'],
+      effects:['이 목표의 월 필요액이 저축할 돈에서 빠져요.', '이미 모은 금액은 움직이지 않아요. 송금은 하지 않아요.'],
       run(){ S.money = next; S.goals.splice(i,1); S.goalDraft = null; S.goalIdx = -1; location.hash = 'money'; }});
   },
   goal(){
     const p = goalPlan(); if (!p.valid) return;
     openSheet({label:`월 저축 계획을 ${won(p.next.savings)}으로 저장`, rows:[['목표', `${esc(p.d.name)} ${won(p.d.target)}`], ['목표 시점', p.d.due], ...moneyRows(p.next)],
-      effects:['저축 예정액만 바뀌어요. 실제 적립은 아니에요.', '송금은 하지 않아요.'],
+      effects:['저축할 돈만 바뀌어요. 실제 적립은 아니에요.', '송금은 하지 않아요.'],
       run(){ S.money = p.next; S.goals[S.goalIdx >= 0 ? S.goalIdx : S.goals.length] = {...p.d}; S.goalDraft = null; S.goalIdx = -1; location.hash = 'money'; }});
   },
 };
@@ -2209,13 +2226,17 @@ const TASK = {active:['ok','챙기는 중'], paused:['','잠시 쉬는 중'], li
 // 피노에게 맡길 수 있는 일. 모두 앱의 금융 계산·저장 데이터만 읽고 알려줘요. 결제·송금·계획 변경은 하지 않아요.
 // 서버 스케줄러가 아직 없어서, 맡길 때 한 번과 '지금 확인하기'를 누를 때 실행해요(자동 정기 실행은 스케줄러 연결 후).
 const KINDS = {
-  living:{short:'생활비 챙기기', card:'생활비', tag:'월급날 전에 생활비가 부족해질 것 같으면 알려드려요.', name:'생활비 부족하기 전에 알려주기', desc:'월급날까지 생활비가 부족해질 것 같으면 미리 알려드려요.', scope:'잔액·예정 지출 조회', notifies:['생활비 부족 위험','하루 사용 가능액이 줄어들 때'], icon:'money'},
-  upcoming:{short:'예정된 지출 챙기기', card:'다가오는 지출', tag:'돈이 필요한 일정을 미리 확인해 드려요.', name:'다가오는 지출 미리 챙기기', desc:'결혼식, 여행, 약속처럼 돈이 필요한 일정을 미리 확인해요.', scope:'선택한 캘린더 읽기', notifies:['일정 추가·변경·취소'], needsCal:true, icon:'event'},
-  goal:{short:'저축 목표 챙기기', card:'저축 목표', tag:'목표 달성이 어려워지기 전에 알려드려요.', name:'저축 목표 챙기기', desc:'목표 달성이 어려워질 것 같으면 계획을 함께 살펴봐요.', scope:'목표 진행 확인', notifies:['목표 계획 부족'], icon:'goal'},
-  spike:{short:'소비 습관 챙기기', card:'소비 습관', tag:'평소보다 많이 쓸 때 알려드려요.', name:'평소보다 많이 쓸 때 알려주기', desc:'평소 소비 패턴과 달라진 부분이 있으면 알려드려요.', scope:'최근 지출 기록 비교', notifies:['지출이 늘어났을 때'], icon:'alerts'},
-  bill:{short:'결제일 미리 챙기기', card:'결제일', tag:'카드 대금과 정기 지출을 미리 알려드려요.', name:'다가오는 결제일 챙기기', desc:'예정된 카드 대금이나 정기 지출을 미리 알려드려요.', scope:'예정 지출 조회', notifies:['결제일 7일 전'], icon:'card'},
+  living:{short:'생활비 챙기기', card:'생활비', tag:'월급날 전에 생활비가 부족해질 것 같으면 알려드려요.', name:'생활비 부족하기 전에 알려주기', desc:'월급날까지 생활비가 부족해질 것 같으면 미리 알려드려요.', scope:'잔액·예정 지출 조회', look:'남은 생활비와 예정된 지출', say:'월급날 전에 생활비가 부족해지지 않도록 챙겨드릴게요.', notifies:['월급날 전에 생활비가 부족해질 것 같을 때','하루에 쓸 수 있는 돈이 줄어들 때'], icon:'money'},
+  upcoming:{short:'예정된 지출 챙기기', card:'다가오는 지출', tag:'돈이 필요한 일정을 미리 확인해 드려요.', name:'다가오는 지출 미리 챙기기', desc:'결혼식, 여행, 약속처럼 돈이 필요한 일정을 미리 확인해요.', scope:'선택한 캘린더 읽기', look:'선택한 캘린더의 일정', say:'앞으로 돈이 필요한 일정을 미리 확인해 드릴게요.', notifies:['새 지출 일정이 생기거나 바뀌거나 취소될 때'], needsCal:true, icon:'event'},
+  goal:{short:'저축 목표 챙기기', card:'저축 목표', tag:'목표 달성이 어려워지기 전에 알려드려요.', name:'저축 목표 챙기기', desc:'목표 달성이 어려워질 것 같으면 계획을 함께 살펴봐요.', scope:'목표 진행 확인', look:'저축 목표를 잘 지키고 있는지', say:'목표한 금액을 모을 수 있도록 저축 계획을 살펴볼게요.', notifies:['목표 금액을 모으기 어려워질 때','계획한 저축 금액을 채우지 못할 것 같을 때'], icon:'goal'},
+  spike:{short:'소비 습관 챙기기', card:'소비 습관', tag:'평소보다 많이 쓸 때 알려드려요.', name:'평소보다 많이 쓸 때 알려주기', desc:'평소 소비 패턴과 달라진 부분이 있으면 알려드려요.', scope:'최근 지출 기록 비교', look:'최근 지출 기록을 평소와 비교', say:'평소보다 돈을 많이 쓰고 있지는 않은지 살펴볼게요.', notifies:['평소보다 소비가 많아질 때'], icon:'alerts'},
+  bill:{short:'결제일 미리 챙기기', card:'결제일', tag:'카드 대금과 정기 지출을 미리 알려드려요.', name:'다가오는 결제일 챙기기', desc:'예정된 카드 대금이나 정기 지출을 미리 알려드려요.', scope:'예정 지출 조회', look:'앞으로 낼 돈의 일정', say:'카드 대금과 정기 지출이 다가오면 미리 알려드릴게요.', notifies:['결제일이 7일 앞으로 다가올 때'], icon:'card'},
 };
 const EVERY = ['매일','매주','6시간마다','1회'], VIA = ['앱 안 알림','기기 알림'];
+// 저장값은 그대로 두고 화면 문구만 일상 언어로 바꿔요.
+const EVERY_LABEL = {'매일':'매일 확인하기','매주':'매주 확인하기','6시간마다':'6시간마다 확인하기','1회':'한 번만 확인하기'};
+const VIA_LABEL = {'앱 안 알림':'피노 앱에서 알려주기','기기 알림':'기기 알림으로 알려주기'};
+const ymd = d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? `${+d.slice(0,4)}년 ${+d.slice(5,7)}월 ${+d.slice(8)}일` : d;
 const WORD = {ok:'정상', warn:'확인 필요', err:'실패', none:'점검 불가'};
 const held = kind => S.tasks.find(t => t.kind === kind && t.state !== 'done');   // 같은 일은 한 번만 맡겨요
 const latest = t => S.records.find(r => r.taskId === t.id);
@@ -2232,7 +2253,7 @@ function checkTask(t){
   const none = (title, body) => ({tone:'none', title, body});
   switch (t.kind){
     case 'living':
-      if (S.mode === 'manual' && !m.cash) return none('생활비를 확인하지 못했어요.', '현금성 잔액이 아직 입력되지 않았어요.');
+      if (S.mode === 'manual' && !m.cash) return none('생활비를 확인하지 못했어요.', '지금 가지고 있는 돈이 아직 입력되지 않았어요.');
       if (a >= 0 && per === null) return none('생활비를 확인하지 못했어요.', '월급날까지 남은 날이 없어 하루 사용 가능액을 계산할 수 없어요.');
       if (a < 0) return {tone:'warn', title:'월급날까지 생활비가 부족할 수 있어요.', body:`사용 가능한 생활비가 ${won(a)}이에요.`};
       if (std !== null && per < std) return {tone:'warn', title:'하루에 쓸 수 있는 돈이 줄었어요.', body:`하루 약 ${won(per)}이에요. 체험용 기준 ${won(std)}보다 적어요.`};
@@ -2330,7 +2351,7 @@ function taskDetail(t, busy){
     <div class="td-scroll">
       <span class="td-status ${scls}">${ic(sico)}${stext}</span>
       <section class="td-msg ${tone}" role="status" aria-live="polite"><div class="tk-bubble-row">${pino('md')}<div class="td-msg-txt"><p class="td-head">${esc(head)}</p><p class="td-note">${esc(note)}</p>${meta ? `<p class="td-meta">${esc(meta)}</p>` : ''}</div></div></section>
-      ${live ? `<section><h3 class="td-sec">이렇게 챙겨드려요</h3>${dl([['확인 주기', `${esc(t.every)} <span class="sub">(설정값)</span>`], ['알림 조건', esc(t.notify)]])}</section>` : ''}
+      ${live ? `<section><h3 class="td-sec">이렇게 챙겨드려요</h3>${dl([['확인 일정', `${esc(EVERY_LABEL[t.every] || t.every)} <span class="sub">(설정값)</span>`], ['알려드릴 때', esc(t.notify)]])}</section>` : ''}
       <button type="button" class="td-row" data-act="task-records"><span>피노가 챙겨준 기록</span>${ic('chev')}</button>
     </div>
     <footer class="td-foot">${cta}<p class="sub td-cap">${cap}</p></footer></div>`;
@@ -2435,11 +2456,15 @@ function newTask(){
   }
   taskDirty = false;
   const k = old?.kind || kind, K = KINDS[k] || {}, t = old || {scope:K.scope, every:'매일', until:'2026-12-31', notify:K.notifies[0], via:VIA[0]};
-  const select = (name, list, v) => `<select id="t-${name}" name="${name}">${[...new Set([v, ...list])].map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  const select = (name, list, v, lab = {}) => `<select id="t-${name}" name="${name}">${[...new Set([v, ...list])].map(x => `<option value="${esc(x)}" ${x === v ? 'selected' : ''}>${esc(lab[x] || x)}</option>`).join('')}</select>`;
   const field = (name, label, control, icon = '') => `<div class="task-form-field">
     <label for="t-${name}">${label}</label><div class="task-form-control">${control}${icon}</div></div>`;
-  const cal = K.needsCal ? (S.cal === 'connected' ? '캘린더 연결됨' : '캘린더 연결 필요 · 맡기면 연결 필요 상태로 시작해요') : '앱에 입력한 데이터';
-  const hd = header(old ? '관리 설정' : '피노에게 일 맡기기', {back:'#tasks'}).replace('<a class="icon-btn"', '<a data-act="leave-form" class="icon-btn"');
+  const cal = K.needsCal ? (S.cal === 'connected' ? '캘린더 연결됨' : '캘린더 연결이 필요해요 · 맡기면 연결 필요 상태로 시작해요') : '내가 입력한 금융 정보';
+  // 실제 작동 상태: 자동 확인(서버 스케줄러)은 아직 없어서, 연결된 것처럼 말하지 않아요.
+  const status = S.cashConfigured === false && !K.needsCal ? '아직 확인할 금융 정보가 없어요. 금융 정보를 연결하거나 직접 입력하면 이용할 수 있어요.'
+    : K.needsCal && S.cal !== 'connected' ? '일정을 확인하려면 캘린더 연결이 필요해요. 맡기면 연결 필요 상태로 시작해요.'
+    : (S.mode === 'demo' ? '현재는 체험 모드예요. 자동 확인은 아직 연결되지 않았어요. 일을 맡긴 후 ‘지금 확인하기’를 눌러 이용할 수 있어요.' : '아직 자동 확인이 연결되지 않았어요. 일을 맡긴 후 ‘지금 확인하기’를 눌러 이용할 수 있어요.');
+  const hd = header(K.short || (old ? '관리 설정' : '피노에게 일 맡기기'), {back:'#tasks'}).replace('<a class="icon-btn"', '<a data-act="leave-form" class="icon-btn"');
   const ctl = old && old.state !== 'done' ? `<fieldset class="task-form-group"><legend>관리 제어</legend><div class="task-form-fields ctl">
     ${old.state === 'limited' ? '' : `<button type="button" data-act="set-toggle" data-id="${old.id}">${old.state === 'active' ? '관리 일시 중지' : '관리 다시 시작'}</button>`}
     <button type="button" class="danger" data-act="task-end" data-id="${old.id}">그만 맡기기</button></div>
@@ -2447,21 +2472,19 @@ function newTask(){
   return `${hd}<form id="task-form" class="task-form" aria-labelledby="task-form-title">
     <input type="hidden" name="kind" value="${k}">
     <div class="task-form-intro">
-      <span class="tk-ico">${ic(K.icon || 'tasks')}</span>
-      <div><h2 id="task-form-title">${esc(K.name || old.name)}</h2><p class="tk-desc">${esc(K.desc || '')}</p></div>
+      ${pino('md')}
+      <div><h2 id="task-form-title">${esc(K.say || K.name || old.name)}</h2><p class="tk-desc">${esc(K.desc || '')}</p></div>
     </div>
-    <fieldset class="task-form-group"><legend>피노가 보는 것</legend><div class="task-form-ro">${dl([['확인하는 정보', esc(t.scope)], ['데이터 연결', cal]])}</div></fieldset>
-    <fieldset class="task-form-group"><legend>알림 설정</legend><div class="task-form-fields">
-      ${field('notify', '알림 조건', select('notify', K.notifies || [], t.notify), ic('chev'))}
-      ${field('via', '알림 방식', select('via', VIA, t.via || VIA[0]), ic('chev'))}
+    <fieldset class="task-form-group"><legend>01. 알림 받기</legend><div class="task-form-fields">
+      ${field('notify', '언제 알려드릴까요?', select('notify', K.notifies || [], t.notify), ic('chev'))}
+      ${field('via', '어떻게 알려드릴까요?', select('via', VIA, t.via || VIA[0], VIA_LABEL), ic('chev'))}
     </div></fieldset>
-    <fieldset class="task-form-group"><legend>확인 일정</legend><div class="task-form-fields schedule">
-      ${field('every', '확인 주기', select('every', EVERY, t.every), ic('chev'))}
-      ${field('until', '관리 종료일', `<input id="t-until" name="until" type="date" required min="2026-12-02" value="${esc(t.until)}">`)}
+    <fieldset class="task-form-group"><legend>02. 챙겨드릴 일정</legend><div class="task-form-fields schedule">
+      ${field('every', '얼마나 자주 확인할까요?', select('every', EVERY, t.every, EVERY_LABEL), ic('chev'))}
+      ${field('until', '언제까지 챙겨드릴까요?', `<input id="t-until" name="until" type="date" required min="2026-12-02" value="${esc(t.until)}">`)}
     </div></fieldset>
-    <div class="task-form-note">
-      <p>맡기면 ${S.mode === 'demo' ? '예시 데이터로 ' : ''}한 번 확인해요. 자동 확인이 연결되기 전에는 맡긴 일에서 ‘지금 확인하기’를 눌러 주세요.</p>
-    </div>
+    <fieldset class="task-form-group"><legend>03. 피노가 확인할 정보</legend><div class="task-form-ro">${dl([['무엇을 확인하나요?', esc(K.look || t.scope)], ['어떤 정보를 사용하나요?', cal]])}</div></fieldset>
+    <div class="task-form-note" role="status"><strong>04. 지금은 이렇게 작동해요</strong><p>${status}</p></div>
     <button class="primary">${old ? '변경 내용 확인하기' : '맡길 내용 확인하기'}</button></form>${ctl}`;
 }
 
@@ -2469,10 +2492,10 @@ function reviewTask(data){
   const id = taskId(), old = S.tasks.find(t => t.id === id), kind = old?.kind || data.get('kind'), K = KINDS[kind];
   if (!K || (!old && held(kind))) return;
   const t = {kind, name:K.name, scope:K.scope, every:data.get('every'), until:data.get('until'), notify:data.get('notify'), via:data.get('via')};
-  openSheet({label:`'${t.name}' ${old ? '수정' : '맡기기'}`, title:old ? '이렇게 바꿀까요?' : '이렇게 맡길까요?',
-    rows:[['챙기는 일', esc(t.name)], ['알림 조건', esc(t.notify)], ['확인 주기', esc(t.every)], ['관리 종료일', esc(t.until)], ['알림 방식', esc(t.via)], ['확인하는 정보', esc(t.scope)]],
+  openSheet({label:`'${t.name}' ${old ? '수정' : '맡기기'}`, title:old ? '이렇게 바꿀까요?' : '피노에게 이렇게 맡길게요.',
+    rows:[['맡길 일', esc(label(t))], ['알려줄 때', esc(t.notify)], ['확인 일정', esc(EVERY_LABEL[t.every] || t.every)], ['종료일', esc(ymd(t.until))], ['알려주는 방법', esc(VIA_LABEL[t.via] || t.via)], ['사용할 정보', esc(K.look || t.scope)]],
     effects:['피노는 금융 상황을 살펴보고 알려드려요. 실제 결제나 송금은 하지 않으며 금융 계획은 동의 없이 변경하지 않아요.', '맡기면 바로 한 번 확인해요. 자동 확인은 연결되면 시작돼요.', '언제든 잠시 쉬어가거나 그만 맡길 수 있어요.'],
-    cta:old ? '동의하고 변경하기' : '동의하고 맡기기',
+    cta:old ? '이렇게 바꾸기' : '피노에게 맡기기', cancel:'다시 수정하기',
     run(){
       const needsCal = !!K.needsCal;
       if (!old && held(kind)) return location.hash = 'tasks';   // 승인 사이에 같은 일이 생겼으면 만들지 않아요
@@ -2491,8 +2514,8 @@ function reviewTask(data){
 function money(){
   const m = S.money;
   return `${header('내 금융', {right:badge('', modeLabel())})}<div class="stack">
-    <section class="card"><h3>${S.cashConfigured === false ? '내 생활비 설정' : '현금성 잔액'}</h3>${S.cashConfigured === false ? '<p class="sub">잔액과 앞으로 쓸 돈을 입력하면 남은 생활비를 계산해 드려요.</p><a class="btn primary block" href="#edit">잔액과 지출 입력하기</a>' : `<span class="money">${won(m.cash)}</span><p class="sub">${S.mode==='demo'?'관측값 · 가상 계좌':'사용자 입력값'}</p>${breakdown(m)}`}</section>
-    <section class="card">${cardHead('예산','#edit')}${dl([['보호 자금 (비상금)', won(m.protectedFund)], ['확정 필수 지출', won(m.essentials)], ['비정기 지출 예산', won(m.irregular)], ['승인한 예정 지출', won(m.reserved)], ['사용 가능 생활비', won(available(m)), 'total']])}</section>
+    <section class="card"><h3>${S.cashConfigured === false ? '내 생활비 설정' : '지금 가지고 있는 돈'}</h3>${S.cashConfigured === false ? '<p class="sub">잔액과 앞으로 쓸 돈을 입력하면 남은 생활비를 계산해 드려요.</p><a class="btn primary block" href="#edit">잔액과 지출 입력하기</a>' : `<span class="money">${won(m.cash)}</span><p class="sub">${S.mode==='demo'?'관측값 · 가상 계좌':'사용자 입력값'}</p>${breakdown(m)}`}</section>
+    <section class="card">${cardHead('생활비 계산','#edit')}${dl([['앞으로 꼭 내야 하는 돈', won(m.essentials)], ['쓰지 않고 남겨둘 돈', won(m.protectedFund)], ['앞으로 저축할 돈', won(m.savings)], ['갑자기 쓸 일에 대비할 돈', won(m.irregular)], ['승인한 예정 지출', won(m.reserved)], ['앞으로 쓸 수 있는 생활비', won(available(m)), 'total']])}<p class="sub" style="margin:8px 0 12px">지금 가지고 있는 돈에서 위 금액을 뺀 값이에요. 금액을 바꾸려면 아래에서 수정해 주세요.</p><a class="btn block" href="#edit">생활비 설정 수정하기</a></section>
     <section class="card">${cardHead('목표','#goal')}${goalList(m)}</section>
     <section class="card"><h2>소비 흐름</h2>${pinoSpendingCopy(pinoSpending())}</section>
     <section class="card"><h2>최근 내역</h2>${S.tx.length ? `<ul class="rows">${S.tx.map(([d,n,v,s])=>`<li><div class="row"><div><h3>${esc(n)}</h3><p class="sub">${esc(d.slice(-5).replace('-','.'))} · ${s}</p></div><strong class="${v>0?'tx-in':''}">${v>0?'+':''}${won(v)}</strong></div></li>`).join('')}</ul>` : '<p class="sub">아직 내역이 없어요.</p>'}
@@ -2500,22 +2523,110 @@ function money(){
     <section class="card"><ul class="rows">${navRow('#rules','내 금융 기준', `${S.rules.length}개`,'shield')}</ul></section></div>`;
 }
 
-function editBudget(){
-  const m = S.money;
-  return `${header('금액 수정', {back:'#money'})}<form id="edit-money" class="card">
-    ${[['cash','현금성 잔액'],['essentials','남은 필수 지출'],['protectedFund','보호 자금'],['savings','저축 예정액'],['irregular','비정기 지출 예산']].map(([k,l])=>`<label for="e-${k}">${l} (원)</label>${num('e-'+k, k, m[k], 'required')}`).join('')}
-    ${S.cashConfigured !== undefined ? `<label for="e-days">월급날까지 남은 일수</label><input id="e-days" name="days" type="number" inputmode="numeric" min="1" max="366" value="${S.days || ''}" required>` : ''}
-    <p class="sub" style="margin-top:12px">보호 자금을 바꾸면 한 번 더 확인해요.</p><button class="primary block">변경 내용 검토하기</button></form>`;
+const BUDGET_FIELDS = [
+  ['cash', '지금 가지고 있는 돈', '현재 바로 사용할 수 있는 통장 잔액과 현금을 입력해 주세요.', '예: 입출금 통장에 있는 돈, 지갑 속 현금 (주식·부동산처럼 바로 쓸 수 없는 돈은 빼 주세요)'],
+  ['essentials', '앞으로 꼭 내야 하는 돈', '다음 수입일까지 아직 내지 않은 필수 지출이에요.', '예: 월세, 통신비, 공과금, 카드 대금 (이미 낸 돈은 빼 주세요)'],
+  ['protectedFund', '쓰지 않고 남겨둘 돈', '생활비로 사용하지 않고 지켜두고 싶은 돈이에요.', '예: 비상금, 통장에 남겨두고 싶은 최소 금액 (지금 가지고 있는 돈에 들어 있는 금액만 적어 주세요)'],
+  ['savings', '앞으로 저축할 돈', '다음 수입일까지 새로 저축할 금액이에요.', '예: 적금, 여행 자금, 목표를 위해 모을 돈 (이미 저축한 돈은 빼 주세요)'],
+  ['irregular', '갑자기 쓸 일에 대비할 돈', '예상하지 못한 지출에 대비해 미리 빼두는 돈이에요.', '예: 병원비, 경조사비, 갑작스러운 수리비 (남겨둘 돈과 같은 돈을 두 번 넣지 마세요)'],
+];
+const BUDGET_KEYS = BUDGET_FIELDS.map(f => f[0]);
+const BUDGET_GROUP = {cash:0, essentials:1, protectedFund:1, savings:1, irregular:1};
+const ERR_EMPTY = '금액을 입력해 주세요.', ERR_BAD = '올바른 금액을 입력해 주세요. 0원 이상 10억 원 이하의 숫자만 쓸 수 있어요.', ERR_DAYS = '1일부터 366일 사이로 입력해 주세요.';
+
+// 금액 칸 하나. 제목·목적 설명(위) · 입력 + 단위(원) · 예시(아래) · 오류(바로 아래, 해결 방법 포함)
+const moneyField = (k, title, desc, ex, value, unit = '원') => `<div class="mf">
+  <label for="e-${k}">${title}</label><p class="mf-d" id="e-${k}-d">${desc}</p>
+  <div class="mf-ctl"><input id="e-${k}" name="${k}" class="amt" type="text" inputmode="numeric" autocomplete="off" required aria-describedby="e-${k}-d ${ex ? `e-${k}-x ` : ''}e-${k}-e" value="${fmtAmt(value)}"><span class="mf-unit" aria-hidden="true">${unit}</span></div>
+  ${ex ? `<p class="mf-x" id="e-${k}-x">${ex}</p>` : ''}<p class="mf-e" id="e-${k}-e" role="alert"></p></div>`;
+
+// 입력값 → 숫자. 하나라도 비었거나 올바르지 않으면 그 칸은 null (0원으로 바꿔 계산하지 않는다)
+const readBudget = get => {
+  const vals = Object.fromEntries(BUDGET_KEYS.map(k => [k, parseAmt(get(k))]));
+  const d = get('days'), days = d === undefined ? S.days : parseAmt(d);
+  return {vals, days: days >= 1 && days <= 366 ? days : null};
+};
+const budgetChanged = ({vals, days}) => S.cashConfigured === false || BUDGET_KEYS.some(k => vals[k] !== S.money[k]) || days !== S.days;
+
+// 생활비 계산은 기존 엔진(available·daily)을 그대로 쓴다. 여기서는 보여주기만 한다.
+function budgetPreview({vals, days}){
+  const cur = available(S.money);
+  if (BUDGET_KEYS.some(k => vals[k] === null)) return {short:false, html:'<h2>앞으로 쓸 수 있는 생활비</h2><p class="sub" role="status">생활비를 계산하려면 모든 금액을 입력해 주세요.</p>'};
+  const next = {...S.money, ...vals}, a = available(next), per = days === null ? null : daily(a, days), diff = a - cur;
+  const short = a < 0;
+  const cause = vals.essentials > vals.cash ? '앞으로 필요한 돈이 지금 가지고 있는 돈보다 많아요. 같은 돈이 두 번 포함되지 않았는지 확인해 주세요.' : `생활비가 ${won(-a)} 부족해요. 남겨둘 돈이나 저축할 돈을 줄이면 늘어나요.`;
+  const lines = [['지금 가지고 있는 돈', won(vals.cash)], ['앞으로 꼭 내야 하는 돈', won(-vals.essentials)], ['쓰지 않고 남겨둘 돈', won(-vals.protectedFund)], ['앞으로 저축할 돈', won(-vals.savings)], ['갑자기 쓸 일에 대비할 돈', won(-vals.irregular)], ...(next.reserved ? [['승인한 예정 지출', won(-next.reserved)]] : [])];
+  return {short, html:`<h2>앞으로 쓸 수 있는 생활비</h2><span class="money">${won(a)}</span>
+    <p class="sub">${short ? esc(cause) : '필요한 돈을 미리 빼두고 남은 금액이에요.'}</p>
+    ${dl([['다음 수입일까지', days === null ? '남은 일수를 입력해 주세요' : days + '일'], ['하루에 쓸 수 있는 돈', per === null ? '표시할 수 없어요' : '하루 약 ' + won(per)], ['지금 설정', `${won(cur)}${diff ? ` (${diff > 0 ? '+' : ''}${won(diff)})` : ''}`]])}
+    <details><summary>계산 과정 보기</summary>${dl([...lines, ['앞으로 쓸 수 있는 생활비', won(a), 'total']])}</details>`};
 }
 
-function reviewBudget(data){
-  const next = {...S.money};
-  for (const k of ['cash','essentials','protectedFund','savings','irregular']) next[k] = toWon(data.get(k));
-  const days = data.has('days') ? toWon(data.get('days')) : S.days;
+function editBudget(){
+  taskDirty = false;
+  const m = S.money, first = S.cashConfigured === false, cur = {vals:m, days:S.days};
+  const f = k => BUDGET_FIELDS.find(x => x[0] === k), fld = k => moneyField(...f(k), first ? '' : m[k]);
+  const pv = budgetPreview(readBudget(k => k === 'days' ? undefined : String(m[k])));
+  const hd = header('내 생활비 설정', {back:'#money'}).replace('<a class="icon-btn"', '<a data-act="leave-form" class="icon-btn"');
+  return `${hd}<form id="edit-money" class="mf-stack" novalidate>
+    <section class="mf-sec"><h2>앞으로 얼마를 쓸 수 있을까요?</h2><p class="sub">가지고 있는 돈과 앞으로 필요한 돈을 알려주시면 피노가 생활비를 계산해 드려요.</p></section>
+    <section class="mf-sec card"><div class="mf-fields">${fld('cash')}</div></section>
+    <section class="mf-sec card"><h2>미리 빼놓을 돈</h2><p class="sub">여기에 적은 돈은 생활비에서 빼고 계산해요.</p><div class="mf-fields">${['essentials','protectedFund','savings','irregular'].map(fld).join('')}</div>
+      ${S.cashConfigured !== undefined ? `<div class="mf-fields" style="margin-top:24px">${moneyField('days', '다음 월급날까지 남은 일수', '생활비를 하루 단위로 나눌 때 써요.', '', S.days || '', '일')}</div>` : ''}</section>
+    <section id="mf-sum" class="mf-sec card mf-sum${pv.short ? ' short' : ''}" aria-live="polite">${pv.html}</section>
+    <div class="mf-cta"><p class="sub" style="margin:0 0 8px">저장하기 전에는 지금 설정이 바뀌지 않아요.</p><button class="primary" ${first ? '' : 'disabled'}>변경 후 생활비 확인하기</button></div></form>`;
+}
+
+// 입력 중 천 단위 쉼표를 붙이되 커서는 같은 숫자 뒤에 둔다. 붙여넣은 쉼표·공백·'원'은 지워진다.
+function formatAmtInput(el){
+  const caret = el.selectionStart ?? el.value.length, before = el.value.slice(0, caret).replace(/\D/g, '').length;
+  const d = el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 10);
+  el.value = el.id === 'e-days' ? d : fmtAmt(d);
+  let n = 0, pos = 0;
+  while (pos < el.value.length && n < before){ if (/\d/.test(el.value[pos])) n++; pos++; }
+  try { el.setSelectionRange(pos, pos); } catch {}
+}
+function fieldError(el, force){
+  const bad = el.id === 'e-days' ? parseAmt(el.value) === null || +el.value.replace(/\D/g, '') < 1 || +el.value.replace(/\D/g, '') > 366 : parseAmt(el.value) === null;
+  const msg = !bad ? '' : el.value.trim() === '' ? ERR_EMPTY : el.id === 'e-days' ? ERR_DAYS : ERR_BAD;
+  const shown = force || el.getAttribute('aria-invalid') === 'true' || (bad && el.value.trim() !== '');
+  $('#' + el.id + '-e').textContent = shown ? msg : '';
+  el.setAttribute('aria-invalid', shown && bad ? 'true' : 'false');
+  return !bad;
+}
+function updateBudget(form){
+  const cur = readBudget(k => form.elements[k]?.value);
+  const pv = budgetPreview(cur), box = $('#mf-sum');
+  box.innerHTML = pv.html; box.classList.toggle('short', pv.short);
+  form.querySelector('.primary').disabled = !budgetChanged(cur);
+  taskDirty = budgetChanged(cur);
+}
+document.addEventListener('input', e => {
+  const el = e.target, form = el.closest?.('#edit-money'); if (!form || !el.matches('input.amt')) return;
+  formatAmtInput(el); fieldError(el); updateBudget(form);
+});
+document.addEventListener('input', e => { const el = e.target; if (!el.classList?.contains('amt-n') || !el.nextElementSibling?.classList.contains('amt-echo')) return; el.nextElementSibling.textContent = el.value === '' ? '' : won(Number(el.value) || 0); });
+document.addEventListener('focusout', e => { if (e.target.closest?.('#edit-money') && e.target.matches('input.amt')) fieldError(e.target, true); });
+
+function reviewBudget(data, form){
+  const cur = readBudget(k => data.get(k) ?? undefined);
+  const badKeys = [...BUDGET_KEYS.filter(k => cur.vals[k] === null), ...(data.has('days') && cur.days === null ? ['days'] : [])];
+  if (badKeys.length){                                                                      // 잘못된 칸에 안내하고 이동, 입력값은 그대로 둔다
+    const els = badKeys.map(k => $('#e-' + k)).filter(Boolean); els.forEach(el => fieldError(el, true));
+    els[0]?.focus(); els[0]?.scrollIntoView?.({block:'center'}); return;
+  }
+  const next = {...S.money, ...cur.vals}, days = cur.days ?? S.days;
+  if (!budgetChanged(cur)) return;
+  const before = available(S.money), after = available(next), diff = after - before, per = daily(after, days);
   const protectedChanged = next.protectedFund !== S.money.protectedFund;
-  openSheet({label:`생활비를 ${won(available(next))}으로 다시 계산해 저장`, rows:[...moneyRows(next), ['보호 자금', `${won(S.money.protectedFund)} → ${won(next.protectedFund)}`]],
-    effects:[protectedChanged ? '<strong>보호 자금이 바뀌어요. 별도로 확인해 주세요.</strong>' : '보호 자금은 그대로예요.', '앱 안의 기록만 바뀌어요.'],
-    run(){ S.money = next; S.days = days; if (S.cashConfigured !== undefined) S.cashConfigured = true; location.hash = 'money'; }});
+  const changedRows = BUDGET_FIELDS.filter(([k]) => next[k] !== S.money[k]).map(([k, t]) => [t, `${won(S.money[k])} → ${won(next[k])}`]);
+  openSheet({label:`생활비를 ${won(after)}으로 다시 계산해 저장`, title:'생활비를 이렇게 바꿀까요?',
+    rows:[['변경 전 생활비', won(before)], ['변경 후 생활비', won(after)], ['늘거나 줄어든 금액', diff === 0 ? '변화 없음' : (diff > 0 ? '+' : '') + won(diff)],
+      ['변경 후 하루 생활비', per === null ? '표시할 수 없어요' : '하루 약 ' + won(per)], ...changedRows,
+      ...(days !== S.days ? [['다음 월급날까지', `${S.days}일 → ${days}일`]] : []), ['남겨둘 돈 변경 여부', protectedChanged ? '바뀌어요' : '그대로예요']],
+    effects:[protectedChanged ? '<strong>쓰지 않고 남겨둘 돈이 바뀌어요. 한 번 더 확인해 주세요.</strong>' : '쓰지 않고 남겨둘 돈은 그대로예요.', ...(after < 0 ? ['지금 설정으로는 생활비가 부족해요.'] : []), '앱 안의 기록만 바뀌어요. 저장하기 전에는 아무것도 바뀌지 않아요.'],
+    cta:'이 금액으로 저장하기', cancel:'다시 수정하기',
+    run(){ S.money = next; S.days = days; if (S.cashConfigured !== undefined) S.cashConfigured = true; taskDirty = false; location.hash = 'money'; }});
 }
 
 function addTx(){
@@ -2525,7 +2636,7 @@ function addTx(){
     <label for="x-dir">구분</label><select id="x-dir" name="dir"><option value="-1">지출</option><option value="1">수입</option></select>
     <label for="x-amt">금액 (원)</label>${num('x-amt','amount','','required min="1" step="1"')}
     <label for="x-date">날짜</label><input id="x-date" name="date" type="date" required max="${today}" value="${today}">
-    <p class="sub" style="margin-top:12px">저장하면 현금성 잔액에도 반영돼요.${S.mode === 'manual' && serviceApi()?.status.signedIn ? ' 이 내역은 FINO 계정에 저장돼요.' : ''}</p><p id="api-status" class="sub" role="status"></p><button class="primary block">내역 저장하기</button></form>`;
+    <p class="sub" style="margin-top:12px">저장하면 지금 가지고 있는 돈에도 반영돼요.${S.mode === 'manual' && serviceApi()?.status.signedIn ? ' 이 내역은 FINO 계정에 저장돼요.' : ''}</p><p id="api-status" class="sub" role="status"></p><button class="primary block">내역 저장하기</button></form>`;
 }
 
 function rules(){
@@ -2676,12 +2787,12 @@ function render(){
   document.body.classList.toggle('bare', r === 'onboarding' || r === 'pino-motions');
   document.body.classList.toggle('ai-screen', r === 'ai');
   $('nav').inert = $('aside').inert = voice.on;
-  document.body.classList.toggle('sub-screen', r === 'newtask');   // 맡긴 일의 하위 화면에서는 하단 탭을 숨겨요
+  document.body.classList.toggle('sub-screen', r === 'newtask' || r === 'edit');   // 맡긴 일·생활비 설정의 하위 화면에서는 하단 탭을 숨겨요
   $('nav').innerHTML = '<span class="brand">FINO</span>' + Object.entries(TABS).map(([k,l]) => `<a href="#${k}" ${k===tab?'aria-current="page"':''}>${ic(k)}${l}</a>`).join('')
     + `<a class="extra" href="#alerts">${ic('alerts')}알림</a><a class="extra" href="#settings">${ic('settings')}설정</a>`;
   $('main').innerHTML = view();
   if (r === 'pino-motions' && $('.pino-motion-stage .pino-stage-canvas')) loadPinoStage();
-  $('aside').innerHTML = `<div class="card"><h2>지금 내 상황</h2>${dl([['생활비', won(available(m))], ['저축 계획', won(m.savings)], ['보호 자금', won(m.protectedFund)], ['급여일까지', S.days+'일']])}<p class="sub" style="margin-top:8px">${modeLabel()}</p></div>`;
+  $('aside').innerHTML = `<div class="card"><h2>지금 내 상황</h2>${dl([['생활비', won(available(m))], ['저축 계획', won(m.savings)], ['쓰지 않고 남겨둘 돈', won(m.protectedFund)], ['급여일까지', S.days+'일']])}<p class="sub" style="margin-top:8px">${modeLabel()}</p></div>`;
   $('#pino-widget').innerHTML = r === 'tasks' || r === 'home' ? '' : pinoGuide(r); // 홈은 '피노가 전하는 이야기' 섹션이 피노를 보여 주므로 플로팅은 숨겨요 // 맡긴 일에서는 캐릭터가 콘텐츠를 가리지 않게 숨겨요
   layoutPinoGuide();
   mountGuidePino();
@@ -2796,7 +2907,7 @@ const ACTS = {
   'task-records': () => { $('#sheet').close(); location.hash = 'records'; },
   'task-connect': () => { $('#sheet').close(); location.hash = 'settings'; },
   'task-settings': b => { $('#sheet').close(); location.hash = 'newtask?' + b.dataset.id; },
-  'leave-form': b => { if (taskDirty && !confirm('저장하지 않은 변경 사항이 있어요. 나갈까요?')) return; taskDirty = false; location.hash = b.getAttribute('href').slice(1); },
+  'leave-form': b => { if (taskDirty && !confirm('아직 저장하지 않은 변경 내용이 있어요. 나갈까요?')) return; taskDirty = false; location.hash = b.getAttribute('href').slice(1); },
   'task-ask': b => {
     const t = task(b), r = t && latest(t); if (!t) return;
     S.chat.push({who:'', t:Date.now(), text:`'${t.name}'에서 확인한 내용이에요. ${r ? r.title + ' ' + r.body : '아직 확인한 결과가 없어요.'} 같이 살펴볼까요?`});

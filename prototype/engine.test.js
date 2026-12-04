@@ -490,7 +490,7 @@ assert.match(check('bill').title, /4일 뒤 카드 대금 380,000원/);
 // 맡기기: 승인 후에만 생성, 같은 일은 중복 생성 안 됨
 run("S = seed(); S.event.status='none'; S.tasks = []; S.records = []");
 location.hash = '#newtask?kind=spike'; run('render()');
-assert.match(elements.main.innerHTML, /평소보다 많이 쓸 때 알려주기[\s\S]*<legend>알림 설정<\/legend>[\s\S]*for="t-notify">알림 조건[\s\S]*for="t-via">알림 방식[\s\S]*<legend>확인 일정<\/legend>[\s\S]*for="t-every">확인 주기[\s\S]*for="t-until">관리 종료일/);
+assert.match(elements.main.innerHTML, /소비 습관 챙기기[\s\S]*평소보다 돈을 많이 쓰고 있지는[\s\S]*<legend>01\. 알림 받기<\/legend>[\s\S]*for="t-notify">언제 알려드릴까요\?[\s\S]*for="t-via">어떻게 알려드릴까요\?[\s\S]*<legend>02\. 챙겨드릴 일정<\/legend>[\s\S]*for="t-every">얼마나 자주 확인할까요\?[\s\S]*for="t-until">언제까지 챙겨드릴까요\?[\s\S]*<legend>03\. 피노가 확인할 정보<\/legend>[\s\S]*아직 자동 확인이 연결되지 않았어요|현재는 체험 모드예요/);
 run("FORMS['task-form'](new Map([['kind','spike'],['every','매일'],['until','2026-12-31'],['notify','지출이 늘어났을 때'],['via','앱 안 알림']]))");
 assert.strictEqual(run('S.tasks.length'), 0);                                      // 시트에서 동의하기 전에는 시작하지 않는다
 run("S.approval.run()");
@@ -518,14 +518,14 @@ assert.strictEqual(run("S.tasks.find(t => t.kind==='upcoming').state"), 'active'
 assert.strictEqual(run("S.records[0].taskId"), 2);                                  // 다시 연결하면 바로 확인해 기록한다
 run("S.sheetTest = taskDetail(S.tasks[0])");
 const sh = run('S.sheetTest');
-assert.match(sh, /이렇게 챙겨드려요[\s\S]*확인 주기[\s\S]*\(설정값\)[\s\S]*알림 조건[\s\S]*피노가 챙겨준 기록[\s\S]*지금 확인하기|다시 확인하기/);
+assert.match(sh, /이렇게 챙겨드려요[\s\S]*확인 일정[\s\S]*\(설정값\)[\s\S]*알려드릴 때[\s\S]*피노가 챙겨준 기록[\s\S]*지금 확인하기|다시 확인하기/);
 assert.doesNotMatch(sh, /그만 맡기기|상세 실행 로그|확인할 범위|data-act="sheet-close">닫기</);   // 위험 동작·설정 6종은 기본 화면에 없다
 assert.match(sh, /aria-label="닫기"/); assert.match(sh, /체험 모드 · 자동 확인 연결 전/); assert.doesNotMatch(sh, /챙기는 중|관리 중/);
 assert.match(run("taskDetail(S.tasks[0], true)"), /피노가 확인하고 있어요[\s\S]*disabled/);
 assert.match(run("S.tasks[0].state='paused'; const x = taskDetail(S.tasks[0]); S.tasks[0].state='active'; x"), /일시 중지[\s\S]*관리 다시 시작/);
 location.hash = '';
 const ns = run("location.hash='newtask?' + S.tasks[0].id; newTask()");
-assert.match(ns, /관리 설정[\s\S]*확인하는 정보[\s\S]*데이터 연결[\s\S]*알림 조건[\s\S]*확인 주기[\s\S]*관리 종료일[\s\S]*변경 내용 확인하기[\s\S]*관리 일시 중지[\s\S]*그만 맡기기/);
+assert.match(ns, /생활비 챙기기[\s\S]*언제 알려드릴까요\?[\s\S]*얼마나 자주 확인할까요\?[\s\S]*언제까지 챙겨드릴까요\?[\s\S]*무엇을 확인하나요\?[\s\S]*어떤 정보를 사용하나요\?[\s\S]*변경 내용 확인하기[\s\S]*관리 일시 중지[\s\S]*그만 맡기기/);
 const nt = run("location.hash='newtask'; newTask()");
 assert.match(nt, /피노에게 일 맡기기[\s\S]*어떤 일을 챙겨드릴까요\?[\s\S]*맡길 수 있는 일[\s\S]*결제일 미리 챙기기[\s\S]*직접 요청하기[\s\S]*placeholder="예: 생활비가 부족하면 알려줘"[\s\S]*이미 맡긴 일[\s\S]*2개[\s\S]*체험 모드/);
 assert.doesNotMatch(nt, /전하기<\/button>|이미 맡긴 일[\s\S]*생활비 부족하기 전에/);   // 예전 '전하기' 버튼·혼재 목록 없음
@@ -652,3 +652,26 @@ console.log('engine ok');
   console.log('voice conversation ok');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 
+
+// 내 생활비 설정: 쉼표 입력·붙여넣기, 빈 값과 0원 구분, 엔진 계산 미리보기, 저장 전에는 바뀌지 않음
+assert.strictEqual(run("parseAmt('2,470,000원')"), 2470000);
+assert.strictEqual(run("parseAmt('0')"), 0);
+assert.strictEqual(run("parseAmt('')"), null);          // 비어 있으면 0원으로 바꾸지 않는다
+assert.strictEqual(run("parseAmt('-5')"), null);
+assert.strictEqual(run("parseAmt('1,000,000,001')"), null);
+assert.strictEqual(run("fmtAmt(10000000)"), '10,000,000');
+run("S = seed(); S.cashConfigured = true; S.days = 10; S.money = {cash:2470000, essentials:700000, protectedFund:1000000, savings:300000, irregular:50000, reserved:0}");
+location.hash = '#edit'; run('render()');
+assert.match(elements.main.innerHTML, /내 생활비 설정[\s\S]*지금 가지고 있는 돈[\s\S]*value="2,470,000"[\s\S]*앞으로 꼭 내야 하는 돈[\s\S]*쓰지 않고 남겨둘 돈[\s\S]*앞으로 저축할 돈[\s\S]*갑자기 쓸 일에 대비할 돈[\s\S]*420,000원[\s\S]*변경 후 생활비 확인하기/);
+assert.match(elements.main.innerHTML, /class="primary" disabled/);             // 바뀐 게 없으면 저장 흐름으로 못 간다
+const mapOf = o => `new Map(Object.entries({cash:'2,470,000', essentials:'700,000', protectedFund:'1,000,000', savings:'300,000', irregular:'50,000', days:'10', ...${JSON.stringify(o)}}))`;
+run(`FORMS['edit-money'](${mapOf({cash:'2,500,000'})})`);
+const sh2 = run("$('#sheet').innerHTML");
+assert.match(sh2, /변경 전 생활비[\s\S]*420,000원[\s\S]*변경 후 생활비[\s\S]*450,000원[\s\S]*\+30,000원[\s\S]*이 금액으로 저장하기[\s\S]*다시 수정하기/);
+assert.strictEqual(run('S.money.cash'), 2470000);                                    // 승인 전에는 저장하지 않는다
+elements['#live'] = {};
+run("approve()");
+assert.strictEqual(run('S.money.cash'), 2500000);
+run(`S.approval = null; FORMS['edit-money'](${mapOf({essentials:''})})`);
+assert.strictEqual(run('S.approval'), null);                                         // 빈 값이면 시트를 열지 않는다
+console.log('budget edit ok');
