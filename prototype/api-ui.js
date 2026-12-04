@@ -15,11 +15,17 @@ const finoApi = {
   async init(){
     try { this.status = await this.request('status'); }
     catch { return; }
-    if (['home','ai','settings'].includes(route())) render();
+    if (this.status.googleLogin && this.status.signedIn){
+      if (S.mode === 'demo') S = startAccountFinance();
+      if (route() === 'onboarding') location.hash = 'money';
+      await this.loadTransactions(S);
+    }
+    if (['onboarding','home','ai','money','settings'].includes(route())) render();
   },
   settings(){
     const status = this.status;
     const message = new URLSearchParams(location.search).get('calendar') === 'failed' ? '<p class="sub">Google 연결이 완료되지 않았어요. 다시 연결해 주세요.</p>' : '';
+    const accountMessage = new URLSearchParams(location.search).get('account') === 'failed' ? '<p class="sub" role="status">Google 로그인이 완료되지 않았어요. 다시 시도해 주세요.</p>' : '';
     const browserVoice = typeof (window.SpeechRecognition || window.webkitSpeechRecognition) === 'function';
     return `<section class="card"><h2>실제 API 연결</h2>
       <p>정책 검색(RAG) · ${status.rag ? '연결됨' : '서버 설정 필요'}</p>
@@ -32,8 +38,9 @@ const finoApi = {
         ? '<div class="actions"><button data-act="api-calendar-load">실제 일정 불러오기</button><button data-act="api-calendar-disconnect">연결 해제</button></div>'
         : '<button class="soft" data-act="api-calendar-connect">Google 일정 읽기 연결</button>' : ''}
       ${this.calendarLoaded ? (this.calendar.length ? `<ul class="rows">${this.calendar.map(({title,date},index) => `<li><p>${esc(title)} · ${esc(date)}</p>${S.mode === 'manual' && ['none','dismissed','settled'].includes(S.event.status) ? `<button data-act="api-calendar-use" data-id="${index}">예정 지출 초안에 넣기</button>` : ''}</li>`).join('')}</ul>` : '<p class="sub">앞으로 30일 안에 일정이 없어요.</p>') : ''}
-      <p>Supabase · ${status.signedIn ? '로그인됨' : status.database ? '로그인 필요' : '서버 설정 필요'}</p>
-      ${status.signedIn ? '<button data-act="api-logout">로그아웃</button>' : status.database ? `<form id="api-login">
+      <p>거래 기록 · ${status.signedIn ? '내 FINO 계정에 저장' : status.database ? '로그인 후 저장 가능' : '서버 설정 필요'}</p>
+      ${accountMessage}
+      ${status.signedIn ? '<button data-act="api-logout">로그아웃</button>' : status.googleLogin ? '<button class="soft block" type="button" data-act="api-google-login">Google로 로그인</button>' : status.database ? `<form id="api-login">
         <label for="api-email">이메일</label><input id="api-email" type="email" name="email" autocomplete="username" required>
         <label for="api-password">비밀번호</label><input id="api-password" type="password" name="password" autocomplete="current-password" required>
         <button class="soft block">FINO 계정 로그인</button></form>` : ''}
@@ -139,6 +146,7 @@ document.addEventListener('click',event => {
   if (!button) return;
   const api = finoApi;
   const operations = {
+    'api-google-login':async () => { const {url} = await api.request('google-login',{}); location.assign(url); },
     'api-calendar-connect':async () => { const {url} = await api.request('calendar/connect',{}); location.assign(url); },
     'api-calendar-disconnect':async () => {
       api.calendar = []; api.calendarLoaded = false;

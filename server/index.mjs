@@ -18,6 +18,7 @@ const callback = origin + '/api/calendar/callback';
 const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, '');
 const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
 const configured = {gemini:!!geminiKey, calendar:!!(googleId && googleSecret), database:!!(supabaseUrl && supabaseKey)};
+const hostedGoogle = configured.database && process.env.FINO_GOOGLE_LOGIN === '1';
 const sessions = new Map();
 // 프로필: 로그인 없이 쓰는 기억·결정 기록. 1년짜리 쿠키(fino_profile)로 구분하고 파일에 저장한다.
 const memoryList = profile => profile.memories ??= [];
@@ -84,13 +85,13 @@ async function body(req, max=4096){
   } catch { throw fail(400,'요청 형식을 확인해 주세요.'); }
 }
 
-async function upstream(url, options={}){
+async function upstream(url, options={}, badRequestStatus=502){
   let response;
   try { response = await fetch(url, {redirect:'error', signal:AbortSignal.timeout(18000), ...options}); }
   catch { throw fail(502,'외부 서비스에 연결하지 못했어요.'); }
   if (!response.ok){
     const status = response.status;
-    throw fail(status === 429 ? 429 : [401,403].includes(status) ? 401 : 502,
+    throw fail(status === 429 ? 429 : [401,403].includes(status) ? 401 : status === 400 ? badRequestStatus : 502,
       status === 429 ? '요청이 많아요. 잠시 후 다시 시도해 주세요.' : '외부 서비스 설정이나 권한을 확인해 주세요.');
   }
   if (response.status === 204) return null;
@@ -187,7 +188,47 @@ function supabase(path, options={}, access){
   if (!configured.database) throw fail(503,'Supabase 설정이 필요해요.');
   return upstream(supabaseUrl + path, {...options, headers:{
     ...options.headers, apikey:supabaseKey, ...(access ? {Authorization:'Bearer ' + access} : {}),
-  }});
+  }}, path === '/auth/v1/token?grant_type=refresh_token' ? 400 : 502);
+}
+const authCookieNames = {pkce:'__Host-fino_pkce', access:'__Host-fino_access', refresh:'__Host-fino_refresh'};
+function authCookie(req, name){
+  const prefix = authCookieNames[name] + '=';
+  const value = req.headers.cookie?.split(';').map(s => s.trim()).find(s => s.startsWith(prefix))?.slice(prefix.length);
+  return value && /^[\w.-]{1,3800}$/.test(value) ? value : null;
+}
+function setAuthCookie(res, name, value, age){
+  addCookie(res, `${authCookieNames[name]}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${age}`);
+}
+function saveHostedSession(res, auth){
+  if (!auth?.user?.id || !/^[\w.-]{1,3800}$/.test(auth.access_token || '') ||
+      !/^[\w.-]{1,3800}$/.test(auth.refresh_token || '') || !Number.isFinite(auth.expires_in) || auth.expires_in < 1){
+    throw fail(502,'로그인 응답을 확인하지 못했어요.');
+  }
+  setAuthCookie(res,'access',auth.access_token,Math.max(1,Math.floor(auth.expires_in) - 30));
+  setAuthCookie(res,'refresh',auth.refresh_token,14 * 86400);
+  return {access:auth.access_token, expires:Date.now() + auth.expires_in * 1000};
+}
+async function hostedUser(req,res){
+  const access = authCookie(req,'access');
+  if (access){
+    try {
+      const user = await supabase('/auth/v1/user',{},access);
+      if (user?.id) return {access,expires:Infinity};
+    } catch (error) { if (error.status !== 401) throw error; }
+  }
+  const refresh = authCookie(req,'refresh');
+  if (!refresh) return null;
+  try {
+    return saveHostedSession(res,await supabase('/auth/v1/token?grant_type=refresh_token',jsonOptions({refresh_token:refresh})));
+  } catch (error) {
+    if (![400,401].includes(error.status)) throw error;
+    setAuthCookie(res,'access','',0); setAuthCookie(res,'refresh','',0);
+    return null;
+  }
+}
+function accountRedirect(res, path){
+  res.writeHead(303,{Location:path,'Cache-Control':'no-store'});
+  res.end();
 }
 function userAccess(state){
   if (!state.user || Date.now() >= state.user.expires){
@@ -210,10 +251,11 @@ async function api(req,res,url,{hosted = false, requestOrigin = origin} = {}){
   }
   const state = hosted ? {} : session(req,res);
   const profile = hosted ? {} : await profileOf(req,res);
+  if (hosted && hostedGoogle && (key === 'GET /api/status' || pathname === '/api/transactions')) state.user = await hostedUser(req,res);
   switch (key){
     case 'GET /api/status':
       return {
-        ...(hosted ? {gemini:false, calendar:false, database:false} : configured),
+        ...(hosted ? {gemini:false, calendar:false, database:hostedGoogle, googleLogin:hostedGoogle} : configured),
         llm:llmName, rag:true, a2ui:true, serverVoice, memory:!hosted,
         signedIn:!!state.user && state.user.expires > Date.now(), calendarConnected:!!state.calendar,
       };
@@ -353,7 +395,36 @@ async function api(req,res,url,{hosted = false, requestOrigin = origin} = {}){
       state.user = {access:auth.access_token,expires:Date.now()+auth.expires_in*1000};
       return {signedIn:true};
     }
+    case 'POST /api/google-login': {
+      const verifier = token();
+      setAuthCookie(res,'pkce',verifier,600);
+      const params = new URLSearchParams({
+        provider:'google', redirect_to:requestOrigin + '/api/google-callback',
+        code_challenge:createHash('sha256').update(verifier).digest('base64url'),
+        code_challenge_method:'s256',
+      });
+      return {url:supabaseUrl + '/auth/v1/authorize?' + params};
+    }
+    case 'GET /api/google-callback': {
+      if (!hostedGoogle) return accountRedirect(res,'/?account=failed#settings');
+      const code = searchParams.get('code'), verifier = authCookie(req,'pkce');
+      setAuthCookie(res,'pkce','',0);
+      if (code && code.length <= 1024 && verifier?.length === 43){
+        try {
+          const auth = await supabase('/auth/v1/token?grant_type=pkce',jsonOptions({auth_code:code,code_verifier:verifier}));
+          saveHostedSession(res,auth);
+          return accountRedirect(res,'/#money');
+        } catch {}
+      }
+      return accountRedirect(res,'/?account=failed#settings');
+    }
     case 'POST /api/logout':
+      if (hosted){
+        const user = await hostedUser(req,res).catch(() => null);
+        if (user) await supabase('/auth/v1/logout?scope=local',{method:'POST'},user.access).catch(() => {});
+        setAuthCookie(res,'access','',0); setAuthCookie(res,'refresh','',0);
+        return {signedIn:false};
+      }
       if (state.user) await supabase('/auth/v1/logout?scope=local',{method:'POST'},state.user.access).catch(() => {});
       sessions.delete(state.id);
       addCookie(res, 'fino_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
@@ -495,7 +566,8 @@ async function pinoServiceApi(req,res,url,send){
   throw fail(405,'지원하지 않는 요청이에요.');
 }
 
-const hostedRoutes = new Set(['GET /api/status','POST /api/chat','POST /api/a2ui','POST /api/transcribe']);
+const hostedRoutes = new Set(['GET /api/status','POST /api/chat','POST /api/a2ui','POST /api/transcribe','GET /api/google-callback']);
+const hostedAccountRoutes = new Set(['POST /api/google-login','POST /api/logout','GET /api/transactions','POST /api/transactions']);
 
 export async function handleRequest(req,res,{hosted = false} = {}){
   const id = randomUUID();
@@ -512,8 +584,10 @@ export async function handleRequest(req,res,{hosted = false} = {}){
       if (!hosts.includes(req.headers.host)) throw fail(403,'공식 FINO 배포 주소를 사용해 주세요.');
       const requestOrigin = 'https://' + req.headers.host;
       const url = new URL(req.url,requestOrigin);
-      if (!hostedRoutes.has(req.method + ' ' + url.pathname)) throw fail(404,'API를 찾지 못했어요.');
-      send(200,await api(req,res,url,{hosted,requestOrigin}));
+      const key = req.method + ' ' + url.pathname;
+      if (!hostedRoutes.has(key) && !(hostedGoogle && hostedAccountRoutes.has(key))) throw fail(404,'API를 찾지 못했어요.');
+      const data = await api(req,res,url,{hosted,requestOrigin});
+      if (!res.writableEnded) send(200,data);
       return;
     }
     if (req.headers.host !== '127.0.0.1:' + port) throw fail(403,'로컬 FINO 주소를 사용해 주세요.');
