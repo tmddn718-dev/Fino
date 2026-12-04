@@ -45,11 +45,11 @@ p{margin:0}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 main:focus{outline:0}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-main{--page-gutter:20px;width:100%;max-width:720px;margin:0 auto;padding:calc(8px + var(--safe-top)) max(var(--page-gutter),var(--safe-right)) calc(64px + 32px + var(--safe-bottom)) max(var(--page-gutter),var(--safe-left))}
+main{--page-gutter:20px;width:100%;max-width:720px;margin:0 auto;padding:calc(8px + var(--safe-top)) max(var(--page-gutter),var(--safe-right)) calc(64px + 104px + var(--safe-bottom)) max(var(--page-gutter),var(--safe-left))}
 @media (max-width:359px){main{--page-gutter:16px}}
 @media (max-width:1023px){html{scroll-padding-top:calc(64px + var(--safe-top));scroll-padding-bottom:calc(76px + var(--safe-bottom))}}
 nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--border);padding:0 var(--safe-right) var(--safe-bottom) var(--safe-left);z-index:4}
-nav a{min-height:64px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;text-decoration:none;color:var(--text-2);font-weight:600;font-size:.6875rem}
+nav a{min-height:64px;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;text-decoration:none;color:var(--text-2);font-weight:600;font-size:.75rem}
 nav a svg{width:24px;height:24px}
 nav a[aria-current]{color:var(--link)}
 nav a[aria-current] svg{stroke-width:2.2}
@@ -77,7 +77,7 @@ body.bare nav,body.bare aside{display:none}
 header.page{position:sticky;top:var(--safe-top);z-index:3;background:var(--canvas);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;min-height:48px;margin-bottom:16px}
 .head-l{display:flex;align-items:center;gap:4px}
 .icon-btn{position:relative;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--text);padding:0;border-radius:12px;cursor:pointer}
-.count{position:absolute;top:4px;right:2px;min-width:18px;border-radius:999px;background:var(--err);color:var(--surface);font-size:.6875rem;line-height:18px;font-weight:700;text-align:center;text-decoration:none}
+.count{position:absolute;top:4px;right:2px;min-width:18px;border-radius:999px;background:var(--err);color:var(--surface);font-size:.75rem;line-height:18px;font-weight:700;text-align:center;text-decoration:none}
 .stack>*+*{margin-top:12px}
 .priority{padding:20px;background:var(--primary-soft)}
 .priority-label{display:flex;align-items:center;gap:8px;color:var(--link);font-size:.8125rem;font-weight:700;margin-bottom:10px}
@@ -221,7 +221,15 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--action)}
 input[type=file]{width:100%;font:inherit;min-height:44px}
 .check{display:flex;gap:12px;align-items:center;min-height:52px;margin:0;font-weight:400;font-size:.9375rem;cursor:pointer}
 .check input{width:20px;height:20px;margin:0;accent-color:var(--action);flex:none}
+.check input[role=switch]{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:999px;background:var(--border-strong);position:relative;cursor:pointer}
+.check input[role=switch]::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0000004D}
+.check input[role=switch]:checked{background:var(--action)}
+.check input[role=switch]:checked::after{transform:translateX(20px)}
+@media (prefers-reduced-motion:no-preference){.check input[role=switch],.check input[role=switch]::after{transition:background .2s,transform .2s}}
+.check>span:first-child{display:grid;gap:2px}.check>span:first-child>b{font-weight:600}
 .check>span{flex:1}
+.tx-in{color:var(--ok)}
+.new-dot{width:8px;height:8px;border-radius:50%;background:var(--err);flex:none}
 .option{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;min-height:72px;padding:14px 18px;margin-top:8px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
 .option span{font-weight:400;font-size:.8125rem;color:var(--text-2)}
 .dots{display:flex;gap:6px;margin-bottom:28px}
@@ -268,7 +276,7 @@ details{margin-top:8px}summary{cursor:pointer;color:var(--link);font-weight:600;
 .chat{display:flex;flex-direction:column;min-height:calc(100dvh - 232px)}
 .chat-thread{flex:1;display:grid;gap:14px;align-content:start;padding-bottom:16px}
 .chat-row{display:flex;flex-direction:column;gap:4px;min-width:0}.chat-row.user{align-items:flex-end}
-.chat-row .pino-message{align-items:flex-end}.msg-time{font-size:.6875rem;color:var(--text-2);flex:none;padding:0 2px}
+.chat-row .pino-message{align-items:flex-end}.msg-time{font-size:.75rem;color:var(--text-2);flex:none;padding:0 2px}
 .chat-row.user .msg-time{padding-right:6px}
 .chat-lead{margin:0 auto;text-align:center}
 .pino-stage{display:grid;justify-items:end;gap:0;padding:4px 0 0}
@@ -344,7 +352,7 @@ input::placeholder,textarea::placeholder{color:var(--text-2);opacity:1}
 .pino-guide-actions .btn.primary{min-height:44px;justify-content:center;font-size:.9375rem;box-shadow:none}
 .pino-guide-chat{display:flex;align-items:center;justify-content:center;gap:2px;min-height:40px;color:var(--link);font-size:.8125rem;font-weight:600;text-decoration:none}
 .pino-guide-chat svg{width:16px;height:16px}
-.pino-guide-content p.pino-guide-hint{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:4px;padding-top:10px;border-top:1px solid var(--border);font-size:.6875rem;color:var(--text-2)}
+.pino-guide-content p.pino-guide-hint{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:4px;padding-top:10px;border-top:1px solid var(--border);font-size:.75rem;color:var(--text-2)}
 .pino-guide-hint svg{width:12px;height:12px}
 .pino-guide[data-proactive] :is(.pino-trend,.pino-guide-hint){display:none}
 .pino-guide[data-proactive] .pino-guide-content{background:var(--subtle)}
@@ -553,7 +561,7 @@ form>*+*:not(label){margin-top:12px}form>label+*:not(label){margin-top:8px}
 .entry-btn{display:grid;justify-items:center;gap:4px;padding:16px 8px;min-height:116px;border-radius:24px;background:var(--surface);border:1.5px solid var(--border);color:var(--text)}
 .entry-btn svg{width:28px;height:28px;color:var(--link)}.entry-btn strong{font-size:.9375rem}.entry-btn small{color:var(--text-2);font-size:.8125rem}
 .entry-btn.voice{background:var(--action);border-color:var(--action);color:var(--on-action)}.entry-btn.voice svg,.entry-btn.voice small{color:var(--on-action)}
-.prompts{text-align:left}.prompts .sub{margin-bottom:0}.prompts .chip{justify-content:flex-start;width:auto;max-width:100%;min-height:48px;padding:0 16px;white-space:normal;text-align:left}
+.prompts{text-align:left;margin-top:8px}.prompts .sub{margin:0 0 4px;font-size:.875rem;line-height:1.25rem}.prompts .chip{justify-content:flex-start;width:auto;max-width:100%;min-height:48px;padding:0 16px;white-space:normal;text-align:left}
 .chip-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;font-size:.8125rem;font-weight:600;color:var(--link);background:var(--primary-soft)}.chip-btn svg{width:18px;height:18px}.chip-btn[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--action)}
 /* 피노의 조언 */
 .adv{display:grid;gap:12px}.adv-dyn{display:grid;gap:12px}.adv-dyn p{margin:0}.adv-verdict .badge{font-size:.875rem}
@@ -565,7 +573,7 @@ form>*+*:not(label){margin-top:12px}form>label+*:not(label){margin-top:8px}
 .brief{display:grid;gap:4px}.brief h2{margin:0;font-size:1.0625rem}.brief .money{margin:4px 0}.brief p{margin:0}
 .wordmark{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;color:var(--link)}.wordmark i{font-style:normal}
 .status-chip{justify-self:start;margin:-4px 0 0;padding:4px 12px;border-radius:999px;background:var(--subtle);color:var(--text-2);font-size:.75rem;line-height:1.25rem}
-.stack.home{gap:24px}.stack.home>section>h2,.sec-head h2{font-size:1rem;line-height:1.5rem;margin:0 0 12px}
+.stack.home{display:grid;gap:0}.stack.home>*+*{margin-top:32px}.stack.home>.status-chip+.card{margin-top:12px}.stack.home>section>h2,.sec-head h2{font-size:1rem;line-height:1.5rem;margin:0 0 12px}
 .brief{display:grid;gap:4px;padding:20px 20px 8px}.brief h2{font-size:.9375rem;margin:4px 0 0}.brief .money{font-size:2rem;line-height:2.5rem;margin:0}.brief .per{color:var(--text-2);font-size:.875rem}
 .brief details{margin-top:0}.brief summary{color:var(--link);font-size:.8125rem;font-weight:600;min-height:44px;display:flex;align-items:center}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline}.sec-head a{display:inline-flex;align-items:center;min-height:44px;margin:-12px 0 -12px;color:var(--text-2);font-size:.8125rem;text-decoration:none}.sec-head a svg,.pct svg,.story-cta svg{width:16px;height:16px}
@@ -576,7 +584,12 @@ form>*+*:not(label){margin-top:12px}form>label+*:not(label){margin-top:8px}
 .story-cta{display:inline-flex;align-items:center;gap:2px;min-height:44px;margin:-8px 0 -12px;color:var(--link);font-size:.875rem;font-weight:600;text-decoration:none}
 .story-pino .pino{width:88px;height:88px;object-fit:contain;display:block}
 .done-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 4px;color:var(--text-2);font-size:.875rem;text-decoration:none}.done-row .amt{display:grid;justify-items:end;gap:2px}.done-row b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}.done-row small{font-size:.75rem}
-.goals{border-top:1px solid var(--border);padding-top:20px}
+.up-card{display:grid;padding:4px 20px}.up-card>*+*{border-top:1px solid var(--border)}
+.up-card .todo-row{border:0;background:none;box-shadow:none;border-radius:0;padding:12px 0;min-height:64px}
+.up-card .done-row{padding:16px 0}
+.goals{display:grid;gap:0}.goals>h2{margin:0 0 12px}
+.goals .goal-card{background:var(--surface);border-radius:20px;padding:20px;display:grid;gap:20px}
+.goals .goal-row+.goal-row{margin-top:0;padding-top:20px;border-top:1px solid var(--border)}
 .goal-row{display:grid;gap:8px;color:inherit;text-decoration:none}.goal-row h3{margin:0;font-size:.9375rem}.goal-row .pct{display:inline-flex;align-items:center;color:var(--link);font-weight:600;font-variant-numeric:tabular-nums}.goal-row small{color:var(--text-2);font-size:.75rem}.goal-row progress{height:6px}.goal-row+.goal-row{margin-top:20px}
 .soft.on{background:var(--primary-soft);color:var(--link);box-shadow:inset 0 0 0 1.5px var(--action)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -1304,7 +1317,7 @@ function upcomingSection(){
   const need = {candidate:['예상 비용을 확인해 보세요.', '확인 필요'], confirmed:['예산 조정을 이어서 해 주세요.', '진행 중'], approved:['실제 비용을 알려 주세요.', '정산 필요']}[e.status];
   const urgent = need ? `<button type="button" class="todo-row" data-act="start-event"><span class="lead">${ic('event')}</span><span><strong>${esc(e.name)}</strong><small>${need[0]}</small></span><span class="sr-only">${need[1]}</span>${ic('chev')}</button>` : '';
   const done = S.mode === 'demo' ? S.upcoming.filter(u => u.amount < 0).map(u => `<a class="done-row" href="#money"><span>${mmdd(u.date)} ${esc(u.label)}</span><span class="amt"><b>${won(-u.amount)}</b><small>${u.reflected ? '생활비에 반영됨' : '생활비에서 차감해 계산했어요'}</small></span></a>`).join('') : '';
-  return `<section aria-labelledby="up-h"><div class="sec-head"><h2 id="up-h">다가오는 지출</h2><a href="#alerts">전체 보기${ic('chev')}</a></div>${urgent}${done}${urgent || done ? '' : '<p class="sub">지금 확인할 지출이 없어요.</p>'}</section>`;
+  return `<section aria-labelledby="up-h"><div class="sec-head"><h2 id="up-h">다가오는 지출</h2><a href="#alerts">전체 보기${ic('chev')}</a></div><div class="card up-card">${urgent}${done}${urgent || done ? '' : '<p class="sub">지금 확인할 지출이 없어요.</p>'}</div></section>`;
 }
 function goalSummary(){
   if (!S.prefs.homeGoal || !S.goals.length) return '';
@@ -1312,7 +1325,7 @@ function goalSummary(){
     return `<a class="goal-row" href="#money" aria-label="${esc(g.name)} 실제 적립 ${pct}%"><div class="row"><h3>${esc(g.name)}</h3><span class="pct">${pct}%${ic('chev')}</span></div>
     <progress value="${g.actual}" max="${g.target}" aria-hidden="true"></progress>
     <div class="row"><small>실제 적립 ${manwon(g.actual)} / ${manwon(g.target)}</small>${goalState(g, m.savings >= goalSum() ? goalNeed(g) : 0)}</div></a>`; };
-  return `<section class="goals" aria-labelledby="goal-h"><h2 id="goal-h" class="sr-only">나의 목표</h2>${S.goals.map(row).join('')}</section>`;
+  return `<section class="goals" aria-labelledby="goal-h"><h2 id="goal-h">나의 목표</h2><div class="goal-card">${S.goals.map(row).join('')}</div></section>`;
 }
 function home(){
   const m = S.money, a = available(m), per = daily(a, S.days), fresh = isFresh();
@@ -2046,7 +2059,7 @@ function taskOffer(q){
 function newTask(){
   const id = taskId(), kind = kindParam(), old = S.tasks.find(t => t.id === id);
   if (!old && !KINDS[kind]){
-    const sug = Object.entries(KINDS).map(([k, v]) => { const h = held(k); return `<li><button type="button" class="task-row" data-act="task-preset" data-k="${k}"><i class="lead">${ic(v.icon)}</i><span><strong>${v.name}</strong><span class="sub">${v.desc}</span></span>${h ? badge('ok', '맡는 중') : ''}${ic('chev')}</button></li>`; }).join('');
+    const sug = Object.entries(KINDS).map(([k, v]) => { const h = held(k); return `<li><button type="button" class="task-row" data-act="task-preset" data-k="${k}"><i class="lead">${ic(v.icon)}</i><span><strong>${v.name}</strong><span class="sub">${v.desc}</span>${h ? badge('ok', '맡는 중').replace('<span','<span style="align-self:flex-start;margin-top:4px"') : ''}</span>${ic('chev')}</button></li>`; }).join('');
     return `${header('피노에게 일 맡기기', {back:'#tasks'})}<div class="stack">
       <section class="card agent-presence">${pino('md')}<div><h2>어떤 일을 제가 챙겨드릴까요?</h2><p class="sub">고르거나 말해 주세요. 조건을 확인하고 동의해야 시작해요.</p></div></section>
       <form id="task-say" class="composer"><input type="text" name="q" maxlength="100" aria-label="맡기고 싶은 일" placeholder="예: 월급날 전에 생활비가 부족해질 것 같으면 알려줘" required><button class="soft">전하기</button></form>
@@ -2107,7 +2120,7 @@ function money(){
     <section class="card"><h3>현금성 잔액</h3><span class="money">${won(m.cash)}</span><p class="sub">${S.mode==='demo'?'관측값 · 가상 계좌':'사용자 입력값'} · 12.01 09:00</p>${breakdown(m)}</section>
     <section class="card">${cardHead('예산','#edit')}${dl([['보호 자금 (비상금)', won(m.protectedFund)], ['확정 필수 지출', won(m.essentials)], ['비정기 지출 예산', won(m.irregular)], ['승인한 예정 지출', won(m.reserved)], ['사용 가능 생활비', won(available(m)), 'total']])}</section>
     <section class="card">${cardHead('목표','#goal')}${goalList(m)}</section>
-    <section class="card"><h2>최근 내역</h2>${S.tx.length ? `<ul class="rows">${S.tx.map(([d,n,v,s])=>`<li><div class="row"><div><h3>${esc(n)}</h3><p class="sub">${esc(d.slice(-5).replace('-','.'))} · ${s}</p></div><strong>${v>0?'+':''}${won(v)}</strong></div></li>`).join('')}</ul>` : '<p class="sub">아직 내역이 없어요.</p>'}
+    <section class="card"><h2>최근 내역</h2>${S.tx.length ? `<ul class="rows">${S.tx.map(([d,n,v,s])=>`<li><div class="row"><div><h3>${esc(n)}</h3><p class="sub">${esc(d.slice(-5).replace('-','.'))} · ${s}</p></div><strong class="${v>0?'tx-in':''}">${v>0?'+':''}${won(v)}</strong></div></li>`).join('')}</ul>` : '<p class="sub">아직 내역이 없어요.</p>'}
       <a class="btn block" href="#addtx">내역 직접 추가</a></section>
     <section class="card"><ul class="rows">${navRow('#rules','내 금융 기준', `${S.rules.length}개`,'shield')}</ul></section></div>`;
 }
@@ -2148,14 +2161,14 @@ function rules(){
 function alerts(){
   const sev = {err:['err','중요'], warn:['warn','확인'], ok:['ok','완료'], '':['','안내']};
   return `${header('알림', {back:'#home', right: S.notes.some(n=>!n.read) ? '<button data-act="read-all">모두 읽음</button>' : ''})}
-    ${S.notes.length ? `<section class="card"><ul class="rows">${S.notes.map((n,i)=>`<li><a class="navrow" href="${n.href}" data-act="read" data-id="${i}"><span><span class="row" style="justify-content:flex-start;gap:8px">${badge(...sev[n.sev])}${n.read?'':'<span class="sub">새 알림</span>'}</span><h3 style="margin-top:4px">${esc(n.title)}</h3><span class="sub">${esc(n.body)}</span></span>${ic('chev')}</a></li>`).join('')}</ul></section>`
+    ${S.notes.length ? `<section class="card"><ul class="rows">${S.notes.map((n,i)=>`<li><a class="navrow" href="${n.href}" data-act="read" data-id="${i}"><span><span class="row" style="justify-content:flex-start;gap:8px">${badge(...sev[n.sev])}${n.read?'':'<i class="new-dot" role="img" aria-label="새 알림"></i>'}</span><h3 style="margin-top:4px">${esc(n.title)}</h3><span class="sub">${esc(n.body)}</span></span>${ic('chev')}</a></li>`).join('')}</ul></section>`
     : '<section class="card"><h2>알림이 없어요</h2><p class="sub">확인할 일이 생기면 여기에 모여요.</p></section>'}`;
 }
 
 /* ---------- 설정·연결 관리 ---------- */
 function settings(){
   const cal = {connected:['ok','연결됨'], expired:['err','권한 만료'], off:['','연결 안 함']}[S.cal];
-  const toggle = (k, label, desc) => `<li><label class="check"><span>${label}<br><span class="sub">${desc}</span></span><input type="checkbox" role="switch" data-pref="${k}" ${S.prefs[k]?'checked':''}></label></li>`;
+  const toggle = (k, label, desc) => `<li><label class="check"><span><b>${label}</b><span class="sub">${desc}</span></span><input type="checkbox" role="switch" data-pref="${k}" ${S.prefs[k]?'checked':''}></label></li>`;
   return `${header('설정', {back:'#home'})}<div class="stack">
     ${serviceApi()?.settings() || ''}
     <section class="card"><h2>가상 캘린더 연결</h2><div class="row"><h3>시연 상태</h3>${badge(...cal)}</div>
