@@ -38,7 +38,7 @@ html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none;-webkit-tap-highli
 body::before{content:"";position:fixed;inset:0 0 auto 0;height:var(--safe-top);background:var(--canvas);z-index:5}
 body{min-height:100dvh;margin:0;background:var(--canvas);color:var(--text);font:400 .9375rem/1.47 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 h1{font-size:1.5rem;line-height:2rem;margin:0}
-h2{font-size:1.125rem;line-height:1.625rem;margin:0 0 12px}
+h2{font-size:1.125rem;line-height:1.625rem;font-weight:600;margin:0 0 12px}
 h3{font-size:.9375rem;margin:0}
 p{margin:0}
 .skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;color:var(--link);background:var(--surface);padding:12px;z-index:9}
@@ -92,7 +92,7 @@ header.page{position:sticky;top:var(--safe-top);z-index:3;background:var(--canva
 .quick :is(a,button):hover{background:var(--primary-soft)}
 .quick :is(a,button):active{transform:scale(.98)}
 @media (max-width:359px){.quick{grid-template-columns:1fr}.quick :is(a,button){min-height:84px}}
-.card{background:var(--surface);border-radius:20px;padding:20px}
+.card{background:var(--surface);border-radius:16px;padding:16px}
 .card.ai{background:var(--ai-bg);border:1px solid var(--ai-border)}
 .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;margin-bottom:4px;color:inherit;text-decoration:none}
 .card-head h2{margin:0}.card-head svg{color:var(--text-2)}
@@ -106,7 +106,7 @@ ul.rows{list-style:none;margin:0;padding:0}
 ul.rows>li{padding:12px 0;border-top:1px solid var(--border)}
 ul.rows>li:first-child{border-top:0;padding-top:0}
 ul.rows>li:last-child{padding-bottom:0}
-ul.rows.card{padding:4px 20px}ul.rows.card>li{padding:14px 0}
+ul.rows.card{padding:4px 16px}ul.rows.card>li{padding:14px 0}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .navrow{display:flex;align-items:center;gap:12px;min-height:52px;color:inherit;text-decoration:none}
 .navrow>span{flex:1;min-width:0}.navrow em{font-style:normal;color:var(--text-2);font-size:.875rem}
@@ -211,6 +211,12 @@ main a.primary.block.flow{position:static}
 .td-foot .primary{min-height:52px;border-radius:12px;font-size:1rem}
 .td-cap{margin:0;text-align:center}
 .task-form-ro{clear:both}.task-form-fields.ctl{display:grid;gap:8px}
+.page.compact{min-height:56px;margin-bottom:8px}.page.compact h1{font-size:1.25rem;line-height:1.75rem;font-weight:600}
+.nt{gap:24px}.nt-hello{display:flex;align-items:center;gap:12px}.nt-hello .pino{flex:none;width:60px;height:60px}
+.nt-hello h2{margin:0;font-size:1.25rem;line-height:1.75rem;font-weight:600}.nt-hello p{margin:4px 0 0;font-size:.875rem;line-height:1.375rem;color:var(--text-2)}
+.nt-ex{margin:8px 0 0 16px;font-size:.8125rem;line-height:1.25rem;color:var(--text-2)}#task-say-out:empty{display:none}#task-say-out{margin:4px 16px 0}
+.nt-foot{margin:0;text-align:center}
+@media (max-width:1023px){body.sub-screen nav{display:none}body.sub-screen main{padding-bottom:calc(32px + var(--safe-bottom))}}
 .tk>details.tk-sec>summary{min-height:44px;display:flex;align-items:center;color:var(--text-2);font-size:.875rem}
 .sugg{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:96px;padding:14px;text-align:left;border:1px solid var(--border);border-radius:16px;background:var(--surface);font-weight:400}
 .sugg>strong{font-size:.9375rem;font-weight:700}
@@ -644,7 +650,7 @@ form>*+*:not(label){margin-top:12px}form>label+*:not(label){margin-top:8px}
 .composer .attach{background:none;color:var(--text-2)}
 .composer .attach:hover{background:var(--subtle);color:var(--text)}
 .composer .mic:not(.listening),.composer .send:not(:disabled){background:var(--action);color:var(--on-action)}
-.composer:has(.mic):not(.has-text) .send,.composer.has-text .mic{display:none}
+.composer:has(.mic):not(.has-text) .send,.composer.has-text .mic:not(.listening){display:none}
 @media (max-width:359px){.composer{gap:4px;padding:5px 4px}.composer textarea{padding-inline:2px}}
 .composer:has(input){align-items:center}
 .composer input:not([type=file]){flex:1;min-width:0;border:0;background:none;padding:0 4px;min-height:44px;font-size:1rem;color:var(--text)}
@@ -746,6 +752,14 @@ const seed = () => ({
 });
 let S = seed();
 const O = {step:0, mode:'demo', error:''}; // 온보딩 진행 상태
+function startAccountFinance(){
+  const next = seed();
+  Object.assign(next, {mode:'manual', days:0, cashConfigured:false, goals:[], tx:[], tasks:[], records:[], notes:[], upcoming:[], rules:[], cal:'off'});
+  next.money = Object.fromEntries(Object.keys(next.money).map(key => [key,0]));
+  next.event = {...next.event,status:'none',name:'',date:''};
+  next.buy.price = 0;
+  return next;
+}
 
 const $ = q => document.querySelector(q);
 const serviceApi = () => typeof finoApi === 'undefined' ? null : finoApi;
@@ -819,7 +833,7 @@ const ICON = {
   alert:'<circle cx="12" cy="12" r="10" /> <line x1="12" x2="12" y1="8" y2="12" /> <line x1="12" x2="12.01" y1="16" y2="16" />',
 };
 const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-const header = (title, {back, right=''}={}) => `<header class="page"><div class="head-l">${back ? `<a class="icon-btn" href="${back}" aria-label="뒤로">${ic('back')}</a>` : ''}<h1>${title}</h1></div><div class="head-l">${right}</div></header>`;
+const header = (title, {back, right=''}={}) => `<header class="page${back ? ' compact' : ''}"><div class="head-l">${back ? `<a class="icon-btn" href="${back}" aria-label="뒤로">${ic('back')}</a>` : ''}<h1>${title}</h1></div><div class="head-l">${right}</div></header>`;
 const cardHead = (title, href) => `<a class="card-head" href="${href}"><h2>${title}</h2>${ic('chev')}</a>`;
 const navRow = (href, label, value='', icon='') => `<li><a class="navrow" href="${href}">${icon ? `<i class="lead">${ic(icon)}</i>` : ''}<span>${label}</span><em>${value}</em>${ic('chev')}</a></li>`;
 const badge = (cls, t) => `<span class="badge ${cls}">${t}</span>`;
@@ -1230,7 +1244,8 @@ function onboarding(){
   const steps = [
     () => `<div class="pino-hero">${pino('hero-image')}</div><h1>사기 전에,<br>피노에게.</h1><p class="sub">나의 소비 습관과 금융 상황을 이해하고, 더 나은 소비 선택을 함께 고민해요.</p>
       <button class="primary block" data-act="onb-next">피노 체험하기</button>
-      <a class="btn block" href="#settings">이미 계정이 있어요</a>
+      ${serviceApi()?.status.googleLogin ? '<button class="btn block" type="button" data-act="api-google-login">Google로 로그인</button>' : '<a class="btn block" href="#settings">이미 계정이 있어요</a>'}
+      <p id="api-status" class="sub" role="status"></p>
       <button type="button" class="block" data-act="onb-finish" data-cal="off">건너뛰기</button>`,
     () => `${badge('','가상 데이터 체험')}<h1>이 운동화,<br>지금 사도 될까요?</h1>
       <div class="card"><span class="money">${won(O.price ?? 180000)}</span><p class="sub">체험용 가상 데이터예요. 실제 내 금융 정보와 달라요.</p></div>
@@ -1932,11 +1947,11 @@ const TASK = {active:['ok','챙기는 중'], paused:['','잠시 쉬는 중'], li
 // 피노에게 맡길 수 있는 일. 모두 앱의 금융 계산·저장 데이터만 읽고 알려줘요. 결제·송금·계획 변경은 하지 않아요.
 // 서버 스케줄러가 아직 없어서, 맡길 때 한 번과 '지금 확인하기'를 누를 때 실행해요(자동 정기 실행은 스케줄러 연결 후).
 const KINDS = {
-  living:{short:'생활비 챙기기', card:'생활비', tag:'월급날까지 생활비가 부족해지기 전에', name:'생활비 부족하기 전에 알려주기', desc:'월급날까지 생활비가 부족해질 것 같으면 미리 알려드려요.', scope:'잔액·예정 지출 조회', notifies:['생활비 부족 위험','하루 사용 가능액이 줄어들 때'], icon:'money'},
-  upcoming:{short:'예정된 지출 챙기기', card:'다가오는 지출', tag:'돈이 필요한 일정이 생기기 전에', name:'다가오는 지출 미리 챙기기', desc:'결혼식, 여행, 약속처럼 돈이 필요한 일정을 미리 확인해요.', scope:'선택한 캘린더 읽기', notifies:['일정 추가·변경·취소'], needsCal:true, icon:'event'},
-  goal:{short:'저축 목표 챙기기', card:'저축 목표', tag:'목표 달성이 어려워지면 알려드려요.', name:'저축 목표 챙기기', desc:'목표 달성이 어려워질 것 같으면 계획을 함께 살펴봐요.', scope:'목표 진행 확인', notifies:['목표 계획 부족'], icon:'goal'},
-  spike:{short:'소비 습관 챙기기', card:'소비 습관', tag:'평소보다 많이 쓰면 알려드려요.', name:'평소보다 많이 쓸 때 알려주기', desc:'평소 소비 패턴과 달라진 부분이 있으면 알려드려요.', scope:'최근 지출 기록 비교', notifies:['지출이 늘어났을 때'], icon:'alerts'},
-  bill:{short:'결제일 챙기기', card:'결제일', tag:'카드 대금이 빠져나가기 전에', name:'다가오는 결제일 챙기기', desc:'예정된 카드 대금이나 정기 지출을 미리 알려드려요.', scope:'예정 지출 조회', notifies:['결제일 7일 전'], icon:'card'},
+  living:{short:'생활비 챙기기', card:'생활비', tag:'월급날 전에 생활비가 부족해질 것 같으면 알려드려요.', name:'생활비 부족하기 전에 알려주기', desc:'월급날까지 생활비가 부족해질 것 같으면 미리 알려드려요.', scope:'잔액·예정 지출 조회', notifies:['생활비 부족 위험','하루 사용 가능액이 줄어들 때'], icon:'money'},
+  upcoming:{short:'예정된 지출 챙기기', card:'다가오는 지출', tag:'돈이 필요한 일정을 미리 확인해 드려요.', name:'다가오는 지출 미리 챙기기', desc:'결혼식, 여행, 약속처럼 돈이 필요한 일정을 미리 확인해요.', scope:'선택한 캘린더 읽기', notifies:['일정 추가·변경·취소'], needsCal:true, icon:'event'},
+  goal:{short:'저축 목표 챙기기', card:'저축 목표', tag:'목표 달성이 어려워지기 전에 알려드려요.', name:'저축 목표 챙기기', desc:'목표 달성이 어려워질 것 같으면 계획을 함께 살펴봐요.', scope:'목표 진행 확인', notifies:['목표 계획 부족'], icon:'goal'},
+  spike:{short:'소비 습관 챙기기', card:'소비 습관', tag:'평소보다 많이 쓸 때 알려드려요.', name:'평소보다 많이 쓸 때 알려주기', desc:'평소 소비 패턴과 달라진 부분이 있으면 알려드려요.', scope:'최근 지출 기록 비교', notifies:['지출이 늘어났을 때'], icon:'alerts'},
+  bill:{short:'결제일 미리 챙기기', card:'결제일', tag:'카드 대금과 정기 지출을 미리 알려드려요.', name:'다가오는 결제일 챙기기', desc:'예정된 카드 대금이나 정기 지출을 미리 알려드려요.', scope:'예정 지출 조회', notifies:['결제일 7일 전'], icon:'card'},
 };
 const EVERY = ['매일','매주','6시간마다','1회'], VIA = ['앱 안 알림','기기 알림'];
 const WORD = {ok:'정상', warn:'확인 필요', err:'실패', none:'점검 불가'};
@@ -2111,7 +2126,7 @@ function records(){
     ${S.log.length ? `<details class="tk-sec"><summary>자세한 실행 기록</summary><ul class="tk-card tk-list">${S.log.map(l => `<li class="tk-rec"><p class="tk-desc">${esc(l)}</p></li>`).join('')}</ul></details>` : ''}</div>`;
 }
 
-let taskDirty = false;   // 관리 설정에서 저장하지 않은 변경이 있는지
+let taskDirty = false, taskRec = null;   // 관리 설정에서 저장하지 않은 변경이 있는지
 document.addEventListener('change', e => { if (e.target.closest?.('#task-form')) taskDirty = true; });
 const taskId = () => +location.hash.split('?')[1] || 0;
 const kindParam = () => location.hash.match(/kind=(\w+)/)?.[1];
@@ -2143,12 +2158,18 @@ function taskOffer(q){
 function newTask(){
   const id = taskId(), kind = kindParam(), old = S.tasks.find(t => t.id === id);
   if (!old && !KINDS[kind]){
-    const sug = Object.entries(KINDS).map(([k, v]) => { const h = held(k); return `<li><button type="button" class="task-row" data-act="task-preset" data-k="${k}"><i class="lead">${ic(v.icon)}</i><span><strong>${v.name}</strong><span class="sub">${v.desc}</span>${h ? badge('ok', '맡는 중').replace('<span','<span style="align-self:flex-start;margin-top:4px"') : ''}</span>${ic('chev')}</button></li>`; }).join('');
-    return `${header('피노에게 일 맡기기', {back:'#tasks'})}<div class="stack">
-      <section class="card agent-presence">${pino('md')}<div><h2>어떤 일을 제가 챙겨드릴까요?</h2><p class="sub">고르거나 말해 주세요. 조건을 확인하고 동의해야 시작해요.</p></div></section>
-      <form id="task-say" class="composer"><input type="text" name="q" maxlength="100" aria-label="맡기고 싶은 일" placeholder="예: 월급날 전에 생활비가 부족해질 것 같으면 알려줘" required><button class="soft">전하기</button></form>
-      <p id="task-say-out" class="sub" role="status">${esc(S.taskSay || '')}</p>
-      <section class="card"><ul class="rows">${sug}</ul></section></div>`;
+    const live = S.tasks.filter(t => t.state !== 'done');
+    const offers = ['goal', 'spike', 'bill', 'living', 'upcoming'].filter(k => !held(k));
+    const row = (ico, title, desc, act, id, cls = '') => `<li><button type="button" class="tk-row" data-act="${act}" ${id}><i class="tk-ico">${ic(ico)}</i><span class="tk-txt"><span class="tk-title">${title}</span><span class="tk-desc ${cls}">${desc}</span></span><i class="tk-chev">${ic('chev')}</i></button></li>`;
+    const stat = t => t.state === 'active' ? (S.mode === 'demo' ? '체험 모드' : '자동 확인 연결 전') : taskStatus(t)[1];
+    return `${header('피노에게 일 맡기기', {back:'#tasks'})}<div class="tk nt">
+      <section class="nt-hello">${pino('md')}<div><h2>어떤 일을 챙겨드릴까요?</h2><p>매번 확인하기 번거로운 일을 저에게 맡겨보세요.</p></div></section>
+      <div><form id="task-say" class="composer"><textarea name="q" rows="1" maxlength="100" aria-label="맡기고 싶은 일" placeholder="맡기고 싶은 일을 말해 주세요" enterkeyhint="send" autocomplete="off" required></textarea><button type="button" class="icon-btn mic" data-act="task-mic" aria-label="음성으로 말하기">${ic('mic')}</button><button class="send" aria-label="피노에게 전하기">${ic('send')}</button></form>
+        <p class="nt-ex">예: 생활비가 부족하면 알려줘</p><p id="task-say-out" class="sub" role="status">${esc(S.taskSay || '')}</p></div>
+      ${offers.length ? `<section class="tk-sec"><div class="tk-head"><h2>이런 일을 맡길 수 있어요</h2></div><ul class="tk-card tk-list">${offers.map(k => row(KINDS[k].icon, KINDS[k].short, KINDS[k].tag, 'task-preset', `data-k="${k}"`)).join('')}</ul></section>`
+        : '<section class="tk-sec"><p class="tk-desc">맡길 수 있는 일을 모두 맡겨 주셨어요.</p></section>'}
+      ${live.length ? `<section class="tk-sec"><div class="tk-head"><h2>이미 맡긴 일</h2><span class="tk-count">${live.length}개</span></div><ul class="tk-card tk-list">${live.map(t => row(KINDS[t.kind]?.icon || 'tasks', esc(label(t)), esc(stat(t)), 'task-detail', `data-id="${t.id}"`, t.state === 'limited' ? 'err' : '')).join('')}</ul></section>` : ''}
+      <p class="sub nt-foot">맡기기 전에 관리 조건을 확인할 수 있어요.</p></div>`;
   }
   taskDirty = false;
   const k = old?.kind || kind, K = KINDS[k] || {}, t = old || {scope:K.scope, every:'매일', until:'2026-12-31', notify:K.notifies[0], via:VIA[0]};
@@ -2207,9 +2228,10 @@ function reviewTask(data){
 function money(){
   const m = S.money;
   return `${header('내 금융', {right:badge('', modeLabel())})}<div class="stack">
-    <section class="card"><h3>현금성 잔액</h3><span class="money">${won(m.cash)}</span><p class="sub">${S.mode==='demo'?'관측값 · 가상 계좌':'사용자 입력값'} · 12.01 09:00</p>${breakdown(m)}</section>
+    <section class="card"><h3>현금성 잔액</h3>${S.cashConfigured === false ? '<p class="sub">생활비를 계산하려면 현재 잔액을 입력해 주세요.</p><a class="btn" href="#edit">잔액 입력하기</a>' : `<span class="money">${won(m.cash)}</span><p class="sub">${S.mode==='demo'?'관측값 · 가상 계좌':'사용자 입력값'}</p>${breakdown(m)}`}</section>
     <section class="card">${cardHead('예산','#edit')}${dl([['보호 자금 (비상금)', won(m.protectedFund)], ['확정 필수 지출', won(m.essentials)], ['비정기 지출 예산', won(m.irregular)], ['승인한 예정 지출', won(m.reserved)], ['사용 가능 생활비', won(available(m)), 'total']])}</section>
     <section class="card">${cardHead('목표','#goal')}${goalList(m)}</section>
+    <section class="card"><h2>소비 흐름</h2>${pinoSpendingCopy(pinoSpending())}</section>
     <section class="card"><h2>최근 내역</h2>${S.tx.length ? `<ul class="rows">${S.tx.map(([d,n,v,s])=>`<li><div class="row"><div><h3>${esc(n)}</h3><p class="sub">${esc(d.slice(-5).replace('-','.'))} · ${s}</p></div><strong class="${v>0?'tx-in':''}">${v>0?'+':''}${won(v)}</strong></div></li>`).join('')}</ul>` : '<p class="sub">아직 내역이 없어요.</p>'}
       <a class="btn block" href="#addtx">내역 직접 추가</a></section>
     <section class="card"><ul class="rows">${navRow('#rules','내 금융 기준', `${S.rules.length}개`,'shield')}</ul></section></div>`;
@@ -2219,16 +2241,18 @@ function editBudget(){
   const m = S.money;
   return `${header('금액 수정', {back:'#money'})}<form id="edit-money" class="card">
     ${[['cash','현금성 잔액'],['essentials','남은 필수 지출'],['protectedFund','보호 자금'],['savings','저축 예정액'],['irregular','비정기 지출 예산']].map(([k,l])=>`<label for="e-${k}">${l} (원)</label>${num('e-'+k, k, m[k], 'required')}`).join('')}
+    ${S.cashConfigured !== undefined ? `<label for="e-days">월급날까지 남은 일수</label><input id="e-days" name="days" type="number" inputmode="numeric" min="1" max="366" value="${S.days || ''}" required>` : ''}
     <p class="sub" style="margin-top:12px">보호 자금을 바꾸면 한 번 더 확인해요.</p><button class="primary block">변경 내용 검토하기</button></form>`;
 }
 
 function reviewBudget(data){
   const next = {...S.money};
   for (const k of ['cash','essentials','protectedFund','savings','irregular']) next[k] = toWon(data.get(k));
+  const days = data.has('days') ? toWon(data.get('days')) : S.days;
   const protectedChanged = next.protectedFund !== S.money.protectedFund;
   openSheet({label:`생활비를 ${won(available(next))}으로 다시 계산해 저장`, rows:[...moneyRows(next), ['보호 자금', `${won(S.money.protectedFund)} → ${won(next.protectedFund)}`]],
     effects:[protectedChanged ? '<strong>보호 자금이 바뀌어요. 별도로 확인해 주세요.</strong>' : '보호 자금은 그대로예요.', '앱 안의 기록만 바뀌어요.'],
-    run(){ S.money = next; location.hash = 'money'; }});
+    run(){ S.money = next; S.days = days; if (S.cashConfigured !== undefined) S.cashConfigured = true; location.hash = 'money'; }});
 }
 
 function addTx(){
@@ -2386,6 +2410,7 @@ function render(){
   pinoStage?.dispose();
   pinoStage = null;
   document.body.classList.toggle('bare', r === 'onboarding' || r === 'pino-motions');
+  document.body.classList.toggle('sub-screen', r === 'newtask');   // 맡긴 일의 하위 화면에서는 하단 탭을 숨겨요
   $('nav').innerHTML = '<span class="brand">FINO</span>' + Object.entries(TABS).map(([k,l]) => `<a href="#${k}" ${k===tab?'aria-current="page"':''}>${ic(k)}${l}</a>`).join('')
     + `<a class="extra" href="#alerts">${ic('alerts')}알림</a><a class="extra" href="#settings">${ic('settings')}설정</a>`;
   $('main').innerHTML = view();
@@ -2483,6 +2508,20 @@ const ACTS = {
       runTask(t); sheet.innerHTML = taskDetail(t); say(S.records[0].title); render();
       sheet.querySelector('.td-primary, .td-foot .primary')?.focus();
     }, 450);
+  },
+  'task-mic': b => {   // 받아쓴 글은 입력창에 채워 두고, 사용자가 고친 뒤 직접 전해요
+    const f = $('#task-say'), out = $('#task-say-out'); if (!f) return;
+    if (taskRec) return taskRec.stop();
+    const Rec = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
+    if (!Rec){ out.textContent = '이 환경에서는 음성 인식을 쓸 수 없어요. 글로 입력해 주세요.'; return; }
+    const rec = taskRec = new Rec(), q = f.elements.q;
+    rec.lang = 'ko-KR'; rec.interimResults = true;
+    const done = msg => { taskRec = null; b.classList.remove('listening'); b.setAttribute('aria-label', '음성으로 말하기'); out.textContent = msg; };
+    rec.onresult = e => { q.value = [...e.results].map(r => r[0].transcript).join(' ').slice(0, 100); f.classList.toggle('has-text', !!q.value.trim()); fitComposer(q); };
+    rec.onerror = e => { if (taskRec === rec) done(['not-allowed', 'service-not-allowed'].includes(e.error) ? '마이크 권한이 꺼져 있어요. 브라우저에서 허용하거나 글로 입력해 주세요.' : '잘 듣지 못했어요. 다시 말하거나 글로 입력해 주세요.'); };
+    rec.onend = () => { if (taskRec === rec) done(q.value.trim() ? '받아쓴 내용을 확인하고, 필요하면 고쳐서 전해 주세요.' : ''); };
+    try { rec.start(); out.textContent = '듣고 있어요. 말을 마치면 마이크를 다시 눌러 주세요.'; b.classList.add('listening'); b.setAttribute('aria-label', '듣기 종료'); }
+    catch { done('음성 인식을 시작하지 못했어요. 글로 입력해 주세요.'); }
   },
   'task-records': () => { $('#sheet').close(); location.hash = 'records'; },
   'task-connect': () => { $('#sheet').close(); location.hash = 'settings'; },
@@ -2593,9 +2632,9 @@ document.addEventListener('keydown',ev => {
   if (ev.key !== 'Escape' || $('#sheet').open) return;
   if (closePinoGuide({focus:!!ev.target.closest?.('.pino-guide')})) ev.preventDefault();
 });
-document.addEventListener('input', e => { if (e.target.id === 'onb-price'){ O.price = +e.target.value; $('#onb-sim').innerHTML = onbSim(); $('#onb-out').textContent = won(O.price); return; } const f = e.target.closest?.('#composer'); if (f?.elements.q){ f.classList.toggle('has-text', !!f.elements.q.value.trim()); fitComposer(e.target); } });
+document.addEventListener('input', e => { if (e.target.id === 'onb-price'){ O.price = +e.target.value; $('#onb-sim').innerHTML = onbSim(); $('#onb-out').textContent = won(O.price); return; } const f = e.target.closest?.('#composer, #task-say'); if (f?.elements.q){ f.classList.toggle('has-text', !!f.elements.q.value.trim()); fitComposer(e.target); } });
 function fitComposer(t){ if (t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = Math.max(44, t.scrollHeight) + 'px'; }
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches?.('#composer textarea')){ e.preventDefault(); e.target.form.requestSubmit(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches?.('#composer textarea, #task-say textarea')){ e.preventDefault(); e.target.form.requestSubmit(); } });
 $('#sheet').addEventListener('close', () => { S.approval = null; }); // ESC·취소 = 승인 폐기
 
 // 입력 중 포커스를 지키려고 #sim만 다시 그림. delta 슬라이더는 #sim 안에 있어 change에서 처리.
@@ -2785,7 +2824,8 @@ const FORMS = {
     const record = id => {
       if (S !== view) return;
       if (!id || !S.tx.some(row => row[4] === id)) S.tx.unshift([date, name, amount, id ? 'FINO 계정' : '사용자 입력', id]);
-      S.money = {...S.money, cash: S.money.cash + amount}; S.version++;
+      if (S.cashConfigured !== false) S.money = {...S.money, cash: S.money.cash + amount};
+      S.version++;
       if (route() === 'addtx' || !form) location.hash = 'money';
       else render();
     };

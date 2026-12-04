@@ -423,7 +423,7 @@ assert.match(th, /제가 어떤 일을 챙기는지 살펴보세요\.[\s\S]*생�
 assert.match(th, /가상 금융 정보로 체험 중[\s\S]*자동 관리 안내/);
 assert.match(th, /<h2>맡긴 일<\/h2>[\s\S]*생활비 챙기기[\s\S]*하루 23,333원 사용 가능[\s\S]*예정된 지출 챙기기[\s\S]*피노에게 더 맡겨보세요[\s\S]*피노가 챙겨준 기록/);
 assert.match(th, /캘린더 연결이 필요해요\.[\s\S]*href="#settings">캘린더 연결하기 ›/);
-assert.match(th, /저축 목표 챙기기[\s\S]*목표 달성이 어려워지면 알려드려요\.[\s\S]*소비 습관 챙기기[\s\S]*평소보다 많이 쓰면 알려드려요\./);
+assert.match(th, /저축 목표 챙기기[\s\S]*목표 달성이 어려워지기 전에 알려드려요\.[\s\S]*소비 습관 챙기기[\s\S]*평소보다 많이 쓸 때 알려드려요\./);
 assert.doesNotMatch(th, /확인이 필요해요<|캘린더 일정 변경 확인|급여 주기 생활비 점검|관리 내용 보기|실행 이력|금융 정보를 확인하고 알려드려요/);
 assert.strictEqual((th.match(/class="tk-offer"/g) || []).length, 2);              // 추천은 최대 2개
 assert.strictEqual((th.match(/class="tk-rec"/g) || []).length, 1);                // 기록은 최근 1개
@@ -496,6 +496,9 @@ assert.match(run("S.tasks[0].state='paused'; const x = taskDetail(S.tasks[0]); S
 location.hash = '';
 const ns = run("location.hash='newtask?' + S.tasks[0].id; newTask()");
 assert.match(ns, /관리 설정[\s\S]*확인하는 정보[\s\S]*데이터 연결[\s\S]*알림 조건[\s\S]*확인 주기[\s\S]*관리 종료일[\s\S]*설정 저장하기[\s\S]*관리 일시 중지[\s\S]*그만 맡기기/);
+const nt = run("location.hash='newtask'; newTask()");
+assert.match(nt, /피노에게 일 맡기기[\s\S]*어떤 일을 챙겨드릴까요\?[\s\S]*placeholder="맡기고 싶은 일을 말해 주세요"[\s\S]*data-act="task-mic"[\s\S]*예: 생활비가 부족하면 알려줘[\s\S]*이런 일을 맡길 수 있어요[\s\S]*결제일 미리 챙기기[\s\S]*이미 맡긴 일[\s\S]*2개[\s\S]*체험 모드[\s\S]*맡기기 전에 관리 조건을 확인할 수 있어요/);
+assert.doesNotMatch(nt, /전하기<\/button>|이미 맡긴 일[\s\S]*생활비 부족하기 전에/);   // 예전 '전하기' 버튼·혼재 목록 없음
 console.log('tasks ok');
 console.log('engine ok');
 
