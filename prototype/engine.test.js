@@ -215,6 +215,28 @@ assert.match(run("speechOf(S.chat.at(-1))"), /^조금 더 고민해 보는 걸 �
 assert.doesNotMatch(run("speechOf(S.chat.at(-1))"), /\d{4}/);                  // 음성에는 금액을 넣지 않는다
 run("ACTS['adv-compare']()");
 assert.match(elements.main.innerHTML, /type="range"/);
+assert.match(elements.main.innerHTML, /가격 직접 입력 \(원\)[\s\S]*type="number"[\s\S]*비교하기/);
+const priceSlider = {valueAsNumber:120001, max:420000, setAttribute() {}};
+const priceDetails = {open:true};
+const priceNodes = {
+  '#adv-price':priceSlider, '#adv-price-exact':{}, '#adv-price-out':{},
+  '.adv-dyn':{querySelector:() => priceDetails}, '[data-act=adv-plan]':{},
+};
+const priceBox = {querySelector:selector => priceNodes[selector]};
+Object.assign(context,{priceBox});
+run("FORMS['adv-price-form'](new Map([['price','485500']]), {closest:() => priceBox})");
+assert.equal(run('S.chat.at(-1).advice.price'), 485500);
+assert.equal(priceSlider.value, 485500);
+assert.ok(priceSlider.max >= 485500);
+assert.equal(priceNodes['[data-act=adv-plan]'].disabled, true);
+assert.match(priceNodes['.adv-dyn'].innerHTML, /65,500원 부족/);
+run("FORMS['adv-price-form'](new Map([['price','']]), {closest:() => priceBox})");
+assert.equal(run('S.chat.at(-1).advice.price'), 485500);
+handlers.input({target:{...priceSlider, matches:() => true, closest:() => priceBox}});
+assert.equal(priceNodes['#adv-price-exact'].value, 120001);
+assert.equal(priceNodes['#adv-price-out'].value, '120,001원');
+assert.equal(priceNodes['[data-act=adv-plan]'].disabled, false);
+assert.equal(priceDetails.open, true);
 run("ACTS['adv-compare']()");
 assert.match(adviceHtml, /data-act="adv-plan"/); assert.doesNotMatch(adviceHtml, /data-act="adv-plan" disabled/);
 assert.doesNotMatch(adviceHtml, /name="price"/);                              // 입력 폼을 다시 요구하지 않는다

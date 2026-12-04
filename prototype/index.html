@@ -603,6 +603,7 @@ form>*+*:not(label){margin-top:12px}form>label+*:not(label){margin-top:8px}
 .adv-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}.adv-choices .soft{min-height:44px}.adv-choices .adv-deal{grid-column:1/-1}.adv-facts a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}.adv-hint{margin:0}
 .adv{display:grid;gap:12px}.adv-dyn{display:grid;gap:12px}.adv-dyn p{margin:0}.adv-verdict .badge{font-size:.875rem}
 .adv-adjust{display:grid;gap:8px}.adv-adjust label{display:flex;justify-content:space-between;align-items:baseline;font-size:.875rem}.adv-adjust input[type=range]{width:100%;accent-color:var(--action);min-height:44px}
+.adv-price-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin:0}.adv-price-form label{grid-column:1/-1;margin:0}.adv-price-form>input[type=number],.adv-price-form>button.soft{min-width:0;min-height:44px;margin:0}.adv-adjust [hidden]{display:none}
 .adv details{font-size:.875rem}.adv details .sub{margin:8px 0 0}.adv summary{min-height:44px;display:flex;align-items:center;color:var(--link);font-weight:600}
 .msg.busy{color:var(--text-2)}.icon-btn.speak{width:44px;height:44px;margin:4px 0 -8px -12px;color:var(--text-2)}.icon-btn.speak svg{width:20px;height:20px}
 .chat-row .msg>.icon-btn.speak{display:inline-flex}
@@ -1580,16 +1581,18 @@ function dealCard(f, msg){
 const safeUi = ui => { try { return globalThis.A2UI?.render(ui) || ''; } catch { return ''; } };   // 카드 그리기가 실패해도 텍스트 답변은 남긴다
 const adviceHint = f => f.a1 < 0 ? '생활비가 모자라서 추가할 수 없어요. 가격을 조정해 보세요.' : '상담만 받고 마쳐도 괜찮아요. 추가해도 실제 결제는 하지 않아요.';
 function adviceView(msg, live, index){
-  const f = adviceFacts(msg.advice.price, msg.advice.name), step = 10000, max = Math.max(step, Math.ceil(Math.max(f.a0, f.price) / step) * step);
+  const f = adviceFacts(msg.advice.price, msg.advice.name), max = adviceSliderMax(Math.max(f.a0, f.price));
   const speak = globalThis.speechSynthesis ? `<button type="button" class="icon-btn speak" data-act="api-read-answer" data-id="${index}" aria-label="답변 듣기">${ic('volume')}</button>` : '';
-  const adjust = live && msg.adjust ? `<section class="adv-card adv-adjust" aria-label="가격 조정"><label for="adv-price">상품 가격 <strong id="adv-price-out">${won(f.price)}</strong></label>
-      <input id="adv-price" type="range" min="0" max="${max}" step="${step}" value="${f.price}" data-adv>
-      <div class="actions">${f.room !== null && f.room > 0 && f.room < f.price ? `<button type="button" class="soft" data-act="adv-room" data-v="${f.room}">${won(f.room)}으로 비교</button>` : ''}<button type="button" class="soft" data-act="adv-compare">조정 닫기</button></div></section>` : '';
+  const adjust = live && msg.adjust && !msg.saved ? `<section class="adv-card adv-adjust" aria-label="다른 가격 비교"><label for="adv-price">상품 가격 조절 <output id="adv-price-out" for="adv-price adv-price-exact">${won(f.price)}</output></label>
+      <input id="adv-price" type="range" min="0" max="${max}" step="1" value="${f.price}" aria-valuetext="${won(f.price)}" data-adv>
+      <form id="adv-price-form" class="adv-price-form"><label for="adv-price-exact">가격 직접 입력 (원)</label><input id="adv-price-exact" name="price" type="number" inputmode="numeric" enterkeyhint="go" min="0" max="${Math.max(1000000000, f.price)}" step="1" value="${f.price}" required><button type="submit" class="soft">비교하기</button></form>
+      <div class="actions">${f.room > 0 ? `<button type="button" class="soft" data-act="adv-room" data-v="${f.room}" ${f.room >= f.price ? 'hidden' : ''}>${won(f.room)}으로 비교</button>` : ''}<button type="button" class="soft" data-act="adv-compare">조정 닫기</button></div></section>` : '';
   const deals = live && msg.deals ? dealCard(f, msg) : '';
   const choices = msg.saved ? `<p class="adv-saved">${badge('ok', '계획에 추가됨')}</p>`
     : live ? `<div class="adv-choices"><button type="button" class="soft" data-act="adv-compare" aria-expanded="${!!msg.adjust}">다른 가격 비교</button><button type="button" class="soft" data-act="adv-plan" ${f.a1 < 0 ? 'disabled' : ''}>계획에 추가</button><button type="button" class="soft adv-deal" data-act="adv-deals" aria-expanded="${!!msg.deals}">최저가 찾기</button></div><p class="sub adv-hint">${adviceHint(f)}</p>` : '';
-  return `<div class="adv"><div class="adv-head">${pino('sm')}<strong>피노</strong>${speak}</div><div class="adv-dyn">${advicePart(msg)}</div>${adjust}${deals}${choices}</div>`;
+  return `<div class="adv"><div class="adv-head">${pino('sm')}<strong>피노</strong>${speak}</div>${adjust}<div class="adv-dyn">${advicePart(msg)}</div>${deals ? `<div class="adv-market">${deals}</div>` : ''}${choices}</div>`;
 }
+const adviceSliderMax = price => Math.max(10000, Math.ceil(price / 10000) * 10000);
 function startAdvice(price, name){
   if (S.cashConfigured === false){
     S.askPrice = null;
@@ -2799,7 +2802,7 @@ const ACTS = {
     catch (e){ set({error:e.message, items:[]}); }
   },
   'adv-deal-price': b => { const m = S.chat.findLast(c => c.advice); if (!m) return; m.advice.price = S.buy.price = +b.dataset.v; m.deals = false; render(); },
-  'adv-room': b => { const m = S.chat.findLast(c => c.advice); if (!m) return; m.advice.price = S.buy.price = +b.dataset.v; render(); },
+  'adv-room': b => updateAdvicePrice(b.closest('.adv'), Number(b.dataset.v)),
   'adv-plan': () => {
     const m = S.chat.findLast(c => c.advice); if (!m || m.saved) return;
     Object.assign(S.buy, {price:m.advice.price, name:m.advice.name, mode:'now', done:null});
@@ -2967,19 +2970,35 @@ async function chatPhoto(file){
     render();
   } catch { if (S === view){ S.busy = null; note('사진을 읽지 못했어요. 상품 이름과 금액을 알려 주세요.'); } }
 }
-document.addEventListener('input', ev => {   // 가격 조정: 같은 숫자로 판단 문장·비교·근거를 함께 갱신한다
-  if (!ev.target.matches?.('[data-adv]')) return;
-  const m = S.chat.findLast(c => c.advice); if (!m) return;
-  m.advice.price = S.buy.price = +ev.target.value;
-  const box = ev.target.closest('.adv'), f = adviceFacts(m.advice.price, m.advice.name);
-  box.querySelector('.adv-dyn').innerHTML = advicePart(m);
-  $('#adv-price-out').textContent = won(f.price);
+function updateAdvicePrice(box, price){
+  const m = S.chat.findLast(c => c.advice);
+  if (!box || !m?.adjust || m.saved || !Number.isSafeInteger(price) || price < 0) return;
+  m.advice.price = S.buy.price = price;
+  const f = adviceFacts(price, m.advice.name), slider = box.querySelector('#adv-price');
+  if (price > Number(slider.max)) slider.max = adviceSliderMax(price);
+  slider.value = price;
+  slider.setAttribute('aria-valuetext', won(price));
+  box.querySelector('#adv-price-exact').value = price;
+  box.querySelector('#adv-price-out').value = won(price);
+  const result = box.querySelector('.adv-dyn'), detailsOpen = result.querySelector('details').open;
+  result.innerHTML = advicePart(m);
+  result.querySelector('details').open = detailsOpen;
+  const deals = box.querySelector('.adv-market'); if (deals) deals.innerHTML = dealCard(f, m);
+  const room = box.querySelector('[data-act=adv-room]'); if (room) room.hidden = f.room >= price;
   const plan = box.querySelector('[data-act=adv-plan]'); if (plan) plan.disabled = f.a1 < 0;
   const hint = box.querySelector('.adv-hint'); if (hint) hint.textContent = adviceHint(f);
   m.text = adviceText(f);
+}
+document.addEventListener('input', ev => {
+  if (ev.target.matches?.('[data-adv]')) updateAdvicePrice(ev.target.closest('.adv'), ev.target.valueAsNumber);
 });
 
 const FORMS = {
+  'adv-price-form'(data, form){
+    const input = data.get('price');
+    if (input === null || input === '') return;
+    updateAdvicePrice(form.closest('.adv'), Number(input));
+  },
   'photo-price'(data, form){
     const c = S.chat[+form.dataset.i]?.check, price = toWon(data.get('price'));
     if (!c || price < 1000) return;
