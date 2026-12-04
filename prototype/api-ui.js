@@ -20,8 +20,12 @@ const finoApi = {
   settings(){
     const status = this.status;
     const message = new URLSearchParams(location.search).get('calendar') === 'failed' ? '<p class="sub">Google 연결이 완료되지 않았어요. 다시 연결해 주세요.</p>' : '';
+    const browserVoice = typeof (window.SpeechRecognition || window.webkitSpeechRecognition) === 'function';
     return `<section class="card"><h2>실제 API 연결</h2>
-      <p>Gemini · ${status.gemini ? '설정됨' : '서버 설정 필요'}</p>
+      <p>정책 검색(RAG) · ${status.rag ? '연결됨' : '서버 설정 필요'}</p>
+      <p>A2UI 설명 카드 · ${status.a2ui ? '연결됨' : '서버 설정 필요'}</p>
+      <p>음성 입력 · ${browserVoice ? '브라우저 인식' : status.serverVoice ? '서버 인식' : '텍스트 입력 가능'}</p>
+      <p>Gemini · ${status.gemini || status.llm === 'gemini' ? '설정됨' : '서버 설정 필요'}</p>
       <p>Google Calendar · ${status.calendarConnected ? '연결됨' : status.calendar ? '연결 안 함' : '서버 설정 필요'}</p>
       ${message}
       ${status.calendar ? status.calendarConnected
@@ -104,7 +108,7 @@ const finoApi = {
       rec.start();
       return;
     }
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('이 환경에서는 텍스트로 질문해 주세요.');
+    if (!this.status.serverVoice || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('이 환경에서는 텍스트로 질문해 주세요.');
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     try {
       if (!button.isConnected) { stream.getTracks().forEach(track => track.stop()); return; }

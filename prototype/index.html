@@ -1692,7 +1692,7 @@ function whatIf(){
 }
 
 function loadMemories(){
-  if (serviceApi()?.status.llm && !S.memories && !S.memLoading){ S.memLoading = true; serviceApi().request('memory').then(r => { S.memories = r.memories; render(); }).catch(() => { S.memories = []; }); }
+  if (serviceApi()?.status.memory && !S.memories && !S.memLoading){ S.memLoading = true; serviceApi().request('memory').then(r => { S.memories = r.memories; render(); }).catch(() => { S.memories = []; }); }
 }
 // 구매 전에 내가 남긴 기억·지난 결정을 참고로 보여준다. 금액 계산에는 쓰지 않는다.
 function pastNotes(){
@@ -2420,7 +2420,7 @@ const ACTS = {
   'read-all': () => { S.notes.forEach(n=>n.read=true); render(); },
   'export': async () => {
     const api = serviceApi(), saved = {memories:[],decisions:[]};
-    if (api?.status.llm) for (const k of Object.keys(saved)) try { Object.assign(saved, await api.request(k)); } catch {}
+    if (api?.status.memory) for (const k of Object.keys(saved)) try { Object.assign(saved, await api.request(k)); } catch {}
     const {goal,tx,tasks,notes,prefs,rules} = S;
     const url = URL.createObjectURL(new Blob([JSON.stringify({app:'FINO',exportedAt:new Date().toISOString(),demo:true,...saved,goal,tx,tasks,notes,prefs,rules},null,2)],{type:'application/json'}));
     Object.assign(document.createElement('a'),{href:url,download:'fino-data.json'}).click();
@@ -2428,7 +2428,7 @@ const ACTS = {
     say('내 데이터를 fino-data.json으로 내려받았어요.');
   },
   'delete-account': async () => { if (!confirm('이 시연의 데이터를 모두 지우고 처음으로 돌아갈까요? 서버에 저장된 기억과 결정 기록도 지워지고 되돌릴 수 없어요.')) return;
-    const api = serviceApi(); if (api?.status.llm) try { await api.request('profile/delete',{}); } catch { say('서버 데이터를 지우지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
+    const api = serviceApi(); if (api?.status.memory) try { await api.request('profile/delete',{}); } catch { say('서버 데이터를 지우지 못했어요. 잠시 후 다시 시도해 주세요.'); return; }
     S = seed(); O.step=0; location.hash='onboarding'; },
   'edit-rule': b => { const v = prompt('금융 기준 수정', S.rules[b.dataset.id]); if (v && v.trim()){ S.rules[b.dataset.id]=v.trim().slice(0,100); render(); } },
   'del-rule': b => { if (confirm('이 기준을 삭제할까요?')){ S.rules.splice(b.dataset.id,1); render(); } },

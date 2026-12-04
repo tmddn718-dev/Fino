@@ -64,7 +64,7 @@ const knowledge = [
   {title:'계획 승인', text:'예산·목표·업무는 확인 화면의 명시적 승인 후에만 저장합니다. FINO는 실제 송금이나 결제를 수행하지 않습니다.'},
 ];
 let prd = '';
-try { prd = await readFile(resolve(root,'../docs/prd/FINO_PRD_v1.0.md'),'utf8'); } catch {}
+try { prd = await readFile(new URL('../docs/prd/FINO_PRD_v1.0.md', import.meta.url),'utf8'); } catch {}
 const ragIndex = buildIndex([...knowledge, ...chunkMarkdown(prd, section => /^(5\.|8\.|9\.|14\.)/.test(section))]);
 const fail = (status, message) => Object.assign(new Error(message), {status});
 const token = () => randomBytes(32).toString('base64url');
@@ -115,6 +115,8 @@ const llmModel = process.env.LLM_MODEL?.trim();
 const llmKey = process.env.LLM_API_KEY?.trim();
 const llmLocal = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(llmBase ?? '');   // 로컬 모델 외에는 키가 있어야 켠다
 const llmName = llmBase && llmModel && (llmKey || llmLocal) ? 'openai-compatible' : geminiKey ? 'gemini' : 'local';
+const groqVoice = llmName === 'openai-compatible' && /^https:\/\/api\.groq\.com(?:\/|$)/.test(llmBase);
+const serverVoice = !!geminiKey || groqVoice;
 async function llm({system, user, json = false, toolList = {}}){
   try {
     if (llmName === 'openai-compatible'){
@@ -196,17 +198,21 @@ function googleToken(data){
   return googleForm('https://oauth2.googleapis.com/token',{client_id:googleId,client_secret:googleSecret,...data});
 }
 
-async function api(req,res,url){
+async function api(req,res,url,{hosted = false, requestOrigin = origin} = {}){
   const {pathname, searchParams} = url;
   const key = req.method + ' ' + pathname;
-  if (req.method === 'POST' && (req.headers.origin !== origin || !req.headers['content-type']?.startsWith('application/json'))){
+  if (req.method === 'POST' && (req.headers.origin !== requestOrigin || !req.headers['content-type']?.startsWith('application/json'))){
     throw fail(403,'FINO 화면에서 다시 요청해 주세요.');
   }
-  const state = session(req,res);
-  const profile = await profileOf(req,res);
+  const state = hosted ? {} : session(req,res);
+  const profile = hosted ? {} : await profileOf(req,res);
   switch (key){
     case 'GET /api/status':
-      return {...configured, llm:llmName, signedIn:!!state.user && state.user.expires > Date.now(), calendarConnected:!!state.calendar};
+      return {
+        ...(hosted ? {gemini:false, calendar:false, database:false} : configured),
+        llm:llmName, rag:true, a2ui:true, serverVoice, memory:!hosted,
+        signedIn:!!state.user && state.user.expires > Date.now(), calendarConnected:!!state.calendar,
+      };
     case 'POST /api/chat': {
       const {text} = await body(req);
       if (typeof text !== 'string' || !text.trim() || text.length > 200) throw fail(400,'질문은 1~200자로 입력해 주세요.');
@@ -299,8 +305,9 @@ async function api(req,res,url){
       return {ui:{...ui, documentId:'explain_' + randomUUID()}};
     }
     case 'POST /api/transcribe': {
+      if (!serverVoice) throw fail(503,'서버 음성 인식이 연결되면 사용할 수 있어요.');
       const media = mediaPart(await body(req,2_000_000),['audio/webm','audio/mp4','audio/wav','audio/ogg'],1_450_000);
-      if (llmName === 'openai-compatible' && /groq\.com/.test(llmBase)){
+      if (groqVoice){
         // Groq 무료 Whisper. 실패하면 아래 Gemini 경로로 넘어간다.
         try {
           const form = new FormData();
@@ -476,7 +483,9 @@ async function pinoServiceApi(req,res,url,send){
   throw fail(405,'지원하지 않는 요청이에요.');
 }
 
-export async function handleRequest(req,res){
+const hostedRoutes = new Set(['GET /api/status','POST /api/chat','POST /api/a2ui','POST /api/transcribe']);
+
+export async function handleRequest(req,res,{hosted = false} = {}){
   const id = randomUUID();
   res.setHeader('X-Request-Id',id);
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -486,6 +495,15 @@ export async function handleRequest(req,res){
     res.end(JSON.stringify(data));
   };
   try {
+    if (hosted){
+      const hosts = [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL].filter(Boolean);
+      if (!hosts.includes(req.headers.host)) throw fail(403,'공식 FINO 배포 주소를 사용해 주세요.');
+      const requestOrigin = 'https://' + req.headers.host;
+      const url = new URL(req.url,requestOrigin);
+      if (!hostedRoutes.has(req.method + ' ' + url.pathname)) throw fail(404,'API를 찾지 못했어요.');
+      send(200,await api(req,res,url,{hosted,requestOrigin}));
+      return;
+    }
     if (req.headers.host !== '127.0.0.1:' + port) throw fail(403,'로컬 FINO 주소를 사용해 주세요.');
     const url = new URL(req.url,origin);
     if (url.pathname.startsWith('/api/pino/services')){
