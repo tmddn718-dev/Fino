@@ -203,8 +203,18 @@ const adviceHtml = elements.main.innerHTML;
 assert.strictEqual(run('S.flow'), null);
 assert.doesNotMatch(adviceHtml, /화면으로 안내할게요|구매 전후 예산을 비교하는/);
 assert.match(adviceHtml, /조금 더 고민해 보는 걸 추천해요/);                  // 240,000원 / 18일 = 13,333원 < 체험용 기준 20,000원
-assert.match(adviceHtml, /구매 후 남는 생활비는 240,000원이고, 하루 약 13,333원씩/);
+assert.match(adviceHtml, /사면 하루 생활비가 기준보다 줄어들어요\./);          // 결론 + 이유 1~2문장
+assert.match(adviceHtml, /adv-head[\s\S]*>피노<\/strong>/);                    // 캐릭터·이름은 답변 상단
+assert.match(adviceHtml, /adv-big">13,333원/); assert.match(adviceHtml, /구매 후 남는 생활비<\/dt><dd>240,000원/);
+assert.match(adviceHtml, /하루 생활비 기준보다 6,667원 부족해요/); assert.match(adviceHtml, /cmp-base/);
 assert.match(adviceHtml, /피노가 이렇게 생각한 이유/);
+assert.doesNotMatch(adviceHtml, /type="range"|adv-list/);                      // 가격 조정은 요청할 때만
+assert.match(adviceHtml, /data-act="adv-compare"/);
+assert.match(run("speechOf(S.chat.at(-1))"), /^조금 더 고민해 보는 걸 추천해요\. 사면 하루 생활비가 기준보다 줄어들어요\./);
+assert.doesNotMatch(run("speechOf(S.chat.at(-1))"), /\d{4}/);                  // 음성에는 금액을 넣지 않는다
+run("ACTS['adv-compare']()");
+assert.match(elements.main.innerHTML, /type="range"/);
+run("ACTS['adv-compare']()");
 assert.match(adviceHtml, /data-act="adv-plan"/); assert.doesNotMatch(adviceHtml, /data-act="adv-plan" disabled/);
 assert.doesNotMatch(adviceHtml, /name="price"/);                              // 입력 폼을 다시 요구하지 않는다
 assert.doesNotMatch(adviceHtml, /구매 계획에 추가할까요/);                    // 상담만 했으면 승인을 요구하지 않는다
@@ -234,6 +244,7 @@ assert.ok(run("!!S.chat.at(-1).advice") && run("S.chat.at(-1).advice.name") === 
 run("S.chat = []"); compose('50만 원짜리 노트북 사도 될까?');
 assert.match(elements.main.innerHTML, /data-act="adv-plan" disabled/);
 assert.match(elements.main.innerHTML, /생활비가 모자라서 추가할 수 없어요/);
+assert.match(elements.main.innerHTML, /구매하면 다음 월급날까지의 생활비가 80,000원 부족해져요/);
 // 직접 입력 모드에 기록이 없으면 추정·한계를 숨기지 않는다
 run("S.mode = 'manual'; S.tx = []; S.money.cash = 2000000; S.chat = []");
 const manualText = run("adviceText(adviceFacts(100000,'가방'))");

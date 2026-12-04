@@ -3,11 +3,11 @@
 (function (root) {
   const AMOUNT = /\d[\d,]{3,}/;       // 4자리 이상 숫자 = 금액으로 본다
   const NOTICE = '자세한 금액은 화면에서 확인해 주세요.';
-  function speakable(text, hasCard = false) {
+  function speakable(text, hasCard = false, max = 2) {
     const all = String(text).replace(/[*_#`<>]/g, '').replace(/\s+/g, ' ').trim().split(/(?<=[.!?。])\s+/).filter(Boolean);
     const safe = all.filter(s => !AMOUNT.test(s));
     let spoken = '';
-    for (const s of safe.slice(0, 2)) if ((spoken + ' ' + s).trim().length <= 140) spoken = (spoken + ' ' + s).trim();
+    for (const s of safe.slice(0, max)) if ((spoken + ' ' + s).trim().length <= 140) spoken = (spoken + ' ' + s).trim();
     return [spoken, hasCard || safe.length < all.length || !spoken ? NOTICE : ''].filter(Boolean).join(' ');
   }
   // 음성 인식은 숫자를 잘못 들을 수 있다. 받아쓴 글에서 금액을 뽑아 사용자가 직접 확인하게 한다.

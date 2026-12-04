@@ -227,7 +227,7 @@ input[type=file]{width:100%;font:inherit;min-height:44px}
 .check>span:first-child{display:grid;gap:2px}.check>span:first-child>b{font-weight:600}
 .check>span{flex:1}
 .tx-in{color:var(--ok)}
-.adv-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.adv-list li{position:relative;padding-left:14px}.adv-list li::before{content:"";position:absolute;left:2px;top:.7em;width:4px;height:4px;border-radius:50%;background:var(--text-2)}.adv-note{margin-top:12px}
+.adv-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.adv-list li{position:relative;padding-left:14px}.adv-list li::before{content:"";position:absolute;left:2px;top:.7em;width:4px;height:4px;border-radius:50%;background:var(--text-2)}
 .empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:32px 20px}.empty h2{margin:0;font-size:1.0625rem}.empty .sub{max-width:28ch;margin-bottom:8px}.empty .btn{width:100%}.empty-pino .pino{width:88px;height:88px;object-fit:contain;display:block}
 .new-dot{width:8px;height:8px;border-radius:50%;background:var(--err);flex:none}
 .option{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;min-height:72px;padding:14px 18px;margin-top:8px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
@@ -564,9 +564,16 @@ form>*+*:not(label){margin-top:12px}form>label+*:not(label){margin-top:8px}
 .prompts{text-align:left;margin-top:8px}.prompts .sub{margin:0 0 4px;font-size:.875rem;line-height:1.25rem}.prompts .chip{justify-content:flex-start;width:auto;max-width:100%;min-height:48px;padding:0 16px;white-space:normal;text-align:left}
 .chip-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:999px;font-size:.8125rem;font-weight:600;color:var(--link);background:var(--primary-soft)}.chip-btn svg{width:18px;height:18px}.chip-btn[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--action)}
 /* 피노의 조언 */
+.adv-msg{width:100%;min-width:0}.adv-head{display:flex;align-items:center;gap:8px}.adv-head .pino-inline{display:block;flex:none;width:40px;height:40px}.adv-head .pino{width:40px;height:40px;object-fit:contain}.adv-head strong{flex:1;font-size:.9375rem}.adv-head .icon-btn.speak{margin:0}
+.adv-say,.adv-card{background:var(--surface);border-radius:20px;padding:16px}.adv-say{display:grid;gap:4px}.adv-say p{margin:0}.adv-verdict{font-size:1.125rem;line-height:1.625rem;font-weight:700}
+.adv-card{display:grid;gap:12px}.adv-card h3{margin:0;font-size:.9375rem}.adv-card .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.adv-card p{margin:0}.adv-big{font-size:1.875rem;line-height:2.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+.adv-status{font-size:.875rem}.adv-status.warn{color:var(--warn)}.adv-status.ok{color:var(--ok)}.adv-card .adv-facts{margin:0;display:block;font-size:.875rem}.adv-card .adv-facts>div{display:flex;justify-content:space-between;gap:8px;width:100%}.adv-card .adv-facts dt,.adv-card .adv-facts dd{margin:0}.adv-card .adv-facts dd{font-weight:700}
+.cmp-wrap{position:relative}.cmp-base{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--warn)}
+.adv-caution{margin:0;padding:12px 16px;border-radius:16px;background:var(--warn-bg);color:var(--text);font-size:.875rem}
+.adv-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}.adv-choices .soft{min-height:44px}.adv-hint{margin:0}
 .adv{display:grid;gap:12px}.adv-dyn{display:grid;gap:12px}.adv-dyn p{margin:0}.adv-verdict .badge{font-size:.875rem}
 .adv-adjust{display:grid;gap:8px}.adv-adjust label{display:flex;justify-content:space-between;align-items:baseline;font-size:.875rem}.adv-adjust input[type=range]{width:100%;accent-color:var(--action);min-height:44px}
-.adv details{font-size:.875rem}.adv summary{min-height:44px;display:flex;align-items:center;color:var(--link);font-weight:600}
+.adv details{font-size:.875rem}.adv details .sub{margin:8px 0 0}.adv summary{min-height:44px;display:flex;align-items:center;color:var(--link);font-weight:600}
 .msg.busy{color:var(--text-2)}.icon-btn.speak{width:44px;height:44px;margin:4px 0 -8px -12px;color:var(--text-2)}.icon-btn.speak svg{width:20px;height:20px}
 .chat-row .msg>.icon-btn.speak{display:inline-flex}
 .onb .cmp-group{margin:12px 0}.onb .card .money{display:block}
@@ -1419,27 +1426,50 @@ const adviceBasis = f => dl([
   ['금융 목표', S.goals.map(g => esc(g.name)).join(', ') || '없음'], ['소비 흐름', `${f.trend.label} · ${modeLabel()}`],
   ['이전에 이야기한 기준', f.memory ? esc(f.memory.text) : '관련 기억 없음'],
 ]);
-// 판단 문장은 배지로 이미 보여 주므로 뺀 나머지를 한 문장씩 나눠 읽기 쉽게 보여 준다(마지막 안내 문장은 작게).
-function adviceLines(f){
-  const [, ...rest] = adviceText(f).split(/(?<=\.)\s+/), note = rest.pop();
-  return `<ul class="adv-list">${rest.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${note ? `<p class="sub adv-note">${esc(note)}</p>` : ''}`;
+// 답변은 "피노의 조언 → 구매 영향 비교 → 사용자 선택" 순서로 짧게 보여 주고, 자세한 근거는 접어 둔다.
+// 조언은 결론 한 줄 + 이유 1~2문장. 음성(adviceSpeech)도 같은 판단·이유를 쓰되 금액은 화면 카드에만 둔다.
+function adviceReason(f, speech){
+  const L = [];
+  if (f.a1 < 0) L.push(speech ? '구매하면 다음 월급날까지 생활비가 모자라져요.' : `구매하면 다음 월급날까지의 생활비가 ${won(-f.a1)} 부족해져요.`);
+  else if (f.std !== null) L.push(f.per1 >= f.std ? '구매해도 하루 생활비 기준은 지킬 수 있어요.' : '사면 하루 생활비가 기준보다 줄어들어요.');
+  else L.push(f.verdict === 'ok' ? '구매해도 남는 생활비에 여유가 있어요.' : '구매하면 남는 생활비가 꽤 줄어들어요.');
+  if (f.pending) L.push(`다가오는 ${f.event.name} 비용도 아직 남아 있고요.`);
+  else if (f.memory) L.push(`이전에 "${f.memory.text}"라고 알려 주셨어요.`);
+  else if (f.regrets) L.push('이전에 아쉬웠다고 남긴 구매가 있어요.');
+  return L.join(' ');
+}
+const adviceSpeech = f => `${VERDICT[f.verdict][1]} ${adviceReason(f, true)}${f.verdict === 'ok' ? '' : ' 다른 가격으로 비교해 볼까요?'}`;
+const speechOf = c => c.advice ? adviceSpeech(adviceFacts(c.advice.price, c.advice.name)) : (c.text || '');
+function adviceCompare(f){
+  const max = Math.max(f.per0 ?? 0, f.std ?? 0, 1), w = v => Math.max(0, Math.min(100, Math.round((v ?? 0) / max * 100)));
+  const base = f.std !== null ? `<i class="cmp-base" style="left:${w(f.std)}%"></i>` : '';
+  const row = (t, per, cls) => `<div class="cmp"><div class="row"><span>${t}</span><strong>${per === null ? '표시 불가' : '하루 약 ' + won(per)}</strong></div><div class="cmp-wrap"><div class="cmp-track" aria-hidden="true"><i class="${cls}" style="width:${w(per)}%"></i></div>${base}</div></div>`;
+  const status = f.a1 < 0 ? ['warn', '다음 월급날까지 생활비가 부족해요.']
+    : f.std === null ? null
+    : f.per1 >= f.std ? ['ok', '하루 생활비 기준을 지킬 수 있어요.'] : ['warn', `하루 생활비 기준보다 ${won(f.std - f.per1)} 부족해요.`];
+  return `<section class="adv-card" aria-label="구매 영향 비교"><div class="row"><h3>구매하면 얼마나 남을까요?</h3><span class="sub">${esc(modeLabel())}</span></div>
+    <div><p class="sub">구매 후 하루 생활비</p><p class="adv-big">${f.per1 === null ? '표시 불가' : won(f.per1)}</p>${status ? `<p class="adv-status ${status[0]}">${status[1]}</p>` : ''}</div>
+    <div class="cmp-group">${row('구매 전', f.per0, 'before')}${row('구매 후', f.a1 < 0 ? 0 : f.per1, f.a1 < 0 ? 'warn' : 'after')}</div>
+    ${f.std !== null ? `<p class="sub">점선은 하루 생활비 기준 ${won(f.std)}(체험용 예시)이에요.</p>` : ''}
+    <dl class="adv-facts"><div class="row"><dt>구매 후 남는 생활비</dt><dd>${won(Math.max(0, f.a1))}</dd></div></dl>
+    <p class="adv-status ok">저축 계획은 그대로 두고 계산했어요.</p></section>`;
 }
 function advicePart(msg){
-  const f = adviceFacts(msg.advice.price, msg.advice.name), [tone, label] = VERDICT[f.verdict];
-  const pct = v => f.a0 > 0 ? Math.max(0, Math.min(100, Math.round(v / f.a0 * 100))) : 0;
-  const bar = (t, v, per, cls) => `<div class="cmp"><div class="row"><span>${t}</span><strong>${per === null ? '표시 불가' : '하루 약 ' + won(per)}</strong></div><div class="cmp-track" aria-hidden="true"><i class="${cls}" style="width:${pct(v)}%"></i></div></div>`;
-  return `<p class="adv-verdict">${badge(tone, label.replace(/요\.$/, '요'))}</p>${adviceLines(f)}
-    <div class="cmp-group">${bar('구매 전', f.a0, f.per0, 'before')}${bar('구매 후', Math.max(0, f.a1), f.per1, f.a1 < 0 ? 'warn' : 'after')}</div>
+  const f = adviceFacts(msg.advice.price, msg.advice.name);
+  return `<div class="adv-say"><p class="adv-verdict">${VERDICT[f.verdict][1]}</p><p>${esc(adviceReason(f))}</p></div>${adviceCompare(f)}
+    ${f.pending ? `<p class="adv-caution">${esc(f.event.name)} 비용은 아직 반영되지 않았어요. 확정되면 판단이 달라질 수 있어요.</p>` : ''}
     <details><summary>피노가 이렇게 생각한 이유</summary>${adviceBasis(f)}<p class="sub">금액은 앱의 금융 계산 결과이고, 기억은 직접 알려 주신 내용만 써요.</p></details>`;
 }
-function adviceView(msg, live){
+const adviceHint = f => f.a1 < 0 ? '생활비가 모자라서 추가할 수 없어요. 가격을 조정해 보세요.' : '상담만 받고 마쳐도 괜찮아요. 추가해도 실제 결제는 하지 않아요.';
+function adviceView(msg, live, index){
   const f = adviceFacts(msg.advice.price, msg.advice.name), step = 10000, max = Math.max(step, Math.ceil(Math.max(f.a0, f.price) / step) * step);
-  const act = msg.saved ? `<p class="adv-saved">${badge('ok', '계획에 추가됨')}</p>`
-    : live ? `<div class="adv-adjust"><label for="adv-price">상품 가격 <strong id="adv-price-out">${won(f.price)}</strong></label>
-        <input id="adv-price" type="range" min="0" max="${max}" step="${step}" value="${f.price}" data-adv>
-        <div class="actions">${f.room !== null && f.room > 0 && f.room < f.price ? `<button type="button" class="soft" data-act="adv-room" data-v="${f.room}">${won(f.room)}으로 비교</button>` : ''}</div></div>
-      <button type="button" class="primary block" data-act="adv-plan" ${f.a1 < 0 ? 'disabled' : ''}>구매 계획에 추가</button>${f.a1 < 0 ? '<p class="sub">생활비가 모자라서 추가할 수 없어요. 가격을 조정해 보세요.</p>' : '<p class="sub">상담만 받고 마쳐도 괜찮아요. 추가해도 실제 결제는 하지 않아요.</p>'}` : '';
-  return `<div class="adv"><div class="adv-dyn">${advicePart(msg)}</div>${act}</div>`;
+  const speak = globalThis.speechSynthesis ? `<button type="button" class="icon-btn speak" data-act="api-read-answer" data-id="${index}" aria-label="답변 듣기">${ic('volume')}</button>` : '';
+  const adjust = live && msg.adjust ? `<section class="adv-card adv-adjust" aria-label="가격 조정"><label for="adv-price">상품 가격 <strong id="adv-price-out">${won(f.price)}</strong></label>
+      <input id="adv-price" type="range" min="0" max="${max}" step="${step}" value="${f.price}" data-adv>
+      <div class="actions">${f.room !== null && f.room > 0 && f.room < f.price ? `<button type="button" class="soft" data-act="adv-room" data-v="${f.room}">${won(f.room)}으로 비교</button>` : ''}<button type="button" class="soft" data-act="adv-compare">조정 닫기</button></div></section>` : '';
+  const choices = msg.saved ? `<p class="adv-saved">${badge('ok', '계획에 추가됨')}</p>`
+    : live ? `<div class="adv-choices"><button type="button" class="soft" data-act="adv-compare" aria-expanded="${!!msg.adjust}">다른 가격 비교</button><button type="button" class="soft" data-act="adv-plan" ${f.a1 < 0 ? 'disabled' : ''}>계획에 추가</button></div><p class="sub adv-hint">${adviceHint(f)}</p>` : '';
+  return `<div class="adv"><div class="adv-head">${pino('sm')}<strong>피노</strong>${speak}</div><div class="adv-dyn">${advicePart(msg)}</div>${adjust}${choices}</div>`;
 }
 function startAdvice(price, name){
   S.askPrice = null; S.buy.price = price; S.buy.mode = 'now'; S.buy.name = name || ''; S.buy.done = null;
@@ -1521,7 +1551,7 @@ async function voiceSend(text){
   const answer = S.chat.slice(before).reverse().find(c => c.who !== 'user');
   if (!voice.on) return;
   voice.reply = answer?.text ? String(answer.text).slice(0, 160) : '';
-  const say = answer ? VOICE.speakable(answer.text || '', !!answer.ui || !!answer.advice || !!S.flow) : '';
+  const say = answer ? VOICE.speakable(speechOf(answer), !!answer.ui || !!answer.advice || !!S.flow, answer.advice ? 3 : 2) : '';
   if (say && globalThis.speechSynthesis && voice.state === 'processing' && location.hash.replace('#','').split('?')[0] === 'ai'){
     const u = VOICE.pinoVoice(new SpeechSynthesisUtterance(say), speechSynthesis.getVoices());
     u.onend = u.onerror = () => { if (voice.on && voice.state === 'speaking') voiceSet('idle'); };
@@ -1561,7 +1591,8 @@ function ai(){
     : c.check.state === 'ask' ? `<div class="actions"><button type="button" class="soft" data-act="photo-yes" data-id="${index}">맞아요</button><button type="button" class="soft" data-act="photo-edit" data-id="${index}">가격 고칠게요</button></div>` : '';
   const msgs = S.chat.map((c,index) => c.who === 'user'
     ? `<div class="chat-row user">${when(c)}<div class="msg user">${c.img ? `<img class="preview" src="${esc(c.img)}" alt="보낸 사진">` : ''}${c.img ? '' : esc(c.text)}</div></div>`
-    : `<div class="chat-row"><div class="pino-message">${pino('sm')}<div class="msg">${c.advice ? adviceView(c, index === lastAdvice) : (c.ui && globalThis.A2UI?.render(c.ui)) || esc(c.text)}${check(c, index)}${!c.ui && c.sources?.length ? `<p class="sub">참고 · FINO 정책 요약 · ${esc(c.sources.join(', '))}</p>` : ''}${speak(index)}</div>${when(c)}</div></div>`).join('');
+    : c.advice ? `<div class="chat-row"><div class="adv-msg">${adviceView(c, index === lastAdvice, index)}</div></div>`
+    : `<div class="chat-row"><div class="pino-message">${pino('sm')}<div class="msg">${(c.ui && globalThis.A2UI?.render(c.ui)) || esc(c.text)}${check(c, index)}${!c.ui && c.sources?.length ? `<p class="sub">참고 · FINO 정책 요약 · ${esc(c.sources.join(', '))}</p>` : ''}${speak(index)}</div>${when(c)}</div></div>`).join('');
   const busy = S.busy ? `<div class="chat-row"><div class="pino-message">${pino('sm')}<div class="msg busy" role="status">${esc(S.busy)}</div></div></div>` : '';
   const ask = q => `<button type="button" class="chip" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`;   // 질문 문장을 그대로 채팅으로 보낸다
   const flow = S.flow === 'event' ? eventFlow() : S.flow === 'buy' ? buyFlow() : '';
@@ -2412,6 +2443,7 @@ const ACTS = {
   'chat-photo': () => $('#chat-photo')?.click(),
   'photo-yes': b => { const c = S.chat[+b.dataset.id]?.check; if (!c) return; c.state = 'ok'; S.chat.push({who:'user', text:'맞아요', t:Date.now()}); startAdvice(c.price, c.name); render(); },
   'photo-edit': b => { const c = S.chat[+b.dataset.id]?.check; if (!c) return; c.state = 'edit'; render(); },
+  'adv-compare': () => { const m = S.chat.findLast(c => c.advice); if (!m) return; m.adjust = !m.adjust; render(); $('#adv-price')?.scrollIntoView?.({block:'center'}); },
   'adv-room': b => { const m = S.chat.findLast(c => c.advice); if (!m) return; m.advice.price = S.buy.price = +b.dataset.v; render(); },
   'adv-plan': () => {
     const m = S.chat.findLast(c => c.advice); if (!m || m.saved) return;
@@ -2577,6 +2609,7 @@ document.addEventListener('input', ev => {   // 가격 조정: 같은 숫자로 
   box.querySelector('.adv-dyn').innerHTML = advicePart(m);
   $('#adv-price-out').textContent = won(f.price);
   const plan = box.querySelector('[data-act=adv-plan]'); if (plan) plan.disabled = f.a1 < 0;
+  const hint = box.querySelector('.adv-hint'); if (hint) hint.textContent = adviceHint(f);
   m.text = adviceText(f);
 });
 
