@@ -3,10 +3,10 @@ import {createHash, randomBytes, randomUUID, timingSafeEqual} from 'node:crypto'
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, extname, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {normalizePinoConfig} from '../prototype/pino/index.js';
-import a2ui from '../prototype/a2ui.js';
+import * as a2uiModule from '../prototype/a2ui.js';
 import {buildIndex, chunkMarkdown, search} from './rag.mjs';
 
+const a2ui = a2uiModule.default ?? globalThis.A2UI;
 const port = Number(process.env.FINO_PORT || 50880);
 const origin = 'http://127.0.0.1:' + port;
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../prototype');
@@ -439,6 +439,7 @@ async function savePinoServices(store){
 }
 const sha = value => createHash('sha256').update(value).digest();
 async function pinoServiceApi(req,res,url,send){
+  const {normalizePinoConfig} = await import('../prototype/pino/index.js');
   const [, id, tail] = /^\/api\/pino\/services(?:\/([\w-]{8,32})(\/config)?)?$/.exec(url.pathname) || [];
   if (id === undefined && url.pathname !== '/api/pino/services') throw fail(404,'API를 찾지 못했어요.');
   const store = await pinoServices();
@@ -511,6 +512,7 @@ export async function handleRequest(req,res,{hosted = false} = {}){
       return;
     }
     if (req.method === 'GET' && url.pathname === '/api/pino/config'){
+      const {normalizePinoConfig} = await import('../prototype/pino/index.js');
       // 어떤 서비스든 읽을 수 있는 공개 API: 쿼리로 받은 설정을 검증해서 돌려줘요. (읽기 전용, 저장 없음)
       const q = url.searchParams, patch = {}, voice = {};
       for (const key of ['size']) if (q.has(key)) patch[key] = Number(q.get(key));
