@@ -106,7 +106,7 @@ assert.match(elements.main.innerHTML, /class="pino-inline"[^>]*><img class="pino
 widget.innerHTML = vm.runInContext("pinoGuide('home')", context);   
 assert.match(widget.innerHTML, /<details class="pino-guide">/);
 assert.doesNotMatch(widget.innerHTML, /<details class="pino-guide" open>/);
-assert.match(widget.innerHTML, /data-spending="lower" data-pino-color="#248D8F"/);
+assert.match(widget.innerHTML, /data-spending="lower" data-pino-color="#365DC9"/);
 assert.match(widget.innerHTML, /최근 7일 49,200원 · 직전 7일 75,000원 · 가상 데이터/);
 assert.match(widget.innerHTML, /다가오는 민지 결혼식 일정이 있어요. 예상 비용을 미리 계산해 볼까요\?/);
 assert.match(widget.innerHTML, /data-act="start-event">예상 비용 확인하기/);
@@ -187,7 +187,7 @@ vm.runInContext(`
 `, context);
 assert.strictEqual(location.hash, 'money');
 widget.innerHTML = vm.runInContext("pinoGuide('home')", context);
-assert.match(widget.innerHTML, /data-spending="higher" data-pino-color="#7554CA"/);
+assert.match(widget.innerHTML, /data-spending="higher" data-pino-color="#365DC9"/);
 assert.match(widget.innerHTML, /최근 7일 13,000원 · 직전 7일 10,000원 · 직접 입력/);
 vm.runInContext('S=seed();', context);
 

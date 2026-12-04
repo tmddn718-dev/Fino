@@ -71,7 +71,7 @@
   // 앱(index.html)의 피노 위젯과 같은 설정을 localStorage로 공유해요. 다른 탭·iPhone 틀 화면에 바로 반영돼요.
   const SYNC_KEY = 'fino:pino-config';
   // 앱의 소비 흐름 색과 같은 값 (index.html SPENDING)
-  const FLOW_COLORS = {lower:'#248d8f',similar:'#365dc9',higher:'#7554ca',insufficient:'#929baa'};
+  const FLOW_COLORS = {lower:'#365dc9',similar:'#365dc9',higher:'#365dc9',insufficient:'#365dc9'};
   let colorMode = 'auto';
   const save = extra => { try { localStorage.setItem(SYNC_KEY,JSON.stringify({config:pino.config,colorMode,...extra})); } catch {} };
   let saved; try { const raw = JSON.parse(localStorage.getItem(SYNC_KEY)); saved = raw?.config; colorMode = raw?.colorMode ?? 'auto'; } catch {}

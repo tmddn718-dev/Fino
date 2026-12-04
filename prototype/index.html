@@ -161,8 +161,6 @@ main a.primary.block.flow{position:static}
 .tk-add svg,.tk-plus svg{width:16px;height:16px}
 .tk-bubble-row{display:flex;align-items:center;gap:12px}
 .tk-bubble-row .pino{flex:none;width:52px;height:52px;filter:none}
-.tk-bubble-row .pino[data-spending="lower"]{filter:hue-rotate(-65deg)}
-.tk-bubble-row .pino[data-spending="higher"]{filter:hue-rotate(43deg)}
 .tk-bubble{flex:1;min-width:0;padding:12px 16px;border-radius:16px;background:var(--primary-soft)}
 .tk-bubble .tk-title{margin-bottom:4px}
 .tk-status{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;column-gap:8px;margin-top:12px;padding:0 12px;border-radius:12px;background:var(--subtle);font-size:.75rem;line-height:1.25;color:var(--text-2)}
@@ -730,9 +728,9 @@ const hm = d => new Date(d).toLocaleTimeString('ko-KR', {hour:'2-digit', minute:
 const modeLabel = () => S.mode === 'demo' ? '가상 데이터' : '직접 입력';
 const spendingDate = () => S.mode === 'demo' ? TODAY : new Date().toLocaleDateString('sv-SE');
 const PINO_SPENDING = {
-  lower: {label:'지출 감소', color:'#248D8F'},
+  lower: {label:'지출 감소', color:'#365DC9'},
   similar: {label:'지출 비슷', color:'#365DC9'},
-  higher: {label:'지출 증가', color:'#7554CA'},
+  higher: {label:'지출 증가', color:'#365DC9'},
   insufficient: {label:'비교할 지출 기록 부족', color:'#365DC9'},
 };
 function pinoSpending(){
