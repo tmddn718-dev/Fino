@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {Readable} from 'node:stream';
+import {createHash} from 'node:crypto';
 import {mkdtemp, readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -7,6 +8,7 @@ import {join} from 'node:path';
 Object.assign(process.env,{
   FINO_PORT:'50880',GEMINI_API_KEY:'test-key',GOOGLE_CLIENT_ID:'test-google',
   GOOGLE_CLIENT_SECRET:'test-secret',SUPABASE_URL:'https://fino.test',SUPABASE_PUBLISHABLE_KEY:'test-publishable',
+  FINO_GOOGLE_LOGIN:'1',VERCEL_URL:'fino-host.test',
 });
 process.env.FINO_DATA = join(await mkdtemp(join(tmpdir(),'fino-data-')),'profiles.json');
 const {handleRequest} = await import('./index.mjs');
@@ -21,10 +23,17 @@ globalThis.fetch = async (url, options) => {
     return reply({candidates:[{content:{parts:[geminiResult]}}]});
   }
   if (url.endsWith('grant_type=password')) return reply({access_token:'user-jwt',expires_in:3600,user:{id:'test-user'}});
+  if (url.endsWith('grant_type=pkce') || url.endsWith('grant_type=refresh_token')){
+    return reply({access_token:'user-jwt',refresh_token:'user-refresh',expires_in:3600,user:{id:'test-user'}});
+  }
+  if (url.endsWith('/auth/v1/user')){
+    assert.equal(options.headers.Authorization,'Bearer user-jwt');
+    return reply({id:'test-user'});
+  }
   if (url.includes('/rest/v1/')){
     assert.equal(options.headers.Authorization,'Bearer user-jwt');
     assert.equal(options.headers.apikey,'test-publishable');
-    return options.method === 'POST' ? new Response(null,{status:204}) : reply([]);
+    return options.method === 'POST' ? new Response(null,{status:201}) : reply([]);
   }
   if (url.includes('oauth2.googleapis.com/token')) return reply({access_token:'calendar-access',expires_in:3600});
   if (url.includes('googleapis.com/calendar/v3/')){
@@ -36,19 +45,19 @@ globalThis.fetch = async (url, options) => {
   throw new Error('Unexpected upstream');
 };
 
-function client(){
+function client(hosted=false){
   const jar = new Map();
   return async (url, data, headers={}) => {
     const req = Readable.from(data === undefined ? [] : [Buffer.from(JSON.stringify(data))]);
     req.url=url;
     req.method=headers['x-method'] || (data === undefined ? 'GET' : 'POST');
-    req.headers={host:'127.0.0.1:50880',cookie:[...jar].map(c => c.join('=')).join('; '),...(data === undefined ? {} : {origin,'content-type':'application/json'}),...headers};
+    req.headers={host:hosted ? 'fino-host.test' : '127.0.0.1:50880',cookie:[...jar].map(c => c.join('=')).join('; '),...(data === undefined ? {} : {origin:hosted ? 'https://fino-host.test' : origin,'content-type':'application/json'}),...headers};
     const res = {
       headers:{},setHeader(name,value){this.headers[name]=value;},
       writeHead(status,values){this.status=status;Object.assign(this.headers,values);this.headersSent=true;},
       end(value){this.writableEnded=true;this.data=value;},
     };
-    await handleRequest(req,res);
+    await handleRequest(req,res,{hosted});
     for (const c of [res.headers['Set-Cookie']].flat().filter(Boolean)){ const [k, v] = c.split(';')[0].split('='); jar.set(k, v); }
     return {...res,body:res.headers['Content-Type']?.startsWith('application/json') ? JSON.parse(res.data) : res.data};
   };
@@ -171,4 +180,26 @@ await request('/api/memory',{text:'삭제 확인'});
 assert.match(await readFile(process.env.FINO_DATA,'utf8'),/삭제 확인/);
 assert.equal((await request('/api/profile/delete',{})).body.ok,true);
 assert.doesNotMatch(await readFile(process.env.FINO_DATA,'utf8'),/삭제 확인|저장 확인/);
+
+const hosted = client(true), anonymous = client(true);
+const login = await hosted('/api/google-login',{});
+const google = new URL(login.body.url);
+const pkce = login.headers['Set-Cookie'][0];
+const verifier = /^__Host-fino_pkce=([^;]+)/.exec(pkce)[1];
+assert.match(pkce,/Secure; HttpOnly; SameSite=Lax/);
+assert.equal(google.searchParams.get('provider'),'google');
+assert.equal(google.searchParams.get('redirect_to'),'https://fino-host.test/api/google-callback');
+assert.equal(google.searchParams.get('code_challenge'),createHash('sha256').update(verifier).digest('base64url'));
+assert.equal((await anonymous('/api/google-callback?code=test')).headers.Location,'/?account=failed#settings');
+const signedIn = await hosted('/api/google-callback?code=test');
+assert.equal(signedIn.headers.Location,'/#money');
+assert.deepEqual(JSON.parse(calls.at(-1).options.body),{auth_code:'test',code_verifier:verifier});
+assert.equal((await hosted('/api/status')).body.signedIn,true);
+assert.equal((await hosted('/api/status',undefined,{cookie:'__Host-fino_refresh=user-refresh'})).body.signedIn,true);
+assert.equal((await anonymous('/api/transactions')).status,401);
+assert.equal((await hosted('/api/transactions',{...row},{origin:'https://other.test'})).status,403);
+assert.equal((await hosted('/api/transactions',row)).body.id,row.id);
+assert.equal((await hosted('/api/transactions')).status,200);
+assert.equal((await hosted('/api/logout',{})).body.signedIn,false);
+assert.equal((await hosted('/api/transactions')).status,401);
 console.log('provider routes ok');

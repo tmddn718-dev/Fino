@@ -94,8 +94,10 @@ async function upstream(url, options={}, badRequestStatus=502){
     throw fail(status === 429 ? 429 : [401,403].includes(status) ? 401 : status === 400 ? badRequestStatus : 502,
       status === 429 ? '요청이 많아요. 잠시 후 다시 시도해 주세요.' : '외부 서비스 설정이나 권한을 확인해 주세요.');
   }
-  if (response.status === 204) return null;
-  try { return await response.json(); }
+  try {
+    const raw = await response.text();
+    return raw ? JSON.parse(raw) : null;
+  }
   catch { throw fail(502,'외부 서비스의 응답을 읽지 못했어요.'); }
 }
 
