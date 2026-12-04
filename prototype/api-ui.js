@@ -99,7 +99,19 @@ const finoApi = {
     return {mime:file.type.split(';')[0],data:encoded.slice(encoded.indexOf(',')+1)};
   },
   canRecordVoice(){
-    return this.status.serverVoice && !!navigator.mediaDevices?.getUserMedia && !!window.MediaRecorder;
+    return this.status.serverVoice && typeof navigator.mediaDevices?.getUserMedia === 'function' && typeof window.MediaRecorder === 'function';
+  },
+  async transcribeVoice(audio, signal){
+    const formats = {m4a:'audio/mp4',mp4:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',webm:'audio/webm'};
+    const aliases = {'audio/x-m4a':'audio/mp4','audio/m4a':'audio/mp4','video/mp4':'audio/mp4','audio/mp3':'audio/mpeg','audio/x-wav':'audio/wav','application/ogg':'audio/ogg','video/webm':'audio/webm'};
+    const declared = audio.type.split(';')[0].trim();
+    const mime = aliases[declared] || (declared && declared !== 'application/octet-stream' ? declared : formats[audio.name?.split('.').pop()?.toLowerCase()]);
+    if (!audio.size || audio.size > 1400000 || !Object.values(formats).includes(mime)){
+      throw new DOMException('1.4MB 이하의 M4A, MP3, WAV, OGG, WebM 음성을 선택해 주세요.','VoiceFileError');
+    }
+    const {data} = await this.filePayload(audio);
+    const {text} = await this.request('transcribe',{mime,data},signal);
+    return text;
   },
   async recordVoice(signal, onStart){
     if (signal.aborted) return '';
@@ -107,48 +119,50 @@ const finoApi = {
     let audio;
     try {
       if (signal.aborted) return '';
-      const mimeType = ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(type => MediaRecorder.isTypeSupported?.(type));
-      let recorder;
-      try { recorder = mimeType ? new MediaRecorder(stream,{mimeType}) : new MediaRecorder(stream); }
-      catch(error){
-        if (!mimeType || error.name !== 'NotSupportedError') throw error;
-        recorder = new MediaRecorder(stream);
-      }
-      const chunks = [];
-      const blob = await new Promise((resolve,reject) => {
+      const preferredType = ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(type => MediaRecorder.isTypeSupported?.(type));
+      const capture = mimeType => new Promise((resolve,reject) => {
+        const recorder = mimeType ? new MediaRecorder(stream,{mimeType}) : new MediaRecorder(stream);
+        const chunks = [];
         let timer;
         const finish = () => {
           if (recorder.state !== 'recording') return;
+          clearTimeout(timer);
+          timer = setTimeout(() => settle(new DOMException('녹음을 마치지 못했어요.','TimeoutError')),4000);
           try { recorder.stop(); }
-          catch(error){ cleanup(); reject(error); }
+          catch(error){ settle(error); }
         };
-        const cleanup = () => {
+        const settle = (error,blob) => {
           clearTimeout(timer);
           signal.removeEventListener('abort', cancel);
+          recorder.ondataavailable = recorder.onerror = recorder.onstop = null;
+          if (error) reject(error); else resolve(blob);
         };
-        const cancel = () => { cleanup(); finish(); resolve(null); };
+        const cancel = () => {
+          settle(null,null);
+          try { if (recorder.state === 'recording') recorder.stop(); } catch {}
+        };
         recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
-        recorder.onerror = () => { cleanup(); reject(new Error('녹음 중 문제가 생겼어요.')); };
+        recorder.onerror = event => settle(event.error || new Error('녹음 중 문제가 생겼어요.'));
         recorder.onstop = () => {
-          cleanup();
-          const type = (chunks[0]?.type || recorder.mimeType || mimeType || '').split(';')[0].trim();
-          resolve(new Blob(chunks,{type:['audio/x-m4a','audio/m4a','video/mp4'].includes(type) ? 'audio/mp4' : type}));
+          settle(null,new Blob(chunks,{type:chunks[0]?.type || recorder.mimeType || mimeType || ''}));
         };
         recorder.start();
         signal.addEventListener('abort', cancel, {once:true});
         timer = setTimeout(finish, 20000);
         onStart(finish);
       });
-      if (signal.aborted || !blob) return '';
-      if (!blob.size) throw new Error('녹음된 소리가 없어요. 다시 말해 주세요.');
-      audio = blob;
+      try { audio = await capture(preferredType); }
+      catch(error){
+        if (signal.aborted || !preferredType || error.name !== 'NotSupportedError') throw error;
+        audio = await capture();
+      }
+      if (signal.aborted || !audio) return '';
     } finally {
       stream.getTracks().forEach(track => track.stop());
     }
     onStart(null);
     if (signal.aborted) return '';
-    const {text} = await this.request('transcribe',await this.filePayload(audio),signal);
-    return text;
+    return this.transcribeVoice(audio,signal);
   },
 };
 

@@ -376,13 +376,14 @@ async function api(req,res,url,{hosted = false, requestOrigin = origin} = {}){
     }
     case 'POST /api/transcribe': {
       if (!serverVoice) throw fail(503,'서버 음성 인식이 연결되면 사용할 수 있어요.');
-      const media = mediaPart(await body(req,2_000_000),['audio/webm','audio/mp4','audio/wav','audio/ogg'],1_450_000);
+      const formats = {'audio/webm':'webm','audio/mp4':'mp4','audio/wav':'wav','audio/ogg':'ogg','audio/mpeg':'mp3'};
+      const media = mediaPart(await body(req,2_000_000),Object.keys(formats),1_450_000);
       if (groqVoiceKey){
         // Groq 무료 Whisper. 실패하면 아래 Gemini 경로로 넘어간다.
         try {
           const form = new FormData();
           form.set('model','whisper-large-v3-turbo'); form.set('language','ko'); form.set('temperature','0');
-          form.set('file', new Blob([Buffer.from(media.inlineData.data,'base64')],{type:media.inlineData.mimeType}), 'voice.' + media.inlineData.mimeType.split('/')[1]);
+          form.set('file', new Blob([Buffer.from(media.inlineData.data,'base64')],{type:media.inlineData.mimeType}), 'voice.' + formats[media.inlineData.mimeType]);
           const heard = await upstream(groqBase + '/audio/transcriptions',{
             method:'POST',headers:{Authorization:'Bearer ' + groqVoiceKey},body:form,
           });

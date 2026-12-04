@@ -172,6 +172,7 @@ assert.equal((await request('/api/decisions',{id:'x',rate:'great'})).status,400)
 assert.equal((await stranger('/api/decisions')).body.decisions.length,0);
 geminiResult = {text:'십오만 원'};
 assert.equal((await request('/api/transcribe',{mime:'audio/webm',data:'YQ=='})).body.text,'십오만 원');
+assert.equal((await request('/api/transcribe',{mime:'audio/mpeg',data:'YQ=='})).body.text,'십오만 원');
 
 await request('/api/login',{email:'user@example.com',password:'test-password'});
 assert.equal((await request('/api/transactions')).status,200);

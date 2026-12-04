@@ -1750,17 +1750,25 @@ async function voiceListen(input = preferredVoiceInput()){
     voiceStop();
     voiceSet('error', {reply:voiceCaptureError(code)});
   };
-  capture.timer = setTimeout(() => fail('NotAllowedError'),15000);
+  capture.timer = setTimeout(() => {
+    if (voice.capture === capture && voice.state === 'connecting'){
+      voiceSet('connecting', {voiceMessage:'마이크 권한 응답을 기다리고 있어요. 응답이 없으면 녹음 파일이나 채팅으로 이어가 주세요.'});
+    }
+  },12000);
   if (input === 'server'){
     try {
       const text = await serviceApi().recordVoice(capture.controller.signal, stop => {
         if (voice.capture !== capture) return;
         clearTimeout(capture.timer);
         capture.stop = stop;
-        voiceSet(stop ? 'listening' : 'transcribing');
+        voiceSet(stop ? 'listening' : 'transcribing', {voiceMessage:''});
       });
       voiceHeard(capture, text);
-    } catch(error){ fail(error.name); }
+    } catch(error){
+      if (error.name === 'VoiceFileError' && voice.capture === capture){
+        voiceStop(); voiceSet('error', {reply:error.message});
+      } else fail(error.name);
+    }
     return;
   }
 
@@ -1775,7 +1783,7 @@ async function voiceListen(input = preferredVoiceInput()){
       if (voice.capture !== capture) return;
       clearTimeout(capture.timer);
       capture.timer = setTimeout(() => { if (voice.capture === capture) capture.stop(); },20000);
-      voiceSet('listening');
+      voiceSet('listening', {voiceMessage:''});
     };
     rec.onresult = event => {
       if (voice.capture !== capture) return;
@@ -1788,6 +1796,20 @@ async function voiceListen(input = preferredVoiceInput()){
     rec.onend = () => voiceHeard(capture, heard);
     rec.start();
   } catch(error){ fail(error.name); }
+}
+
+async function voiceUseFile(file){
+  const api = serviceApi();
+  if (!file || !voice.on || !api?.status.serverVoice) return;
+  voiceStop();
+  const capture = voice.capture = {controller:new AbortController()};
+  voiceSet('transcribing', {input:'file', text:'', reply:'', spoken:'', amounts:[], voiceMessage:''});
+  try { voiceHeard(capture, await api.transcribeVoice(file,capture.controller.signal)); }
+  catch(error){
+    if (voice.capture !== capture) return;
+    voiceStop();
+    voiceSet('error', {reply:error.name === 'VoiceFileError' ? error.message : '파일에서 말한 내용을 읽지 못했어요. 다른 녹음이나 채팅으로 이어가 주세요.'});
+  }
 }
 
 function voicePlay(){
@@ -1829,12 +1851,13 @@ async function voiceSend(){
   if (!answer) return voiceSet('error', {reply:'답변을 받지 못했어요. 읽힌 문장을 채팅으로 가져가서 다시 보낼 수 있어요.'});
   const spoken = VOICE.speakable(answers.map(speechOf).join(' '), answers.some(c => c.ui || c.advice || c.record) || !!S.flow, answers.some(c => c.advice) ? 3 : 2);
   voiceSet('idle', {reply:answers.map(c => c.text).filter(Boolean).join(' '), spoken});
-  voicePlay();
+  if (globalThis.navigator?.userActivation?.isActive !== false) voicePlay();
 }
 function voiceView(){
   const st = voice.state, working = ['connecting','transcribing','processing'].includes(st);
   const [icon, label] = st === 'listening' ? ['stop','녹음 끝내기'] : st === 'speaking' ? ['stop','답변 멈추기'] : ['mic', st === 'idle' && !voice.reply ? '말하기' : '다시 말하기'];
-  const canSwitch = st === 'error' && (voice.input === 'server' ? voiceRecognizer() : serviceApi()?.canRecordVoice?.());
+  const canSwitch = st === 'error' && voice.input !== 'file' && (voice.input === 'server' ? voiceRecognizer() : serviceApi()?.canRecordVoice?.());
+  const canChooseFile = serviceApi()?.status.serverVoice && ['connecting','idle','error'].includes(st);
   const playback = st === 'idle' && voice.spoken && globalThis.speechSynthesis && globalThis.SpeechSynthesisUtterance;
   return `<section class="voice-mode" role="dialog" aria-modal="true" aria-labelledby="voice-h">
     <header class="voice-head"><span aria-hidden="true"></span><h2 id="voice-h" tabindex="-1">피노 음성 상담</h2><button type="button" class="icon-btn" data-act="voice-end" aria-label="음성 상담 닫기">${ic('close')}</button></header>
@@ -1846,13 +1869,14 @@ function voiceView(){
       ${st === 'confirm' ? `<div class="voice-review">${voice.amounts.length ? `<p>들은 금액 <strong>${voice.amounts.map(won).join(', ')}</strong></p>` : ''}<button type="button" class="primary" data-act="voice-yes">${voice.amounts.length ? '금액 확인하고 보내기' : '질문 보내기'}</button></div>` : ''}
       ${voice.reply ? `<p class="voice-reply">${esc(voice.reply)}</p>` : ''}
       ${canSwitch ? `<button type="button" class="soft" data-act="voice-switch">${voice.input === 'server' ? '브라우저 음성으로 다시 시도' : '서버 음성으로 다시 시도'}</button>` : ''}
+      ${canChooseFile ? '<input id="voice-file" class="file-hidden" type="file" accept="audio/*,.m4a,.mp4,.webm,.ogg" tabindex="-1" aria-hidden="true"><button type="button" class="soft" data-act="voice-file">녹음 파일로 질문하기</button>' : ''}
       ${voice.voiceMessage ? `<p class="sub" role="status">${esc(voice.voiceMessage)}</p>` : ''}
       ${playback ? `<button type="button" class="soft" data-act="voice-play">답변 듣기</button>` : ''}</div>
     <div class="voice-controls">
       <div class="vc"><button type="button" class="icon-btn round" data-act="voice-chat" aria-label="${['confirm','error'].includes(st) && voice.text ? '채팅에서 문장 고치기' : '채팅에서 보기'}">${ic('keyboard')}</button><span>${['confirm','error'].includes(st) && voice.text ? '문장 고치기' : '채팅에서 보기'}</span></div>
       <div class="vc"><button type="button" class="icon-btn round main" data-act="voice-toggle" aria-label="${label}" ${working ? 'disabled' : ''}>${ic(icon)}</button><span>${working ? '잠시만요' : label}</span></div>
     </div>
-    <p class="sub voice-note">${st === 'connecting' ? '권한 요청이 뜨면 마이크를 허용해 주세요.' : st === 'listening' ? '말을 마치면 ‘녹음 끝내기’를 눌러 주세요.' : '받아쓴 문장을 확인한 뒤 질문을 보낼 수 있어요.'}${(voice.input === 'server' || (!voice.input && serviceApi()?.canRecordVoice?.())) ? ' 녹음은 서버에서 글로 바뀌어요.' : ''}</p></section>`;
+    <p class="sub voice-note">${st === 'connecting' ? '권한 요청이 뜨면 마이크를 허용해 주세요.' : st === 'listening' ? '말을 마치면 ‘녹음 끝내기’를 눌러 주세요.' : '받아쓴 문장을 확인한 뒤 질문을 보낼 수 있어요.'}${(voice.input === 'server' || voice.input === 'file' || canChooseFile) ? ' 녹음과 선택한 파일은 서버에서 글로 바뀌어요.' : ''}</p></section>`;
 }
 function ai(){
   const spending = pinoSpending();
@@ -2782,11 +2806,15 @@ const ACTS = {
   'voice-open': () => { voice.on = true; voiceListen(); $('#voice-h')?.focus(); },
   'voice-yes': voiceSend,
   'voice-play': voicePlay,
+  'voice-file': () => {
+    if (voice.state === 'connecting'){ voiceStop(); voiceSet('idle', {voiceMessage:''}); }
+    $('#voice-file')?.click();
+  },
   'voice-switch': () => voiceListen(voice.input === 'server' ? 'browser' : 'server'),
   'voice-toggle': () => {
     if (voice.state === 'listening') voice.capture?.stop?.();
     else if (voice.state === 'speaking'){ voiceStop(); voiceSet('idle'); }
-    else if (!['connecting','transcribing','processing'].includes(voice.state)) voiceListen(voice.input || undefined);
+    else if (!['connecting','transcribing','processing'].includes(voice.state)) voiceListen(voice.input === 'file' ? undefined : voice.input || undefined);
   },
   'chat-photo': () => $('#chat-photo')?.click(),
   'photo-yes': b => { const c = S.chat[+b.dataset.id]?.check; if (!c) return; c.state = 'ok'; S.chat.push({who:'user', text:'맞아요', t:Date.now()}); startAdvice(c.price, c.name); render(); },
@@ -2951,6 +2979,7 @@ document.addEventListener('change', ev => {
     else Notification.requestPermission().then(r => { if (r !== 'granted'){ S.prefs.device = false; el.checked = false; say('브라우저에서 알림을 허용해 주세요.'); } });
   }
   if (el.id === 'chat-photo'){ const f = el.files[0]; el.value = ''; chatPhoto(f); return; }
+  if (el.id === 'voice-file'){ const file = el.files[0]; el.value = ''; voiceUseFile(file); return; }
   if (el.id === 'photo'){
     const f = el.files[0]; if (!f) return;
     if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > 10 * 1024 * 1024){ alert('PNG·JPG·WEBP, 10MB 이하 이미지를 골라 주세요.'); el.value=''; return; }
