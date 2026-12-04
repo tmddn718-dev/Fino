@@ -115,8 +115,9 @@ const llmModel = process.env.LLM_MODEL?.trim();
 const llmKey = process.env.LLM_API_KEY?.trim();
 const llmLocal = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(llmBase ?? '');   // 로컬 모델 외에는 키가 있어야 켠다
 const llmName = llmBase && llmModel && (llmKey || llmLocal) ? 'openai-compatible' : geminiKey ? 'gemini' : 'local';
-const groqVoice = llmName === 'openai-compatible' && /^https:\/\/api\.groq\.com(?:\/|$)/.test(llmBase);
-const serverVoice = !!geminiKey || groqVoice;
+const groqVoiceKey = process.env.GROQ_TRANSCRIPTION_API_KEY?.trim() ||
+  (llmName === 'openai-compatible' && /^https:\/\/api\.groq\.com(?:\/|$)/.test(llmBase) ? llmKey : undefined);
+const serverVoice = !!(geminiKey || groqVoiceKey);
 async function llm({system, user, json = false, toolList = {}}){
   try {
     if (llmName === 'openai-compatible'){
@@ -307,15 +308,20 @@ async function api(req,res,url,{hosted = false, requestOrigin = origin} = {}){
     case 'POST /api/transcribe': {
       if (!serverVoice) throw fail(503,'서버 음성 인식이 연결되면 사용할 수 있어요.');
       const media = mediaPart(await body(req,2_000_000),['audio/webm','audio/mp4','audio/wav','audio/ogg'],1_450_000);
-      if (groqVoice){
+      if (groqVoiceKey){
         // Groq 무료 Whisper. 실패하면 아래 Gemini 경로로 넘어간다.
         try {
           const form = new FormData();
           form.set('model','whisper-large-v3-turbo'); form.set('language','ko'); form.set('temperature','0');
           form.set('file', new Blob([Buffer.from(media.inlineData.data,'base64')],{type:media.inlineData.mimeType}), 'voice.' + media.inlineData.mimeType.split('/')[1]);
-          const heard = await upstream(llmBase + '/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer ' + llmKey},body:form});
+          const heard = await upstream('https://api.groq.com/openai/v1/audio/transcriptions',{
+            method:'POST',headers:{Authorization:'Bearer ' + groqVoiceKey},body:form,
+          });
           if (typeof heard?.text === 'string' && heard.text.trim()) return {text:heard.text.trim().slice(0,200)};
-        } catch {}
+          throw fail(502,'음성을 인식하지 못했어요.');
+        } catch (error) {
+          if (!geminiKey) throw error;
+        }
       }
       const response = await gemini([{text:'첨부한 발화를 그대로 받아쓰세요. 숫자나 날짜를 추측하지 말고 설명 없이 받아쓴 내용만 출력하세요.'},media]);
       const transcript = modelText(response);
