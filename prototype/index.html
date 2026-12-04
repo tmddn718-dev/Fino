@@ -229,6 +229,8 @@ input[type=file]{width:100%;font:inherit;min-height:44px}
 .check>span:first-child{display:grid;gap:2px}.check>span:first-child>b{font-weight:600}
 .check>span{flex:1}
 .tx-in{color:var(--ok)}
+.adv-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.adv-list li{position:relative;padding-left:14px}.adv-list li::before{content:"";position:absolute;left:2px;top:.7em;width:4px;height:4px;border-radius:50%;background:var(--text-2)}.adv-note{margin-top:12px}
+.empty{display:grid;justify-items:center;gap:8px;text-align:center;padding:32px 20px}.empty h2{margin:0;font-size:1.0625rem}.empty .sub{max-width:28ch;margin-bottom:8px}.empty .btn{width:100%}.empty-pino .pino{width:88px;height:88px;object-fit:contain;display:block}
 .new-dot{width:8px;height:8px;border-radius:50%;background:var(--err);flex:none}
 .option{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;min-height:72px;padding:14px 18px;margin-top:8px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border)}
 .option span{font-weight:400;font-size:.8125rem;color:var(--text-2)}
@@ -1290,7 +1292,7 @@ const reviewEntry = () => pendingReviews().length ? `<a class="todo-row" href="#
 function review(){
   const list = pendingReviews(), r = S.review, d = list.find(x => x.id === r?.id) || list[0];
   const head = header('지난 소비 돌아보기', {back:'#home'});
-  if (!d) return `${head}<div class="stack"><section class="card"><p>돌아볼 소비가 없어요.</p><a class="btn block" href="#home">홈으로</a></section></div>`;
+  if (!d) return `${head}<div class="stack"><section class="card empty"><div class="empty-pino" aria-hidden="true">${pino('md')}</div><h2>돌아볼 소비가 없어요</h2><p class="sub">소비를 정하면 여기서 되돌아볼 수 있어요.</p><a class="btn block" href="#home">홈으로</a></section></div>`;
   const st = r?.id === d.id ? r : {id:d.id, outcome:null, rating:null, reason:null, ask:false};
   const opt = (act, key, label, cur) => `<button type="button" class="soft ${cur === key ? 'on' : ''}" data-act="${act}" data-v="${key}" aria-pressed="${cur === key}">${label}</button>`;
   const rows = [
@@ -1419,11 +1421,16 @@ const adviceBasis = f => dl([
   ['금융 목표', S.goals.map(g => esc(g.name)).join(', ') || '없음'], ['소비 흐름', `${f.trend.label} · ${modeLabel()}`],
   ['이전에 이야기한 기준', f.memory ? esc(f.memory.text) : '관련 기억 없음'],
 ]);
+// 판단 문장은 배지로 이미 보여 주므로 뺀 나머지를 한 문장씩 나눠 읽기 쉽게 보여 준다(마지막 안내 문장은 작게).
+function adviceLines(f){
+  const [, ...rest] = adviceText(f).split(/(?<=\.)\s+/), note = rest.pop();
+  return `<ul class="adv-list">${rest.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${note ? `<p class="sub adv-note">${esc(note)}</p>` : ''}`;
+}
 function advicePart(msg){
   const f = adviceFacts(msg.advice.price, msg.advice.name), [tone, label] = VERDICT[f.verdict];
   const pct = v => f.a0 > 0 ? Math.max(0, Math.min(100, Math.round(v / f.a0 * 100))) : 0;
   const bar = (t, v, per, cls) => `<div class="cmp"><div class="row"><span>${t}</span><strong>${per === null ? '표시 불가' : '하루 약 ' + won(per)}</strong></div><div class="cmp-track" aria-hidden="true"><i class="${cls}" style="width:${pct(v)}%"></i></div></div>`;
-  return `<p class="adv-verdict">${badge(tone, label.replace(/요\.$/, '요'))}</p><p>${esc(adviceText(f))}</p>
+  return `<p class="adv-verdict">${badge(tone, label.replace(/요\.$/, '요'))}</p>${adviceLines(f)}
     <div class="cmp-group">${bar('구매 전', f.a0, f.per0, 'before')}${bar('구매 후', Math.max(0, f.a1), f.per1, f.a1 < 0 ? 'warn' : 'after')}</div>
     <details><summary>피노가 이렇게 생각한 이유</summary>${adviceBasis(f)}<p class="sub">금액은 앱의 금융 계산 결과이고, 기억은 직접 알려 주신 내용만 써요.</p></details>`;
 }
@@ -2162,7 +2169,7 @@ function alerts(){
   const sev = {err:['err','중요'], warn:['warn','확인'], ok:['ok','완료'], '':['','안내']};
   return `${header('알림', {back:'#home', right: S.notes.some(n=>!n.read) ? '<button data-act="read-all">모두 읽음</button>' : ''})}
     ${S.notes.length ? `<section class="card"><ul class="rows">${S.notes.map((n,i)=>`<li><a class="navrow" href="${n.href}" data-act="read" data-id="${i}"><span><span class="row" style="justify-content:flex-start;gap:8px">${badge(...sev[n.sev])}${n.read?'':'<i class="new-dot" role="img" aria-label="새 알림"></i>'}</span><h3 style="margin-top:4px">${esc(n.title)}</h3><span class="sub">${esc(n.body)}</span></span>${ic('chev')}</a></li>`).join('')}</ul></section>`
-    : '<section class="card"><h2>알림이 없어요</h2><p class="sub">확인할 일이 생기면 여기에 모여요.</p></section>'}`;
+    : `<section class="card empty"><div class="empty-pino" aria-hidden="true">${pino('md')}</div><h2>알림이 없어요</h2><p class="sub">확인할 일이 생기면 여기에 모여요.</p></section>`}`;
 }
 
 /* ---------- 설정·연결 관리 ---------- */
