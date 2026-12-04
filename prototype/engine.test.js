@@ -169,7 +169,7 @@ location.hash = '#ai';
 vm.runInContext('render()', context);
 const startHtml = elements.main.innerHTML;
 assert.match(startHtml, /지금 사면 생활비가 얼마나 남을까요\?[\s\S]*사고 싶은 물건과 가격을 알려 주세요/);
-assert.match(startHtml, /18만 원짜리 운동화 사도 될까\?[\s\S]*월급날까지 얼마까지 쓸 수 있어\?[\s\S]*최근 소비 흐름을 알려줘/);
+assert.match(startHtml, /새 운동화를 사고 싶어[\s\S]*월급날까지 얼마까지 쓸 수 있어\?[\s\S]*최근 소비 흐름을 알려줘/);
 assert.match(startHtml, /placeholder="피노에게 물어보세요"/);
 assert.match(startHtml, /aria-label="피노의 기억"|^(?![\s\S]*피노의 기억)/);   // 서버 미연결이면 기억 버튼 자체가 없다
 assert.match(elements.main.innerHTML, /소비 흐름 · 지출 감소/);
@@ -261,6 +261,13 @@ run('S.askPrice = null');
 assert.deepEqual(run("buyIntent('이번 주에 외식 한 번 더 해도 될까?')"), {price:null, name:'외식'});
 assert.deepEqual(run("buyIntent('18만 원짜리 운동화 사도 될까?')"), {price:180000, name:'운동화'});
 assert.strictEqual(run("buyIntent('오늘 날씨 어때?')"), null);
+run('S = seed(); S.event.status = "none"');
+compose('새 운동화를 사고 싶어');
+assert.match(elements.main.innerHTML, /새 운동화 비용은 얼마 정도로 생각하고 있나요[\s\S]*비교용 가격[\s\S]*60,000원으로 비교하기/);
+assert.strictEqual(run("buyIntent('이번 달에 10만 원 저축하고 싶어')"), null);
+assert.strictEqual(run("buyIntent('10만 원이나 15만 원')?.multiple"), true);
+compose('가격은 18만 5천 원이에요.');
+assert.deepEqual(run('S.chat.at(-1).advice'), {name:'새 운동화', price:185000});
 run("S = seed()");
 
 let hold, stored, captured, clickSuppressed = false;
@@ -512,3 +519,36 @@ assert.equal(run('S.mode'), 'manual');
 
 console.log('engine ok');
 
+(async () => {
+  Object.assign(context,{AbortController, setTimeout, clearTimeout});
+  elements['#composer'] = {};
+  location.hash = '#ai';
+  let capturedAudio;
+  context.finoApi = {
+    status:{}, canRecordVoice:() => true,
+    recordVoice:(_signal, start) => new Promise(resolve => {
+      capturedAudio = resolve;
+      start(() => { start(null); resolve('운동화를 사고 싶어요. 가격은 18만 5천원이에요.'); });
+    }),
+  };
+  run('S = seed(); voice.on = true; render()');
+  const capture = run('voiceListen()');
+  assert.equal(run('voice.state'), 'listening');
+  run("ACTS['voice-toggle']()");
+  await capture;
+  assert.equal(run('voice.state'), 'confirm');
+  assert.deepEqual(Array.from(run('voice.amounts')), [185000]);
+  assert.equal(run('S.chat.length'), 0);
+  await run('voiceSend()');
+  assert.equal(run('S.chat.at(-1).advice.price'), 185000);
+  assert.equal(run('voice.state'), 'idle');
+  assert.doesNotMatch(run('voice.spoken'), /185,000|185000/);
+
+  const canceled = run('voiceListen()');
+  run('voiceEnd()');
+  capturedAudio('또 하나 사고 싶어요');
+  await canceled;
+  assert.equal(run('voice.on'), false);
+  assert.equal(run('S.chat.length'), 2);
+  console.log('voice conversation ok');
+})().catch(error => { console.error(error); process.exitCode = 1; });

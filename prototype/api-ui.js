@@ -1,12 +1,13 @@
 'use strict';
 
 const finoApi = {
-  status:{}, calendar:[], calendarLoaded:false, txPending:null, recorder:null,
-  async request(path, data){
+  status:{}, calendar:[], calendarLoaded:false, txPending:null,
+  async request(path, data, signal){
     const options = data === undefined ? {} : {
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),
     };
-    const response = await fetch('/api/' + path,{...options,signal:AbortSignal.timeout(22000)});
+    const timeout = AbortSignal.timeout(22000);
+    const response = await fetch('/api/' + path,{...options,signal:signal ? AbortSignal.any?.([signal, timeout]) ?? signal : timeout});
     if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('FINO API 서버를 확인해 주세요.');
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || '요청을 완료하지 못했어요.');
@@ -88,59 +89,46 @@ const finoApi = {
     });
     return {mime:file.type.split(';')[0],data:encoded.slice(encoded.indexOf(',')+1)};
   },
-  // 음성은 숫자를 잘못 들을 수 있다. 자동으로 보내지 않고, 금액이 들렸으면 사용자가 맞다고 해야 보낼 수 있다.
-  heard(button, text){
-    const form = button.form, input = form?.elements.q, note = $('#pino-api-message');
-    if (!input?.isConnected) return;
-    input.value = text; input.focus(); input.dispatchEvent(new Event('input',{bubbles:true}));
-    const found = VOICE.amounts(text), send = form.querySelector('button:last-child');
-    send.disabled = found.length > 0;
-    if (!note) return;
-    note.innerHTML = found.length
-      ? `금액을 <strong>${found.map(n => n.toLocaleString('ko-KR') + '원').join(', ')}</strong>으로 들었어요. 맞나요? <button type="button" class="soft" data-act="api-voice-yes">맞아요</button> <button type="button" class="soft" data-act="api-voice-no">다시 말할게요</button>`
-      : '이렇게 들었어요. 맞는지 확인하고 보내기를 눌러 주세요.';
+  canRecordVoice(){
+    return this.status.serverVoice && !!navigator.mediaDevices?.getUserMedia && !!window.MediaRecorder;
   },
-  async record(button){
-    if (this.speech){ this.speech.stop(); return; }
-    if (this.recorder?.state === 'recording'){
-      this.recorder.stop();
-      return;
-    }
-    // 무료 경로: 브라우저 내장 음성 인식(서버·키 불필요). 없으면 녹음 후 서버 받아쓰기.
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (Recognition){
-      const rec = this.speech = new Recognition();
-      rec.lang = 'ko-KR'; rec.interimResults = false; rec.maxAlternatives = 1;
-      button.classList.add('listening'); button.setAttribute('aria-label','듣는 중, 누르면 멈춰요');
-      rec.onresult = event => this.heard(button, event.results[0][0].transcript.slice(0,200));
-      rec.onerror = () => { const note = $('#pino-api-message'); if (note) note.textContent = '음성을 인식하지 못했어요. 텍스트로 입력해 주세요.'; };
-      rec.onend = () => { this.speech = null; if (button.isConnected){ button.classList.remove('listening'); button.setAttribute('aria-label','음성 입력'); } };
-      rec.start();
-      return;
-    }
-    if (!this.status.serverVoice || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('이 환경에서는 텍스트로 질문해 주세요.');
+  async recordVoice(signal, onStart){
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    let audio;
     try {
-      if (!button.isConnected) { stream.getTracks().forEach(track => track.stop()); return; }
+      if (signal.aborted) return '';
       const mimeType = ['audio/webm','audio/mp4','audio/ogg'].find(type => MediaRecorder.isTypeSupported(type));
-      if (!mimeType) throw new Error('지원하는 녹음 형식이 없어요.');
-      const recorder = this.recorder = new MediaRecorder(stream,{mimeType});
+      if (!mimeType) throw new Error('이 브라우저에서 녹음할 수 없어요.');
+      const recorder = new MediaRecorder(stream,{mimeType,audioBitsPerSecond:64000});
       const chunks = [];
-      recorder.ondataavailable = event => chunks.push(event.data);
-      recorder.onstop = () => {
-        stream.getTracks().forEach(track => track.stop());
-        this.recorder = null;
-        button.classList.remove('listening'); button.setAttribute('aria-label','음성 입력');
-        if (!button.isConnected) return;
-        this.action(button, async () => {
-          const {text} = await this.request('transcribe',await this.filePayload(new Blob(chunks,{type:mimeType})));
-          this.heard(button, text);
-        });
-      };
-      recorder.start();
-      button.classList.add('listening'); button.setAttribute('aria-label','녹음 끝내기');
-      setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); },12000);
-    } catch(error){ stream.getTracks().forEach(track => track.stop()); throw error; }
+      const blob = await new Promise((resolve,reject) => {
+        let timer;
+        const finish = () => { if (recorder.state === 'recording') recorder.stop(); };
+        const cleanup = () => {
+          clearTimeout(timer);
+          signal.removeEventListener('abort', cancel);
+        };
+        const cancel = () => { cleanup(); finish(); resolve(null); };
+        recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+        recorder.onerror = () => { cleanup(); reject(new Error('녹음 중 문제가 생겼어요.')); };
+        recorder.onstop = () => {
+          cleanup();
+          resolve(new Blob(chunks,{type:recorder.mimeType || mimeType}));
+        };
+        recorder.start();
+        signal.addEventListener('abort', cancel, {once:true});
+        timer = setTimeout(finish, 12000);
+        onStart(finish);
+      });
+      if (signal.aborted || !blob) return '';
+      if (!blob.size) throw new Error('녹음된 소리가 없어요. 다시 말해 주세요.');
+      audio = blob;
+    } finally {
+      stream.getTracks().forEach(track => track.stop());
+    }
+    onStart(null);
+    const {text} = await this.request('transcribe',await this.filePayload(audio),signal);
+    return text;
   },
 };
 
@@ -176,13 +164,10 @@ document.addEventListener('click',event => {
       api.calendar = []; api.calendarLoaded = false; api.txPending = null;
       S = seed(); O.step = 0; render();
     },
-    'api-voice':() => api.record(button),
-    'api-voice-yes':() => { const f = $('#composer'); f.querySelector('button:last-child').disabled = false; $('#pino-api-message').textContent = '확인했어요. 보내기를 눌러 주세요.'; },
-    'api-voice-no':() => { const f = $('#composer'); f.elements.q.value = ''; f.querySelector('button:last-child').disabled = false; $('#pino-api-message').textContent = '다시 말하거나 직접 입력해 주세요.'; },
     'api-read-answer':() => {
       const message = S.chat[Number(button.dataset.id)];
       if (!message || !window.speechSynthesis) throw new Error('이 환경에서는 화면에서 답변을 읽어 주세요.');
-      const speech = new SpeechSynthesisUtterance(VOICE.speakable(message.text,!!message.ui || !!message.advice));
+      const speech = new SpeechSynthesisUtterance(VOICE.speakable(speechOf(message),!!message.ui || !!message.advice));
       VOICE.pinoVoice(speech,speechSynthesis.getVoices());
       speechSynthesis.cancel(); speechSynthesis.speak(speech);
     },
@@ -201,7 +186,6 @@ document.addEventListener('click',event => {
   if (operations[button.dataset.act]) api.action(button,operations[button.dataset.act]);
 });
 addEventListener('hashchange',() => {
-  if (finoApi.recorder?.state === 'recording') finoApi.recorder.stop();
   window.speechSynthesis?.cancel();
 });
 finoApi.init();
