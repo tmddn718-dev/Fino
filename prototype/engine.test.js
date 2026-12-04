@@ -146,8 +146,8 @@ location.hash = '#home'; vm.runInContext("S.event.status='none'; render()", cont
 assert.doesNotMatch(elements.main.innerHTML, /지난 소비 돌아보기/);
 // 신규 사용자(직접 입력, 기록 없음): 임의 잔액 없이 환영 화면과 기본 블루 피노
 vm.runInContext("S.mode='manual'; S.tx=[]; S.goals=[]; S.money.cash=0; render()", context);
-assert.match(elements.main.innerHTML, /사기 전에, 피노에게\.[\s\S]*지금 사도 괜찮을지 함께 알아봐요\.[\s\S]*피노 체험하기[\s\S]*내 금융 정보 설정하기/);
-assert.doesNotMatch(elements.main.innerHTML, /남은 생활비/);
+assert.match(elements.main.innerHTML, /월급날까지 얼마를 쓸 수 있을까요\?[\s\S]*href="#edit">내 생활비 설정하기/);
+assert.doesNotMatch(elements.main.innerHTML, /class="money"/);
 assert.match(elements.main.innerHTML, /안녕하세요! 저는 피노예요/);
 assert.match(elements.main.innerHTML, /data-pino-color="#365DC9"/);
 vm.runInContext("S = seed(); S.event.status='none'", context);
@@ -168,9 +168,9 @@ assert.strictEqual(location.hash, 'ai');
 location.hash = '#ai';
 vm.runInContext('render()', context);
 const startHtml = elements.main.innerHTML;
-assert.match(startHtml, /이거, 지금 사도 될까\?[\s\S]*사고 싶은 걸 보여주거나 말해 주세요\.[\s\S]*내 생활비와 소비 습관을 보고 알려드릴게요\./);
-assert.match(startHtml, /사진으로 물어보기[\s\S]*말로 물어보기[\s\S]*18만 원짜리 운동화 사도 될까\?[\s\S]*이번 주에 외식 한 번 더 해도 될까\?[\s\S]*이번 달에 여행 가도 괜찮을까\?/);
-assert.match(startHtml, /placeholder="사고 싶은 걸 이야기해 주세요"/);
+assert.match(startHtml, /지금 사면 생활비가 얼마나 남을까요\?[\s\S]*사고 싶은 물건과 가격을 알려 주세요/);
+assert.match(startHtml, /18만 원짜리 운동화 사도 될까\?[\s\S]*월급날까지 얼마까지 쓸 수 있어\?[\s\S]*최근 소비 흐름을 알려줘/);
+assert.match(startHtml, /placeholder="피노에게 물어보세요"/);
 assert.match(startHtml, /aria-label="피노의 기억"|^(?![\s\S]*피노의 기억)/);   // 서버 미연결이면 기억 버튼 자체가 없다
 assert.match(elements.main.innerHTML, /소비 흐름 · 지출 감소/);
 assert.strictEqual(widget.innerHTML,'');
@@ -473,8 +473,8 @@ const A2 = require('./a2ui.js'), offer = q => run(`taskOffer(${JSON.stringify(q)
 let o = offer('월급날 전에 생활비가 부족해질 것 같으면 알려줘');
 assert.match(o.text, /좋아요! 남은 생활비를 살펴보고 하루에 쓸 수 있는 돈이 줄어들면 알려드릴게요\./);
 assert.ok(A2.validate(o.ui).ok);
-assert.deepEqual(o.ui.actions.map(a => a.label), ['피노에게 맡기기', '괜찮아요']);
-assert.match(offer('다음 달 월급 전에 송금해줘 알려줘').text, /직접 승인해야 해요/);
+assert.deepEqual(o.ui.actions.map(a => a.label), ['확인 조건 보기', '괜찮아요']);
+assert.match(offer('다음 달 월급 전에 송금해줘 알려줘').text, /송금·결제·가입은 지원하지 않아요/);
 assert.strictEqual(offer('오늘 날씨 어때?'), null);
 assert.match(offer('이번 달에는 조금 아껴야겠다').text, /남은 생활비/);
 run("S.tasks.unshift({id:9, kind:'living', name:'생활비 부족하기 전에 알려주기', state:'active', runs:[]})");
@@ -495,10 +495,20 @@ assert.match(run("taskDetail(S.tasks[0], true)"), /피노가 확인하고 있어
 assert.match(run("S.tasks[0].state='paused'; const x = taskDetail(S.tasks[0]); S.tasks[0].state='active'; x"), /일시 중지[\s\S]*관리 다시 시작/);
 location.hash = '';
 const ns = run("location.hash='newtask?' + S.tasks[0].id; newTask()");
-assert.match(ns, /관리 설정[\s\S]*확인하는 정보[\s\S]*데이터 연결[\s\S]*알림 조건[\s\S]*확인 주기[\s\S]*관리 종료일[\s\S]*설정 저장하기[\s\S]*관리 일시 중지[\s\S]*그만 맡기기/);
+assert.match(ns, /관리 설정[\s\S]*확인하는 정보[\s\S]*데이터 연결[\s\S]*알림 조건[\s\S]*확인 주기[\s\S]*관리 종료일[\s\S]*변경 내용 확인하기[\s\S]*관리 일시 중지[\s\S]*그만 맡기기/);
 const nt = run("location.hash='newtask'; newTask()");
-assert.match(nt, /피노에게 일 맡기기[\s\S]*어떤 일을 챙겨드릴까요\?[\s\S]*placeholder="맡기고 싶은 일을 말해 주세요"[\s\S]*data-act="task-mic"[\s\S]*예: 생활비가 부족하면 알려줘[\s\S]*이런 일을 맡길 수 있어요[\s\S]*결제일 미리 챙기기[\s\S]*이미 맡긴 일[\s\S]*2개[\s\S]*체험 모드[\s\S]*맡기기 전에 관리 조건을 확인할 수 있어요/);
+assert.match(nt, /피노에게 일 맡기기[\s\S]*어떤 일을 챙겨드릴까요\?[\s\S]*맡길 수 있는 일[\s\S]*결제일 미리 챙기기[\s\S]*직접 요청하기[\s\S]*placeholder="예: 생활비가 부족하면 알려줘"[\s\S]*이미 맡긴 일[\s\S]*2개[\s\S]*체험 모드/);
 assert.doesNotMatch(nt, /전하기<\/button>|이미 맡긴 일[\s\S]*생활비 부족하기 전에/);   // 예전 '전하기' 버튼·혼재 목록 없음
 console.log('tasks ok');
+
+run('S = seed(); O.step = 0');
+assert.match(run('onboarding()'), /예시로 체험하기[\s\S]*내 정보로 시작하기/);
+run("saveOnboardingDraft(new Map([['cash','600000'],['essentials','100000'],['protectedFund','0'],['savings','0'],['irregular','0'],['days','10']])); O.rules = []; finishOnboarding(true)");
+assert.equal(run('available(S.money)'), 500000);
+assert.equal(run("S.tx.length + ':' + S.tasks.length + ':' + S.upcoming.length + ':' + S.cal"), '0:0:0:off');
+assert.match(run('onboarding()'), /홈으로 돌아가기/);
+run('finishOnboarding(false)');
+assert.equal(run('S.mode'), 'manual');
+
 console.log('engine ok');
 
