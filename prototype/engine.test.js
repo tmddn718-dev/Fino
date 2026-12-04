@@ -421,7 +421,7 @@ location.hash = '#tasks'; run('render()');
 let th = elements.main.innerHTML;
 assert.match(th, /제가 어떤 일을 챙기는지 살펴보세요\.[\s\S]*생활비부터 예정된 지출까지 챙겨드려요\./);
 assert.match(th, /가상 금융 정보로 체험 중[\s\S]*자동 관리 안내/);
-assert.match(th, /<h2>맡긴 일<\/h2>[\s\S]*생활비 부족 알림[\s\S]*하루 23,333원 사용 가능[\s\S]*예정된 지출 챙기기[\s\S]*피노에게 더 맡겨보세요[\s\S]*피노가 챙겨준 기록/);
+assert.match(th, /<h2>맡긴 일<\/h2>[\s\S]*생활비 챙기기[\s\S]*하루 23,333원 사용 가능[\s\S]*예정된 지출 챙기기[\s\S]*피노에게 더 맡겨보세요[\s\S]*피노가 챙겨준 기록/);
 assert.match(th, /캘린더 연결이 필요해요\.[\s\S]*href="#settings">캘린더 연결하기 ›/);
 assert.match(th, /저축 목표 챙기기[\s\S]*목표 달성이 어려워지면 알려드려요\.[\s\S]*소비 습관 챙기기[\s\S]*평소보다 많이 쓰면 알려드려요\./);
 assert.doesNotMatch(th, /확인이 필요해요<|캘린더 일정 변경 확인|급여 주기 생활비 점검|관리 내용 보기|실행 이력|금융 정보를 확인하고 알려드려요/);
@@ -460,7 +460,7 @@ assert.match(check('bill').title, /4일 뒤 카드 대금 380,000원/);
 // 맡기기: 승인 후에만 생성, 같은 일은 중복 생성 안 됨
 run("S = seed(); S.event.status='none'; S.tasks = []; S.records = []");
 location.hash = '#newtask?kind=spike'; run('render()');
-assert.match(elements.main.innerHTML, /평소보다 많이 쓸 때 알려주기[\s\S]*<legend>확인 일정<\/legend>[\s\S]*for="t-every">확인 주기[\s\S]*for="t-until">종료일[\s\S]*<legend>알림 설정<\/legend>[\s\S]*for="t-notify">알림을 받는 조건[\s\S]*for="t-via">알림 받는 곳/);
+assert.match(elements.main.innerHTML, /평소보다 많이 쓸 때 알려주기[\s\S]*<legend>알림 설정<\/legend>[\s\S]*for="t-notify">알림 조건[\s\S]*for="t-via">알림 방식[\s\S]*<legend>확인 일정<\/legend>[\s\S]*for="t-every">확인 주기[\s\S]*for="t-until">관리 종료일/);
 run("FORMS['task-form'](new Map([['kind','spike'],['every','매일'],['until','2026-12-31'],['notify','지출이 늘어났을 때'],['via','앱 안 알림']]))");
 assert.strictEqual(run('S.tasks.length'), 0);                                      // 시트에서 동의하기 전에는 시작하지 않는다
 run("S.approval.run()");
@@ -487,7 +487,15 @@ run("ACTS['cal-on']()");
 assert.strictEqual(run("S.tasks.find(t => t.kind==='upcoming').state"), 'active');
 assert.strictEqual(run("S.records[0].taskId"), 2);                                  // 다시 연결하면 바로 확인해 기록한다
 run("S.sheetTest = taskDetail(S.tasks[0])");
-assert.match(run('S.sheetTest'), /잠시 쉬어가기[\s\S]*그만 맡기기[\s\S]*상세 실행 로그/);
+const sh = run('S.sheetTest');
+assert.match(sh, /이렇게 챙겨드려요[\s\S]*확인 주기[\s\S]*\(설정값\)[\s\S]*알림 조건[\s\S]*피노가 챙겨준 기록[\s\S]*지금 확인하기|다시 확인하기/);
+assert.doesNotMatch(sh, /그만 맡기기|상세 실행 로그|확인할 범위|data-act="sheet-close">닫기</);   // 위험 동작·설정 6종은 기본 화면에 없다
+assert.match(sh, /aria-label="닫기"/); assert.match(sh, /체험 모드 · 자동 확인 연결 전/); assert.doesNotMatch(sh, /챙기는 중|관리 중/);
+assert.match(run("taskDetail(S.tasks[0], true)"), /피노가 확인하고 있어요[\s\S]*disabled/);
+assert.match(run("S.tasks[0].state='paused'; const x = taskDetail(S.tasks[0]); S.tasks[0].state='active'; x"), /일시 중지[\s\S]*관리 다시 시작/);
+location.hash = '';
+const ns = run("location.hash='newtask?' + S.tasks[0].id; newTask()");
+assert.match(ns, /관리 설정[\s\S]*확인하는 정보[\s\S]*데이터 연결[\s\S]*알림 조건[\s\S]*확인 주기[\s\S]*관리 종료일[\s\S]*설정 저장하기[\s\S]*관리 일시 중지[\s\S]*그만 맡기기/);
 console.log('tasks ok');
 console.log('engine ok');
 

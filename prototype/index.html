@@ -190,6 +190,27 @@ main a.primary.block.flow{position:static}
 .tk-offer .tk-title{margin-bottom:4px}
 .tk-plus{flex:none;display:grid;place-items:center;color:var(--link)}
 .tk-row:active,.tk-offer:active,.tk-add:active span{background:var(--subtle)}
+.td{display:flex;flex-direction:column;max-height:calc(100dvh - 48px - var(--safe-top) - var(--safe-bottom))}
+.td-grab{align-self:center;flex:none;width:36px;height:4px;border-radius:999px;background:var(--border);margin:-12px 0 8px}
+.td-top{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.td-top h2{margin:0;font-size:1.375rem;line-height:1.875rem;font-weight:700}
+.td-tools{display:flex;margin-right:-10px}.td-top .icon-btn svg{width:22px;height:22px}
+.td-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:16px;padding:8px 0 16px}
+.td-status{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 10px;border-radius:999px;background:var(--subtle);color:var(--text-2);font-size:.75rem;line-height:1.125rem;font-weight:600}
+.td-status svg{width:14px;height:14px;flex:none}.td-status.err{background:var(--err-bg);color:var(--err)}
+.td-msg{padding:16px;border-radius:16px;background:var(--primary-soft)}
+.td-msg.warn{background:var(--warn-bg)}.td-msg.err{background:var(--err-bg)}.td-msg.none{background:var(--subtle)}
+.td-msg .tk-bubble-row{align-items:flex-start}.td-msg-txt{flex:1;min-width:0}.td-msg p{margin:0}
+.td-head{font-size:1.125rem;line-height:1.625rem;font-weight:600}
+.td-msg .td-note{margin-top:4px;font-size:.875rem;line-height:1.375rem;color:var(--text-2)}
+.td-msg .td-meta{margin-top:8px;font-size:.75rem;line-height:1.125rem;color:var(--text-2)}
+.td-sec{margin:0 0 4px;font-size:1rem;line-height:1.5rem;font-weight:600}
+.td-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0;border-radius:0;border-top:1px solid var(--border);background:none;font-weight:400;text-align:left}
+.td-row svg{width:20px;height:20px;color:var(--text-2);flex:none}
+.td-foot{flex:none;display:grid;gap:8px;padding-top:4px}
+.td-foot .primary{min-height:52px;border-radius:12px;font-size:1rem}
+.td-cap{margin:0;text-align:center}
+.task-form-ro{clear:both}.task-form-fields.ctl{display:grid;gap:8px}
 .tk>details.tk-sec>summary{min-height:44px;display:flex;align-items:center;color:var(--text-2);font-size:.875rem}
 .sugg{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:96px;padding:14px;text-align:left;border:1px solid var(--border);border-radius:16px;background:var(--surface);font-weight:400}
 .sugg>strong{font-size:.9375rem;font-weight:700}
@@ -714,9 +735,9 @@ const seed = () => ({
     {id:2, kind:'upcoming', via:'앱 안 알림', name:'다가오는 지출 미리 챙기기', scope:'선택한 캘린더 읽기', every:'6시간마다', until:'2027-03-01', notify:'일정 추가·변경·취소', state:'limited', needsCal:true, last:'11.30 18:00 성공', runs:['12.01 00:00 실패 · 권한 만료','11.30 18:00 성공']},
   ],
   records: [
-    {id:1, taskId:1, kind:'living', at:'12.01 오전 09:00', demo:true, tone:'ok', title:'월급날까지 생활비를 확인했어요.', body:'현재 설정한 생활비 기준이라면 월급날까지 생활비를 유지할 수 있어요.', brief:'월급날까지 유지할 수 있어요'},
+    {id:1, taskId:1, kind:'living', at:'12.01 오전 09:00', demo:true, tone:'ok', title:'월급날까지 생활비를 확인했어요.', body:'현재 설정한 생활비 기준이라면 월급날까지 생활비를 유지할 수 있어요.', head:'월급날까지 생활비를 유지할 수 있어요.', note:'현재 설정한 생활비 기준으로 확인했어요.', brief:'월급날까지 유지할 수 있어요'},
     {id:2, taskId:2, kind:'upcoming', at:'12.01 오전 12:00', demo:true, tone:'err', title:'캘린더 연결이 끊겨 일정을 확인하지 못했어요.', body:'다시 연결하면 새로운 지출 일정을 확인할 수 있어요.'},
-    {id:3, taskId:1, kind:'living', at:'11.30 오전 09:00', demo:true, tone:'ok', title:'월급날까지 생활비를 확인했어요.', body:'현재 설정한 생활비 기준이라면 월급날까지 생활비를 유지할 수 있어요.', brief:'월급날까지 유지할 수 있어요'},
+    {id:3, taskId:1, kind:'living', at:'11.30 오전 09:00', demo:true, tone:'ok', title:'월급날까지 생활비를 확인했어요.', body:'현재 설정한 생활비 기준이라면 월급날까지 생활비를 유지할 수 있어요.', head:'월급날까지 생활비를 유지할 수 있어요.', note:'현재 설정한 생활비 기준으로 확인했어요.', brief:'월급날까지 유지할 수 있어요'},
   ],
   notes: [
     {key:'event', sev:'warn', title:'새 일정 후보가 있어요', body:'참석과 비용을 확인해 주세요.', href:'#home', read:false},
@@ -1911,7 +1932,7 @@ const TASK = {active:['ok','챙기는 중'], paused:['','잠시 쉬는 중'], li
 // 피노에게 맡길 수 있는 일. 모두 앱의 금융 계산·저장 데이터만 읽고 알려줘요. 결제·송금·계획 변경은 하지 않아요.
 // 서버 스케줄러가 아직 없어서, 맡길 때 한 번과 '지금 확인하기'를 누를 때 실행해요(자동 정기 실행은 스케줄러 연결 후).
 const KINDS = {
-  living:{short:'생활비 부족 알림', card:'생활비', tag:'월급날까지 생활비가 부족해지기 전에', name:'생활비 부족하기 전에 알려주기', desc:'월급날까지 생활비가 부족해질 것 같으면 미리 알려드려요.', scope:'잔액·예정 지출 조회', notifies:['생활비 부족 위험','하루 사용 가능액이 줄어들 때'], icon:'money'},
+  living:{short:'생활비 챙기기', card:'생활비', tag:'월급날까지 생활비가 부족해지기 전에', name:'생활비 부족하기 전에 알려주기', desc:'월급날까지 생활비가 부족해질 것 같으면 미리 알려드려요.', scope:'잔액·예정 지출 조회', notifies:['생활비 부족 위험','하루 사용 가능액이 줄어들 때'], icon:'money'},
   upcoming:{short:'예정된 지출 챙기기', card:'다가오는 지출', tag:'돈이 필요한 일정이 생기기 전에', name:'다가오는 지출 미리 챙기기', desc:'결혼식, 여행, 약속처럼 돈이 필요한 일정을 미리 확인해요.', scope:'선택한 캘린더 읽기', notifies:['일정 추가·변경·취소'], needsCal:true, icon:'event'},
   goal:{short:'저축 목표 챙기기', card:'저축 목표', tag:'목표 달성이 어려워지면 알려드려요.', name:'저축 목표 챙기기', desc:'목표 달성이 어려워질 것 같으면 계획을 함께 살펴봐요.', scope:'목표 진행 확인', notifies:['목표 계획 부족'], icon:'goal'},
   spike:{short:'소비 습관 챙기기', card:'소비 습관', tag:'평소보다 많이 쓰면 알려드려요.', name:'평소보다 많이 쓸 때 알려주기', desc:'평소 소비 패턴과 달라진 부분이 있으면 알려드려요.', scope:'최근 지출 기록 비교', notifies:['지출이 늘어났을 때'], icon:'alerts'},
@@ -1938,7 +1959,7 @@ function checkTask(t){
       if (a >= 0 && per === null) return none('생활비를 확인하지 못했어요.', '월급날까지 남은 날이 없어 하루 사용 가능액을 계산할 수 없어요.');
       if (a < 0) return {tone:'warn', title:'월급날까지 생활비가 부족할 수 있어요.', body:`사용 가능한 생활비가 ${won(a)}이에요.`};
       if (std !== null && per < std) return {tone:'warn', title:'하루에 쓸 수 있는 돈이 줄었어요.', body:`하루 약 ${won(per)}이에요. 체험용 기준 ${won(std)}보다 적어요.`};
-      return {tone:'ok', title:'월급날까지 생활비를 확인했어요.', body:'현재 설정한 생활비 기준이라면 월급날까지 생활비를 유지할 수 있어요.', brief:`하루 생활비 약 ${won(per)}`};
+      return {tone:'ok', title:'월급날까지 생활비를 확인했어요.', body:'현재 설정한 생활비 기준이라면 월급날까지 생활비를 유지할 수 있어요.', head:'월급날까지 생활비를 유지할 수 있어요.', note:'현재 설정한 생활비 기준으로 확인했어요.', brief:`하루 생활비 약 ${won(per)}`};
     case 'upcoming': {
       if (S.cal !== 'connected') return CAL_LOST;
       const e = S.event;
@@ -1997,21 +2018,45 @@ const taskLine = t => {
   return r ? (r.brief && r.tone === 'ok' ? r.brief : r.tone === 'ok' ? r.body : r.title) : canRun(t) ? '아직 확인 전이에요. 지금 확인해 볼까요?' : t.scope;
 };
 
-function taskDetail(t){
-  const r = calLost(t) ? {...CAL_LOST, at:'지금', demo:S.mode === 'demo'} : latest(t), K = KINDS[t.kind], calOk = S.cal === 'connected';
-  const link = t.needsCal ? (calOk ? '캘린더 연결됨' : '캘린더 연결 필요') : '앱에 입력한 데이터';
-  const acts = t.state === 'done' ? '' : `<div class="actions">${canRun(t) && !calLost(t) ? `<button type="button" class="soft" data-act="task-run" data-id="${t.id}">지금 확인하기</button>` : ''}${t.state === 'limited' ? '' : `<button type="button" data-act="task-toggle" data-id="${t.id}">${t.state === 'active' ? '잠시 쉬어가기' : '다시 챙겨주기'}</button>`}${K ? `<a class="btn" href="#newtask?${t.id}">설정 수정</a>` : ''}</div>
-    ${r && r.tone !== 'ok' && !calLost(t) ? `<button type="button" class="soft block" data-act="task-ask" data-id="${t.id}">피노와 함께 확인하기</button>` : ''}
-    <button type="button" class="danger block" data-act="task-end" data-id="${t.id}">그만 맡기기</button>`;
-  return `<div class="sheet-body"><h2 id="ap-h">${esc(label(t))}</h2><p>${badge(...TASK[t.state])}</p>
-    ${K ? `<p class="sub">${esc(K.desc)}</p>` : ''}
-    <section class="alert ${r ? {ok:'ok', warn:'', err:'err', none:''}[r.tone] : ''}" style="margin-top:0"><strong>${r ? esc(r.title) : '아직 확인 전이에요.'}</strong>${r ? `<br>${esc(r.body)}<br><span class="sub">${esc(r.at)} · ${WORD[r.tone]}${r.demo ? ' · 체험 데이터' : ''}</span>` : ''}</section>
-    <h3>설정한 내용</h3>${dl([['확인할 범위', esc(t.scope)], ['알려줄 때', esc(t.notify)], ['확인 주기', esc(t.every)], ['그만 챙기는 날', esc(t.until)], ['알림 방식', esc(t.via || VIA[0])], ['데이터 연결', link]])}
-    <p class="sub">자동 확인은 아직 연결되지 않았어요. 지금은 맡길 때와 '지금 확인하기'를 누를 때 확인해요.</p>
-    ${acts}
-    <details><summary>상세 실행 로그</summary><ul class="rows">${t.runs.length ? t.runs.map(x => `<li class="sub">${esc(x)}</li>`).join('') : '<li class="sub">아직 실행 기록이 없어요.</li>'}</ul></details>
-    <p class="sub">피노는 금융 정보를 확인하고 알려드려요. 금융 계획을 바꿀 때는 다시 확인을 요청해요.</p>
-    <button type="button" class="block" data-act="sheet-close">닫기</button></div>`;
+// 맡긴 일 상세: 설정이 아니라 피노가 확인한 결과를 먼저 보여줘요. 설정·종료는 '관리 설정' 화면에 있어요.
+const checkedAt = r => r.at === '지금' ? '방금 확인' : `${dateLabel(r.at)} ${timeLabel(r.at)} 확인`;
+function taskStatus(t){
+  if (t.state === 'done') return ['', '관리 종료', 'close'];
+  if (t.state === 'paused') return ['', '일시 중지', 'stop'];
+  if (t.state === 'limited') return ['err', '연결 필요', 'alert'];
+  return ['', S.mode === 'demo' ? '체험 모드 · 자동 확인 연결 전' : '자동 확인 연결 전', 'shield'];   // 자동 확인이 연결되기 전에는 '관리 중'이라고 하지 않아요
+}
+function taskDetail(t, busy){
+  const lost = calLost(t), K = KINDS[t.kind], demo = S.mode === 'demo';
+  const r = lost ? {...CAL_LOST, at:'지금', demo} : latest(t);
+  const [scls, stext, sico] = taskStatus(t);
+  let tone = r?.tone || 'none', head, note;
+  if (busy){ tone = ''; head = '피노가 확인하고 있어요.'; note = '잠시만 기다려 주세요.'; }
+  else if (t.state === 'done'){ tone = 'none'; head = '관리를 종료했어요.'; note = '이전 기록은 확인할 수 있어요.'; }
+  else if (t.state === 'paused'){ tone = 'none'; head = '확인을 잠시 멈췄어요.'; note = '다시 시작하면 이어서 챙겨드려요.'; }
+  else if (r){ head = r.head || r.title; note = r.note || r.body; }
+  else { tone = 'none'; head = '아직 확인 전이에요.'; note = '지금 확인해 볼까요?'; }
+  const meta = busy || !r ? '' : `${checkedAt(r)} · ${r.demo ? '체험 데이터' : '입력한 데이터'}`;
+  const retry = r && (r.tone === 'err' || r.tone === 'none') ? '다시 확인하기' : '지금 확인하기';
+  const runnable = canRun(t) && !lost;
+  let cta = '', cap = demo ? '현재는 체험 데이터로 확인할 수 있어요.' : '자동 확인은 아직 연결되지 않았어요. 버튼을 누를 때 확인해요.';
+  if (busy) cta = '<button type="button" class="primary block" disabled aria-busy="true">확인하는 중…</button>';
+  else if (t.state === 'done'){ cta = ''; cap = '관리를 종료했어요. 이전 기록은 확인할 수 있어요.'; }
+  else if (t.state === 'paused'){ cta = `<button type="button" class="primary block" data-act="task-toggle" data-id="${t.id}">관리 다시 시작</button>`; cap = '확인을 잠시 멈췄어요.'; }
+  else if (lost) cta = '<button type="button" class="primary block" data-act="task-connect">캘린더 연결하기</button>';
+  else if (r?.tone === 'warn') cta = `<button type="button" class="primary block" data-act="task-ask" data-id="${t.id}">피노와 계획 살펴보기</button>${runnable ? `<button type="button" class="soft block" data-act="task-run" data-id="${t.id}">다시 확인하기</button>` : ''}`;
+  else if (runnable) cta = `<button type="button" class="primary block td-primary" data-act="task-run" data-id="${t.id}">${retry}</button>`;
+  const live = t.state === 'active' || t.state === 'limited';
+  const tools = t.state === 'done' ? '' : `${K ? `<button type="button" class="icon-btn" data-act="task-settings" data-id="${t.id}" aria-label="관리 설정">${ic('settings')}</button>` : ''}`;
+  return `<div class="td"><i class="td-grab" aria-hidden="true"></i>
+    <header class="td-top"><h2 id="ap-h">${esc(label(t))}</h2><div class="td-tools">${tools}<button type="button" class="icon-btn" data-act="sheet-close" aria-label="닫기">${ic('close')}</button></div></header>
+    <div class="td-scroll">
+      <span class="td-status ${scls}">${ic(sico)}${stext}</span>
+      <section class="td-msg ${tone}" role="status" aria-live="polite"><div class="tk-bubble-row">${pino('md')}<div class="td-msg-txt"><p class="td-head">${esc(head)}</p><p class="td-note">${esc(note)}</p>${meta ? `<p class="td-meta">${esc(meta)}</p>` : ''}</div></div></section>
+      ${live ? `<section><h3 class="td-sec">이렇게 챙겨드려요</h3>${dl([['확인 주기', `${esc(t.every)} <span class="sub">(설정값)</span>`], ['알림 조건', esc(t.notify)]])}</section>` : ''}
+      <button type="button" class="td-row" data-act="task-records"><span>피노가 챙겨준 기록</span>${ic('chev')}</button>
+    </div>
+    <footer class="td-foot">${cta}<p class="sub td-cap">${cap}</p></footer></div>`;
 }
 
 const dateLabel = at => { const [m, d] = at.split(' ')[0].split('.'); return `${+m}월 ${+d}일`; };
@@ -2058,14 +2103,16 @@ function tasks(){
   </div>`;
 }
 
-// 전체 기록: 날짜별로 묶고, 체험·실제·실패를 구분해요. 상세 실행 로그는 그대로 유지해요.
+// 전체 기록: 날짜별로 묶고, 체험·실제·실패를 구분해요. 자세한 실행 기록은 접어서 보여줘요.
 function records(){
   const groups = [...new Set(S.records.map(r => r.at.split(' ')[0]))];
   return `${header('피노가 챙겨준 기록', {back:'#tasks'})}<div class="tk">
     ${groups.length ? groups.map(g => `<section class="tk-sec"><div class="tk-head"><h2>${dateLabel(g + ' ')}</h2></div><ul class="tk-card tk-list">${S.records.filter(r => r.at.split(' ')[0] === g).map(r => recItem({...r})).join('')}</ul></section>`).join('') : '<section class="tk-sec"><p class="tk-desc">아직 기록이 없어요. 일을 맡기면 피노가 확인한 내용이 여기에 쌓여요.</p></section>'}
-    ${S.log.length ? `<details class="tk-sec"><summary>상세 실행 로그</summary><ul class="tk-card tk-list">${S.log.map(l => `<li class="tk-rec"><p class="tk-desc">${esc(l)}</p></li>`).join('')}</ul></details>` : ''}</div>`;
+    ${S.log.length ? `<details class="tk-sec"><summary>자세한 실행 기록</summary><ul class="tk-card tk-list">${S.log.map(l => `<li class="tk-rec"><p class="tk-desc">${esc(l)}</p></li>`).join('')}</ul></details>` : ''}</div>`;
 }
 
+let taskDirty = false;   // 관리 설정에서 저장하지 않은 변경이 있는지
+document.addEventListener('change', e => { if (e.target.closest?.('#task-form')) taskDirty = true; });
 const taskId = () => +location.hash.split('?')[1] || 0;
 const kindParam = () => location.hash.match(/kind=(\w+)/)?.[1];
 
@@ -2103,30 +2150,36 @@ function newTask(){
       <p id="task-say-out" class="sub" role="status">${esc(S.taskSay || '')}</p>
       <section class="card"><ul class="rows">${sug}</ul></section></div>`;
   }
+  taskDirty = false;
   const k = old?.kind || kind, K = KINDS[k] || {}, t = old || {scope:K.scope, every:'매일', until:'2026-12-31', notify:K.notifies[0], via:VIA[0]};
   const select = (name, list, v) => `<select id="t-${name}" name="${name}">${[...new Set([v, ...list])].map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   const field = (name, label, control, icon = '') => `<div class="task-form-field">
     <label for="t-${name}">${label}</label><div class="task-form-control">${control}${icon}</div></div>`;
   const cal = K.needsCal ? (S.cal === 'connected' ? '캘린더 연결됨' : '캘린더 연결 필요 · 맡기면 연결 필요 상태로 시작해요') : '앱에 입력한 데이터';
-  return `${header(old ? '맡긴 일 수정' : '피노에게 일 맡기기', {back:'#tasks'})}<form id="task-form" class="task-form" aria-labelledby="task-form-title">
+  const hd = header(old ? '관리 설정' : '피노에게 일 맡기기', {back:'#tasks'}).replace('<a class="icon-btn"', '<a data-act="leave-form" class="icon-btn"');
+  const ctl = old && old.state !== 'done' ? `<fieldset class="task-form-group"><legend>관리 제어</legend><div class="task-form-fields ctl">
+    ${old.state === 'limited' ? '' : `<button type="button" data-act="set-toggle" data-id="${old.id}">${old.state === 'active' ? '관리 일시 중지' : '관리 다시 시작'}</button>`}
+    <button type="button" class="danger" data-act="task-end" data-id="${old.id}">그만 맡기기</button></div>
+    <p class="sub">그만 맡겨도 이전 기록은 남아요. 일시 중지한 일은 다시 시작하기 전까지 확인하지 않아요.</p></fieldset>` : '';
+  return `${hd}<form id="task-form" class="task-form" aria-labelledby="task-form-title">
     <input type="hidden" name="kind" value="${k}">
     <div class="task-form-intro">
       <span class="tk-ico">${ic(K.icon || 'tasks')}</span>
       <div><h2 id="task-form-title">${esc(K.name || old.name)}</h2><p class="tk-desc">${esc(K.desc || '')}</p></div>
     </div>
+    <fieldset class="task-form-group"><legend>피노가 보는 것</legend><div class="task-form-ro">${dl([['확인하는 정보', esc(t.scope)], ['데이터 연결', cal]])}</div></fieldset>
+    <fieldset class="task-form-group"><legend>알림 설정</legend><div class="task-form-fields">
+      ${field('notify', '알림 조건', select('notify', K.notifies || [], t.notify), ic('chev'))}
+      ${field('via', '알림 방식', select('via', VIA, t.via || VIA[0]), ic('chev'))}
+    </div></fieldset>
     <fieldset class="task-form-group"><legend>확인 일정</legend><div class="task-form-fields schedule">
       ${field('every', '확인 주기', select('every', EVERY, t.every), ic('chev'))}
-      ${field('until', '종료일', `<input id="t-until" name="until" type="date" required min="2026-12-02" value="${esc(t.until)}">`)}
-    </div></fieldset>
-    <fieldset class="task-form-group"><legend>알림 설정</legend><div class="task-form-fields">
-      ${field('notify', '알림을 받는 조건', select('notify', K.notifies || [], t.notify), ic('chev'))}
-      ${field('via', '알림 받는 곳', select('via', VIA, t.via || VIA[0]), ic('chev'))}
+      ${field('until', '관리 종료일', `<input id="t-until" name="until" type="date" required min="2026-12-02" value="${esc(t.until)}">`)}
     </div></fieldset>
     <div class="task-form-note">
-      <p><strong>필요한 데이터</strong> · ${esc(t.scope)} · ${cal}</p>
-      <p><strong>자동 확인 연결 전</strong> · 맡길 때 한 번 확인해요. 그다음은 ‘지금 확인하기’를 이용해 주세요.</p>
+      <p><strong>자동 확인 연결 전</strong> · ${S.mode === 'demo' ? '체험 데이터로 ' : ''}맡길 때 한 번 확인해요. 그다음은 ‘지금 확인하기’를 이용해 주세요.</p>
     </div>
-    <button class="primary">맡길 내용 확인하기</button></form>`;
+    <button class="primary">${old ? '설정 저장하기' : '맡길 내용 확인하기'}</button></form>${ctl}`;
 }
 
 function reviewTask(data){
@@ -2134,7 +2187,7 @@ function reviewTask(data){
   if (!K || (!old && held(kind))) return;
   const t = {kind, name:K.name, scope:K.scope, every:data.get('every'), until:data.get('until'), notify:data.get('notify'), via:data.get('via')};
   openSheet({label:`'${t.name}' ${old ? '수정' : '맡기기'}`, title:old ? '이렇게 바꿀까요?' : '이렇게 맡길까요?',
-    rows:[['챙기는 일', esc(t.name)], ['알려줄 때', esc(t.notify)], ['확인 주기', esc(t.every)], ['그만 챙기는 날', esc(t.until)], ['알림 방식', esc(t.via)], ['필요한 데이터', esc(t.scope)]],
+    rows:[['챙기는 일', esc(t.name)], ['알림 조건', esc(t.notify)], ['확인 주기', esc(t.every)], ['관리 종료일', esc(t.until)], ['알림 방식', esc(t.via)], ['확인하는 정보', esc(t.scope)]],
     effects:['피노는 금융 상황을 살펴보고 알려드려요. 실제 결제나 송금은 하지 않으며 금융 계획은 동의 없이 변경하지 않아요.', '맡기면 바로 한 번 확인해요. 자동 확인은 연결되면 시작돼요.', '언제든 잠시 쉬어가거나 그만 맡길 수 있어요.'],
     cta:old ? '동의하고 수정하기' : '동의하고 맡기기',
     run(){
@@ -2145,7 +2198,7 @@ function reviewTask(data){
         const nt = {id:Date.now(), ...t, needsCal, state:needsCal && S.cal !== 'connected' ? 'limited' : 'active', last:'아직 실행 전', runs:[]};
         S.tasks.unshift(nt); runTask(nt);
       }
-      S.taskSay = '';
+      S.taskSay = ''; taskDirty = false;
       location.hash = 'tasks';
     }});
 }
@@ -2422,7 +2475,19 @@ const ACTS = {
   'review-goal': () => REVIEW.goal(),
   'goal-del': () => REVIEW.goalDel(),
   'task-preset': b => { const h = held(b.dataset.k); location.hash = h ? 'newtask?' + h.id : 'newtask?kind=' + b.dataset.k; },
-  'task-run': b => { const t = task(b); if (!t || !canRun(t)) return; runTask(t); $('#sheet').innerHTML = taskDetail(t); say(S.records[0].title); render(); },
+  'task-run': b => {   // 확인이 끝나기 전에는 성공을 보여주지 않아요
+    const t = task(b), sheet = $('#sheet'); if (!t || !canRun(t)) return;
+    sheet.innerHTML = taskDetail(t, true);
+    setTimeout(() => {
+      if (!sheet.open) return;
+      runTask(t); sheet.innerHTML = taskDetail(t); say(S.records[0].title); render();
+      sheet.querySelector('.td-primary, .td-foot .primary')?.focus();
+    }, 450);
+  },
+  'task-records': () => { $('#sheet').close(); location.hash = 'records'; },
+  'task-connect': () => { $('#sheet').close(); location.hash = 'settings'; },
+  'task-settings': b => { $('#sheet').close(); location.hash = 'newtask?' + b.dataset.id; },
+  'leave-form': b => { if (taskDirty && !confirm('저장하지 않은 변경 사항이 있어요. 나갈까요?')) return; taskDirty = false; location.hash = b.getAttribute('href').slice(1); },
   'task-ask': b => {
     const t = task(b), r = t && latest(t); if (!t) return;
     S.chat.push({who:'', t:Date.now(), text:`'${t.name}'에서 확인한 내용이에요. ${r ? r.title + ' ' + r.body : '아직 확인한 결과가 없어요.'} 같이 살펴볼까요?`});
@@ -2462,9 +2527,11 @@ const ACTS = {
   'task-detail': b => { const t = task(b); if (!t) return; closePinoGuide(); $('#sheet').innerHTML = taskDetail(t); $('#sheet').showModal(); },
   'sheet-close': () => $('#sheet').close(),
   'task-toggle': b => { $('#sheet').close(); ACTS.toggle(b); },
-  'task-end': b => { $('#sheet').close(); ACTS.end(b); },
+  'task-end': b => { const t = task(b); if (!t) return;
+    $('#sheet').innerHTML = `<div class="sheet-body"><h2 id="ap-h">이 일을 그만 맡길까요?</h2><p class="sub">${esc(label(t))}</p><p>그만 맡기면 피노가 더 이상 확인하지 않아요. 이전 기록은 그대로 남고, 자동으로 다시 시작되지 않아요.</p><button type="button" class="danger block" data-act="end" data-id="${t.id}">그만 맡기기</button><button type="button" class="block" data-act="sheet-close">취소</button></div>`; $('#sheet').showModal(); },
+  'set-toggle': b => { ACTS.toggle(b); },
   'toggle': b => { const t=task(b); t.state = t.state==='active'?'paused':'active'; audit(`${t.name}: ${t.state==='paused'?'잠시 쉬어가기':'다시 챙겨주기'}`); render(); },
-  'end': b => { const t=task(b); if (confirm(`'${t.name}' 일을 그만 맡길까요?`)){ t.state='done'; audit(`${t.name}: 그만 맡김`); render(); } },
+  'end': b => { const t=task(b); if (!t) return; $('#sheet').close(); t.state='done'; audit(`${t.name}: 그만 맡김`); taskDirty = false; location.hash = 'tasks'; render(); },
   'cal-on': () => { S.cal='connected'; S.tasks.forEach(t => { if (t.needsCal && t.state==='limited'){ t.state='active'; if (canRun(t)) runTask(t); } }); S.notes = S.notes.filter(n=>n.key!=='cal'); audit('캘린더 연결 (시연)'); render(); },
   'cal-off': () => { if (!confirm('연결을 해제할까요? 캘린더를 쓰는 업무는 중단되고, 이미 저장한 계획은 남아요.')) return; S.cal='off'; S.tasks.forEach(t => { if (t.needsCal && t.state!=='done') t.state='limited'; }); audit('캘린더 연결 해제'); render(); },
   'read': b => { const n=S.notes[b.dataset.id]; n.read=true; location.hash=n.href.slice(1); },
