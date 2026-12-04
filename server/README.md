@@ -9,6 +9,7 @@ node server/index.test.mjs
 node prototype/engine.test.js
 node prototype/a2ui.test.js
 node prototype/voice.test.js
+node prototype/nlu.test.js
 node server/rag.test.mjs
 ```
 
@@ -38,3 +39,7 @@ Google Calendar는 기본 캘린더의 향후 30일 일정 제목과 시작일�
 - **음성 입력**: 브라우저 내장 음성 인식(`SpeechRecognition`)을 우선 사용해요. 지원하지 않는 브라우저에서는 서버가 Groq Whisper 또는 Gemini로 받아써요. Vercel에서 음성만 활성화하려면 `GROQ_TRANSCRIPTION_API_KEY`를 Production 비밀 환경 변수로 등록하고 재배포해요.
 - **Vercel 답변 생성**: 무료 Groq 조직의 음성 키가 이미 등록된 경우 `GROQ_CHAT_MODEL=openai/gpt-oss-120b`를 설정하고 재배포해요. 정책 근거가 있는 일반 질문에만 모델을 호출하며, 한도 초과나 장애에는 로컬 RAG 답변을 사용해요. A2UI 금액 카드는 서버에서 생성해요.
 - **피노의 기억**: `GET/POST /api/memory`, `POST /api/memory/delete`. 세션별 메모리(서버 재시작 시 사라짐), 100자·30개 제한, 금액 계산에는 쓰지 않아요.
+
+## 자연어 처리 경로 (텍스트·음성 공통)
+`FORMS.composer` → `NLU.understand`(prototype/nlu.js, 금액·의도·상품·기간 추출) → `answerPart` → 금융 엔진(`adviceFacts`·`spendingIn`) → 채팅 답변·카드. 규칙으로 못 알아들은 말만 서버 `POST /api/understand`(LLM이 JSON으로 구조화, `NLU.validate`로 검증)를 거쳐 보고, 그래도 아니면 `POST /api/chat`(정책·기억 답변)으로 가요. 상담("먹어도 돼?")은 기록하지 않고, 지출·수입 기록은 확인 카드를 승인해야 저장돼요.
+`FINO_DEBUG=1`로 서버를 켜면 요청 ID·경로·모델·의도 종류·소요 시간만 한 줄로 남겨요(질문 내용·금액·토큰은 남기지 않아요).

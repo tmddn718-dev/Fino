@@ -737,6 +737,22 @@ function bestDeal(price, deals, today, name = '', waitDays = 21){
   }
   return {...now, wait};
 }
+// 내역 조회: 기간 → [시작일, 끝일](YYYY-MM-DD, 포함). 날짜는 UTC로 계산해 시간대에 흔들리지 않는다.
+function periodRange(period, today){
+  const t = new Date(today + 'T00:00:00Z'), iso = d => d.toISOString().slice(0, 10), add = (d, n) => new Date(d.getTime() + n * 864e5);
+  const dow = (t.getUTCDay() + 6) % 7;   // 월요일 = 0
+  if (period === 'today') return [today, today];
+  if (period === 'yesterday'){ const y = iso(add(t, -1)); return [y, y]; }
+  if (period === 'week') return [iso(add(t, -dow)), today];
+  if (period === 'prev_week') return [iso(add(t, -dow - 7)), iso(add(t, -dow - 1))];
+  if (period === 'prev_month') return [iso(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 1, 1))), iso(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 0)))];
+  return [today.slice(0, 8) + '01', today];
+}
+// 거래 행 [날짜, 이름, 금액(지출은 음수), …]에서 기간·이름 조건에 맞는 지출만 합친다.
+function spendingIn(tx, [from, to], match){
+  const rows = tx.filter(r => r[2] < 0 && r[0] >= from && r[0] <= to && (!match || match.test(r[1])));
+  return {count: rows.length, total: rows.reduce((sum, r) => sum - r[2], 0), rows};
+}
 </script>
 
 <script>
@@ -1447,7 +1463,7 @@ function proposals(){
   }
   if (!S.goals.length) out.push(doc('goal', '저축 목표를 세워 볼까요?', [text('목표 금액과 시점을 정하면 매달 필요한 저축액을 계산해요.')], [{id:'goal', label:'목표 세우기', kind:'navigate_host', target:'goal'}]));
   if (!event) out.push(doc('buy', '사기 전에 영향을 확인해 볼까요?', [text('사고 싶은 물건의 가격을 알려 주시면, 사기 전후의 생활비를 나란히 비교해요.')], flowAct('buy', '구매 영향 계산하기', 'purchase_decision')));
-  return out.map(d => globalThis.A2UI?.render(d)).filter(Boolean);
+  return out.map(d => safeUi(d)).filter(Boolean);
 }
 // 피노가 큰 말풍선으로 지금 상황을 한마디로 말한다. 금액은 말하지 않는다(숫자는 카드·엔진이 보여준다).
 function pinoLine(cards){
@@ -1561,6 +1577,7 @@ function dealCard(f, msg){
       : '<p>지금 이 금액에 적용할 수 있는 이벤트가 없어요.</p>'}${wait}
     <p class="sub">이벤트 정보는 예시예요. 결제 전에 판매처에서 조건과 기간을 꼭 확인해 주세요.</p></section>`;
 }
+const safeUi = ui => { try { return globalThis.A2UI?.render(ui) || ''; } catch { return ''; } };   // 카드 그리기가 실패해도 텍스트 답변은 남긴다
 const adviceHint = f => f.a1 < 0 ? '생활비가 모자라서 추가할 수 없어요. 가격을 조정해 보세요.' : '상담만 받고 마쳐도 괜찮아요. 추가해도 실제 결제는 하지 않아요.';
 function adviceView(msg, live, index){
   const f = adviceFacts(msg.advice.price, msg.advice.name), step = 10000, max = Math.max(step, Math.ceil(Math.max(f.a0, f.price) / step) * step);
@@ -1579,7 +1596,7 @@ function startAdvice(price, name){
     S.chat.push({who:'', t:Date.now(), text:'사고 나서 생활비가 얼마나 남는지 보려면 먼저 잔액과 지출을 입력해 주세요.', setup:true});
     return;
   }
-  S.askPrice = null; S.buy.price = price; S.buy.mode = 'now'; S.buy.name = name || ''; S.buy.done = null;
+  S.askPrice = null; if (name) S.ctxItem = name; S.buy.price = price; S.buy.mode = 'now'; S.buy.name = name || ''; S.buy.done = null;
   const f = adviceFacts(price, name);
   S.chat.push({who:'', t:Date.now(), text:adviceText(f), advice:{price, name}});
 }
@@ -1610,6 +1627,64 @@ function suggestPurchase(buy){
     : `${subject} 얼마 정도로 생각하고 있나요? 가격을 아직 정하지 않았다면 ${examples.length ? '낮은 가격부터 비교해 보세요.' : '다음 월급날까지 기다리거나 더 낮은 가격으로 비교해 볼 수 있어요.'}`;
   return {text, purchaseOptions:examples};
 }
+
+/* ---------- 자연어 처리 공통 경로 ----------
+   텍스트·음성·사진 설명 모두 FORMS.composer → NLU.understand → answerPart를 지난다.
+   금액·판정은 위의 결정론 엔진(adviceFacts, spendingIn)만 계산하고, 여기서는 문장으로 옮기기만 한다.
+   상담("먹어도 돼?")은 기록이 아니다: 확인 카드(record)에서 사용자가 승인해야 거래가 저장된다. */
+const CAT_NAME = {delivery:'배달', food:'식사', cafe:'카페', shopping:'쇼핑', transport:'교통', leisure:'여가'};
+const PERIOD_NAME = {today:'오늘', yesterday:'어제', week:'이번 주', prev_week:'지난주', month:'이번 달', prev_month:'지난달'};
+const nluCtx = () => ({item: S.ctxItem || S.askPrice?.name || '', today: spendingDate()});
+const botSay = (text, extra) => S.chat.push({who:'', t:Date.now(), text, ...extra});
+const dataSource = () => S.mode === 'demo' ? '가상 데이터 기준이에요.' : '직접 입력한 기록 기준이에요.';
+function rangeText(p, item){
+  const {min, max} = p.money;
+  const line = v => { const f = adviceFacts(v, item); return f.a1 < 0 ? `${manwon(v)}이면 월급날까지 생활비가 모자라요.` : f.per1 === null ? `${manwon(v)}이면 남는 생활비는 ${won(f.a1)}이에요.` : `${manwon(v)}이면 하루 약 ${won(f.per1)}씩 쓸 수 있어요.`; };
+  return `${item ? item + ' ' : ''}${manwon(min)}에서 ${manwon(max)} 사이로 들었어요. ${line(min)} ${line(max)} 어느 금액으로 자세히 비교해 볼까요?`;
+}
+function answerPart(p){
+  switch (p.type){
+    case 'chitchat': return botSay('안녕하세요! 사고 싶은 게 있거나 소비가 궁금하면 편하게 말해 주세요. 예를 들어 "마라탕 만오천 원 먹어도 돼?"처럼요.');
+    case 'consult': {
+      const item = p.item || S.ctxItem || '';
+      if (S.cashConfigured === false) return botSay('사고 나서 생활비가 얼마나 남는지 보려면 먼저 잔액과 지출을 입력해 주세요.', {setup:true});
+      if (item) S.ctxItem = item;
+      const later = p.when === 'later' ? ' 다음 달 월급과 지출은 아직 알 수 없어서 오늘 기준으로 비교해요.' : '';
+      if (p.money?.range){ S.askPrice = {name:item}; return botSay(rangeText(p, item) + later, {purchaseOptions:[p.money.min, p.money.max]}); }
+      if (p.multiple) return botSay('', suggestPurchase({name:item, multiple:true}));
+      if (p.money){ startAdvice(p.money.value, item); if (later) botSay(later.trim()); return; }
+      const ask = suggestPurchase({name:item});
+      return botSay(ask.text + later, {purchaseOptions:ask.purchaseOptions});
+    }
+    case 'timing': {
+      S.askPrice = {name:p.item};
+      return botSay(`다음 달 월급과 지출은 아직 알 수 없어서 그때 기준으로는 정확히 판단하기 어려워요. ${p.item} 비용을 오늘 생활비 기준으로 다시 비교해 볼까요? 금액을 알려 주세요.`);
+    }
+    case 'alert': return botSay(p.topic === 'sale'
+      ? `${p.item ? p.item + ' ' : ''}세일 알림은 아직 맡길 수 없어요. 세일 일정을 자동으로 확인하는 기능이 연결되지 않았거든요. 사고 싶은 물건과 가격을 알려 주시면 지금 생활비 기준으로 비교해 드릴게요.`
+      : `${p.item ? p.item + ' ' : ''}가격 알림은 아직 맡길 수 없어요. 가격을 자동으로 확인하는 기능이 연결되기 전이에요. 구매 상담 카드의 '최저가 찾기'로 지금 가격은 확인할 수 있어요.`);
+    case 'wishlist': return botSay(`관심 상품 저장은 아직 준비 중이에요. 대신 ${p.item || '그 상품'}의 가격을 알려 주시면 지금 사도 괜찮은지 같이 살펴볼게요.`);
+    case 'history': {
+      const period = p.period || 'month', r = spendingIn(S.tx, periodRange(period, spendingDate()), p.category ? NLU.CATEGORY[p.category] : null);
+      const what = `${PERIOD_NAME[period]} ${p.category ? CAT_NAME[p.category] + ' ' : ''}지출`;
+      return botSay(r.count ? `${what}은 ${r.count}건, 모두 ${won(r.total)}이에요.${p.category ? ' 기록 이름으로 분류한 결과예요.' : ''} ${dataSource()}` : `${what} 기록은 아직 없어요. ${dataSource()}`);
+    }
+    case 'habit': return botSay(factAnswer('소비 흐름'));
+    case 'balance': return botSay(factAnswer('얼마까지 쓸 수 있어?'), {setup:S.cashConfigured === false});
+    case 'record_spend': case 'record_income': case 'record_transfer': {
+      if (p.money.range || p.multiple) return botSay('금액이 하나로 정해지지 않았어요. 정확한 금액을 알려 주시면 기록해 드릴게요.');
+      const name = (p.item || (p.dir < 0 ? '지출' : '입금')).slice(0, 20), date = p.date || spendingDate(), amount = p.money.value;
+      const text = p.type === 'record_transfer'
+        ? `${won(amount)}을 받으셨군요. 어떤 돈인가요? 수입이면 남은 생활비가 늘고, 밥값처럼 나눠 낸 돈을 돌려받은 정산이면 정산으로 남겨요.`
+        : `${date.slice(5).replace('-', '.')}에 ${won(amount)}이 ${p.dir < 0 ? '나갔다고' : '들어왔다고'} 기록할까요? 확인하면 남은 생활비와 내역에 반영돼요.`;
+      return botSay(text, {record:{state:'ask', kind:p.type, dir:p.dir, amount, name, date}});
+    }
+    default: return botSay(`"${p.text.slice(0, 30)}"은 아직 잘 이해하지 못했어요. 물건과 가격을 알려 주시거나 이번 달 지출을 물어봐 주세요.`);
+  }
+}
+const recordUi = (c, i) => !c.record ? '' : c.record.state === 'ask'
+  ? `<div class="actions">${c.record.kind === 'record_transfer' ? `<button type="button" class="soft" data-act="rec-yes" data-id="${i}" data-n="수입">수입으로 기록</button><button type="button" class="soft" data-act="rec-yes" data-id="${i}" data-n="정산">정산으로 기록</button>` : `<button type="button" class="soft" data-act="rec-yes" data-id="${i}">기록할게요</button>`}<button type="button" class="soft" data-act="rec-no" data-id="${i}">기록 안 해요</button></div>`
+  : c.record.state === 'done' ? `<p class="adv-saved">${badge('ok', '기록했어요')}</p>` : c.record.state === 'cancel' ? '<p class="sub">기록하지 않았어요.</p>' : '<p class="sub" role="status">저장하고 있어요.</p>';
 
 const isSpendLimitQuestion = q => /얼마까지|얼마나\s*쓸|쓸 수 있/.test(q);
 // 소비 습관·사용 한도 질문: 화면에 이미 있는 계산 결과(pinoSpending, available, perDay)를 그대로 말한다.
@@ -1734,10 +1809,10 @@ async function voiceSend(){
   } catch {}
   if (!voice.on || voice.state !== 'processing') return;
   if (S !== view) return voiceSet('idle');
-  const answer = view.chat.slice(before).findLast(c => c.who !== 'user');
+  const answers = view.chat.slice(before).filter(c => c.who !== 'user'), answer = answers.at(-1);
   if (!answer) return voiceSet('error', {reply:'답변을 받지 못했어요. 읽힌 문장을 채팅으로 가져가서 다시 보낼 수 있어요.'});
-  const spoken = VOICE.speakable(speechOf(answer), !!answer.ui || !!answer.advice || !!S.flow, answer.advice ? 3 : 2);
-  voiceSet('idle', {reply:answer.text, spoken});
+  const spoken = VOICE.speakable(answers.map(speechOf).join(' '), answers.some(c => c.ui || c.advice || c.record) || !!S.flow, answers.some(c => c.advice) ? 3 : 2);
+  voiceSet('idle', {reply:answers.map(c => c.text).filter(Boolean).join(' '), spoken});
   voicePlay();
 }
 function voiceView(){
@@ -1778,7 +1853,7 @@ function ai(){
   const msgs = S.chat.map((c,index) => c.who === 'user'
     ? `<div class="chat-row user">${when(c)}<div class="msg user">${c.img ? `<img class="preview" src="${esc(c.img)}" alt="보낸 사진">` : ''}${c.img ? '' : esc(c.text)}</div></div>`
     : c.advice ? `<div class="chat-row"><div class="adv-msg">${adviceView(c, index === lastAdvice, index)}</div></div>`
-    : `<div class="chat-row"><div class="pino-message">${pino('sm')}<div class="msg">${(c.ui && globalThis.A2UI?.render(c.ui)) || esc(c.text)}${check(c, index)}${purchaseOptions(c,index)}${c.setup && S.cashConfigured === false ? '<a class="btn block" href="#edit">생활비 설정하기</a>' : ''}${!c.ui && c.sources?.length ? `<p class="sub">참고 · FINO 정책 요약 · ${esc(c.sources.join(', '))}</p>` : ''}${speak(index)}</div>${when(c)}</div></div>`).join('');
+    : `<div class="chat-row"><div class="pino-message">${pino('sm')}<div class="msg">${(c.ui && safeUi(c.ui)) || esc(c.text)}${check(c, index)}${purchaseOptions(c,index)}${recordUi(c, index)}${c.setup && S.cashConfigured === false ? '<a class="btn block" href="#edit">생활비 설정하기</a>' : ''}${!c.ui && c.sources?.length ? `<p class="sub">참고 · FINO 정책 요약 · ${esc(c.sources.join(', '))}</p>` : ''}${speak(index)}</div>${when(c)}</div></div>`).join('');
   const busy = S.busy ? `<div class="chat-row"><div class="pino-message">${pino('sm')}<div class="msg busy" role="status">${esc(S.busy)}</div></div></div>` : '';
   const ask = q => `<button type="button" class="chip" data-act="ask" data-q="${esc(q)}">${esc(q)}</button>`;   // 질문 문장을 그대로 채팅으로 보낸다
   const flow = S.flow === 'event' ? eventFlow() : S.flow === 'buy' ? buyFlow() : '';
@@ -1846,7 +1921,7 @@ function explainBox(flow, facts){
   if (!serviceApi()?.status) return '';
   const key = flow + JSON.stringify(facts), cur = S.explain;
   const body = cur?.key === key
-    ? (globalThis.A2UI?.render(cur.ui) || '')
+    ? safeUi(cur.ui)
     : `<button type="button" class="soft block" data-act="explain" data-flow="${flow}">피노에게 설명 듣기</button>`;
   return `<div class="explain" aria-live="polite" data-facts='${esc(JSON.stringify({flow,facts}))}'>${body}<p class="sub">설명은 AI가 만들고, 금액은 위 계산 결과를 그대로 가져와요.</p></div>`;
 }
@@ -2701,6 +2776,18 @@ const ACTS = {
   'photo-yes': b => { const c = S.chat[+b.dataset.id]?.check; if (!c) return; c.state = 'ok'; S.chat.push({who:'user', text:'맞아요', t:Date.now()}); startAdvice(c.price, c.name); render(); },
   'photo-edit': b => { const c = S.chat[+b.dataset.id]?.check; if (!c) return; c.state = 'edit'; render(); },
   'adv-compare': () => { const m = S.chat.findLast(c => c.advice); if (!m) return; m.adjust = !m.adjust; render(); $('#adv-price')?.scrollIntoView?.({block:'center'}); },
+  'rec-yes': async b => {
+    const m = S.chat[+b.dataset.id], r = m?.record;
+    if (r?.state !== 'ask') return;   // 두 번 눌러도 한 번만 저장
+    const view = S, name = b.dataset.n === '정산' ? '정산 받음 · ' + r.name : r.name, before = S.tx.length;
+    r.state = 'saving'; render();
+    await FORMS['tx-form'](new Map([['date', r.date], ['name', name], ['amount', r.amount], ['dir', r.dir]]), {querySelector: () => ({})});
+    if (S !== view) return;
+    r.state = S.tx.length > before ? 'done' : 'ask';
+    if (r.state === 'ask') botSay('기록을 저장하지 못했어요. 다시 시도해 볼까요?');
+    render();
+  },
+  'rec-no': b => { const r = S.chat[+b.dataset.id]?.record; if (r?.state === 'ask'){ r.state = 'cancel'; render(); } },
   'adv-deals': async () => {
     const m = S.chat.findLast(c => c.advice); if (!m) return; m.deals = !m.deals; render();
     const api = serviceApi(), view = S, name = m.advice.name;
@@ -2727,7 +2814,7 @@ const ACTS = {
   'voice-end': () => { voiceEnd(); render(); },
   'ask': b => { const f = $('#composer'); if (!f) return; f.elements.q.value = b.dataset.q; FORMS.composer(new FormData(f), f); },
   'prop-toggle': () => { propOpen = !propOpen; render(); },
-  'new-chat': () => { S.chat = []; S.askPrice = null; S.busy = null; propOpen = false; ACTS['reset-flow'](); },
+  'new-chat': () => { S.chat = []; S.askPrice = null; S.ctxItem = ''; S.busy = null; propOpen = false; ACTS['reset-flow'](); },
   'goal-new': () => { S.goalIdx = -1; S.goalDraft = null; location.hash = 'goal'; },
   'goal-edit': b => { S.goalIdx = Number(b.dataset.id); S.goalDraft = null; location.hash = 'goal'; },
   'approve': approve,
@@ -2920,6 +3007,14 @@ const FORMS = {
   },
   async composer(data, form){
     const q = String(data.get('q')).trim(); if (!q || S.busy) return;
+    const parts = NLU.understand(q, nluCtx());
+    if (parts.some(p => p.type !== 'other')){
+      S.chat.push({who:'user', text:q, t:Date.now()});
+      for (const p of parts){
+        try { answerPart(p); } catch { botSay('잠시 답변을 만들지 못했어요. 다시 말씀해 주시겠어요?'); }
+      }
+      render(); return;
+    }
     const buy = buyIntent(q);
     if (buy){
       S.chat.push({who:'user', text:q, t:Date.now()});
@@ -2939,6 +3034,19 @@ const FORMS = {
       await api.action(button,async () => {
         S.chat.push({who:'user',text:q,t:Date.now()}); S.busy = '답변을 준비하고 있어요.'; render();
         let answer;
+        try {   // 규칙으로 못 알아들은 말은 모델이 먼저 구조화해 본다(실패하면 일반 답변으로 이어간다)
+          if (api.status.llm && api.status.llm !== 'local'){
+            S.busy = '말씀하신 내용을 확인하고 있어요.'; render();
+            const known = ((await api.request('understand',{text:q, item:nluCtx().item})).intents ?? []).filter(p => p.type !== 'other');
+            if (S !== view) return;
+            if (known.length){
+              S.busy = null;
+              for (const p of known){ try { answerPart({...p, text:q}); } catch { botSay('잠시 답변을 만들지 못했어요. 다시 말씀해 주시겠어요?'); } }
+              render(); return;
+            }
+            S.busy = '답변을 준비하고 있어요.'; render();
+          }
+        } catch { if (S !== view) return; S.busy = '답변을 준비하고 있어요.'; }
         try { answer = await api.request('chat',{text:q}); }
         catch {
           if (S !== view) return;
@@ -2968,7 +3076,7 @@ const FORMS = {
     S.chat.push({who:'user', text:q, t:Date.now()});
     if (/목표|모으/.test(q)){ location.hash = 'goal'; return; }
     const flow = /결혼|경조|축의|장례|조의/.test(q) ? 'event' : null;
-    S.chat.push({who:'', t:Date.now(), text: flow ? '아래에서 조건을 확인해 주세요.' : '이 시연은 경조사, 구매 상담, 목표, 일 맡기기만 도와드려요.'});
+    S.chat.push({who:'', t:Date.now(), text: flow ? '아래에서 조건을 확인해 주세요.' : '말씀을 잘 이해하지 못했어요. 물건과 가격을 알려 주시거나 이번 달 지출을 물어봐 주세요. 경조사, 목표, 일 맡기기도 도와드려요.'});
     startFlow(flow);
   },
   async 'memory-form'(data, form){
@@ -3042,6 +3150,7 @@ render();
 </script>
 <script src="a2ui.js"></script>
 <script src="voice.js"></script>
+<script src="nlu.js"></script>
 <script src="api-ui.js" defer></script>
 </body>
 </html>

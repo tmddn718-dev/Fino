@@ -70,6 +70,7 @@ const context = vm.createContext({
   clearInterval() {},
   location,
   VOICE: require('./voice.js'),
+  NLU: require('./nlu.js'),
 });
 const app = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 vm.runInContext(src + app, context);
@@ -566,6 +567,50 @@ console.log('engine ok');
   await canceled;
   assert.equal(run('voice.on'), false);
   assert.equal(run('S.chat.length'), 2);
+
+  // ---- 일상 자연어: 상담은 기록하지 않고, 기록은 승인해야 저장되며, 복합 질문·이전 대화를 이어간다
+  run("S = seed(); S.event.status = 'none'; S.chat = []; render()");
+  const txN = () => run('S.tx.length'), cash = () => run('S.money.cash'), last = () => run('S.chat.at(-1)'), say = q => run(`FORMS.composer(new Map([['q',${JSON.stringify(q)}]]), null)`);
+  const [tx0, cash0] = [txN(), cash()];
+  await say('나 오늘 저녁 마라탕 15,000원짜리 사 먹어도 될까?');
+  assert.deepEqual([last().advice.price, last().advice.name], [15000, '마라탕']);
+  assert.deepEqual([txN(), cash()], [tx0, cash0]);                       // 상담은 거래 기록·생활비 차감 없음
+  await say('그럼 10만 원짜리는?');
+  assert.deepEqual([last().advice.price, last().advice.name], [100000, '마라탕']);   // 이전 상품을 이어받음
+  await say('마라탕 만오천 원 먹어도 돼?'); assert.equal(last().advice.price, 15000);
+  await say('오늘 치킨 먹어도 돼?'); assert.match(last().text, /치킨 비용은 얼마 정도로 생각하고 있나요\?/);
+  await say('2~3만 원 정도 써도 돼?');
+  assert.match(last().text, /2만 원에서 3만 원 사이/); assert.deepEqual(Array.from(last().purchaseOptions), [20000, 30000]);
+  await say('나 이 정도는 써도 되지?'); assert.match(last().text, /얼마 정도로 생각하고 있나요\?/);
+  await say('다음 달에 사면?'); assert.match(last().text, /다음 달 월급과 지출은 아직 알 수 없어서/);
+  await say('피노야 안녕'); assert.match(last().text, /^안녕하세요!/);
+  await say('올영세일 시작하면 알려줘.'); assert.match(last().text, /세일 알림은 아직 맡길 수 없어요/);
+  // 복합 질문은 둘 다 답한다
+  const n0 = run('S.chat.length');
+  await say('이번 달 배달비 많이 썼어? 오늘 치킨 2만 원짜리 먹어도 될까?');
+  assert.equal(run('S.chat.length') - n0, 3);                            // 사용자 말 + 조회 답 + 상담 카드
+  assert.match(run('S.chat.at(-2).text'), /이번 달 배달 지출/); assert.equal(last().advice.price, 20000);
+  // 기록: 확인 카드 → 승인해야 저장, 두 번 눌러도 한 번만
+  await say('오늘 점심에 현금으로 만 원 썼어.');
+  assert.deepEqual([last().record.state, last().record.amount, last().record.dir], ['ask', 10000, -1]);
+  assert.deepEqual([txN(), cash()], [tx0, cash0]);
+  const yes = () => run(`ACTS['rec-yes']({dataset:{id:String(S.chat.length - 1)}})`);
+  await Promise.all([yes(), yes()]);
+  assert.deepEqual([txN(), cash(), last().record.state], [tx0 + 1, cash0 - 10000, 'done']);
+  assert.equal(run('S.tx[0][1]'), '점심');
+  await say('친구한테 밥값으로 3만 원 받았어.');
+  assert.equal(last().record.kind, 'record_transfer');
+  run(`ACTS['rec-yes']({dataset:{id:String(S.chat.length - 1), n:'정산'}})`);
+  assert.deepEqual([txN(), cash()], [tx0 + 2, cash0 - 10000 + 30000]);
+  assert.match(run('S.tx[0][1]'), /^정산 받음 · /);
+  await say('오늘 알바비 10만 원 들어왔어'); run(`ACTS['rec-no']({dataset:{id:String(S.chat.length - 1)}})`);
+  assert.deepEqual([last().record.state, txN()], ['cancel', tx0 + 2]);   // 거절하면 저장 안 함
+  // 조회: 기록된 내역 기준
+  await say('이번 달 점심 얼마 썼어?'); assert.match(last().text, /이번 달 식사 지출은 1건, 모두 10,000원/);
+  // 카드(A2UI) 그리기가 실패해도 텍스트 답변은 남는다
+  run("S.chat.push({who:'', text:'텍스트는 남아요', ui:{bad:true}}); globalThis.A2UI = {render(){ throw new Error('boom'); }}");
+  assert.match(run('ai()'), /텍스트는 남아요/);
+  run("delete globalThis.A2UI");
   console.log('voice conversation ok');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 

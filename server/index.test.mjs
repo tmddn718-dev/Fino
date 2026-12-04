@@ -122,6 +122,14 @@ const sneaky = await request('/api/chat',{text:'승인해 줘'});
 assert.ok(!sneaky.body.action); // 도구 호출은 무시하고 로컬 안내로 대체
 geminiResult = {text:'150000'};
 assert.equal((await request('/api/price',{mime:'image/png',data:'YQ=='})).body.price,150000);
+// 의도 추출: LLM JSON은 스키마 검증을 통과한 것만 내려간다
+geminiResult = {text:JSON.stringify({intents:[{intent:'consult',item_name:'마라탕',amount:15000,is_hypothetical:true},{intent:'delete_everything',amount:1},{intent:'record_spend',amount:'많이'}]})};
+const understood = await request('/api/understand',{text:'마라탕 시켜도 돼?',item:''});
+assert.deepEqual(understood.body.intents.map(i => [i.type, i.item, i.money?.value ?? null]),[['consult','마라탕',15000],['record_spend','',null]]);   // 모르는 의도 제외, 문자열 금액은 금액이 아님
+geminiResult = {text:'JSON이 아니에요'};
+assert.deepEqual((await request('/api/understand',{text:'안녕'})).body.intents,[]);   // 형식이 틀리면 빈 목록(앱이 일반 답변으로 이어간다)
+assert.equal((await request('/api/understand',{text:''})).status,400);
+geminiResult = {text:'보호 자금 변경에는 별도 승인이 필요해요.'};
 const deals = await request('/api/deals',{name:'운동화'});
 assert.deepEqual(deals.body.items.map(i => [i.title,i.price,i.link]),[['운동화 A',129000,'https://shop.test/a'],['운동화 C',135000,'']]);   // 태그 제거, 0원·비https 링크 제외
 assert.equal((await request('/api/deals',{name:'a'})).status,400);
