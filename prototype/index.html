@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="FINO">
 <script id="frame">if(/[?&]frame\b/.test(location.search))document.documentElement.classList.add("frame")</script>
+<script src="analytics.js"></script>
 <title>FINO 핵심 화면 프로토타입</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
@@ -734,7 +735,7 @@ const seed = () => ({
   flow: null, chat: [], notice: '', log: [],
   rules: ['경조사는 관계를 우선해요. 금액을 줄이라고 권하지 않아요.', '여행 저축은 가능하면 지켜요.'],
   cal: 'expired', // connected | expired | off
-  prefs: {analytics:false, inApp:true, quiet:true, hideAmount:true, pinoWidget:true, homeGoal:true, device:false},
+  prefs: {inApp:true, quiet:true, hideAmount:true, pinoWidget:true, homeGoal:true, device:false},
   tx: [['2026-11-30','편의점',-8200,'승인'],['2026-11-29','교통카드 충전',-30000,'승인'],['2026-11-28','점심',-11000,'승인'],['2026-11-25','급여',3200000,'입금 확인'],['2026-11-23','장보기',-52000,'승인'],['2026-11-20','외식',-23000,'승인']],
   tasks: [
     {id:1, kind:'living', via:'앱 안 알림', name:'생활비 부족하기 전에 알려주기', scope:'잔액·예정 지출 조회', every:'매일', until:'2026-12-31', notify:'생활비 부족 위험', state:'active', last:'12.01 09:00 성공', runs:['12.01 09:00 성공 · 위험 없음','11.30 09:00 성공 · 위험 없음']},
@@ -2218,6 +2219,7 @@ function reviewTask(data){
       else {
         const nt = {id:Date.now(), ...t, needsCal, state:needsCal && S.cal !== 'connected' ? 'limited' : 'active', last:'아직 실행 전', runs:[]};
         S.tasks.unshift(nt); runTask(nt);
+        globalThis.FINO_ANALYTICS?.event('task_created');
       }
       S.taskSay = ''; taskDirty = false;
       location.hash = 'tasks';
@@ -2282,7 +2284,7 @@ function alerts(){
 /* ---------- 설정·연결 관리 ---------- */
 function settings(){
   const cal = {connected:['ok','연결됨'], expired:['err','권한 만료'], off:['','연결 안 함']}[S.cal];
-  const toggle = (k, label, desc) => `<li><label class="check"><span><b>${label}</b><span class="sub">${desc}</span></span><input type="checkbox" role="switch" data-pref="${k}" ${S.prefs[k]?'checked':''}></label></li>`;
+  const toggle = (k, label, desc, checked = S.prefs[k]) => `<li><label class="check"><span><b>${label}</b><span class="sub">${desc}</span></span><input type="checkbox" role="switch" data-pref="${k}" ${checked?'checked':''}></label></li>`;
   return `${header('설정', {back:'#home'})}<div class="stack">
     ${serviceApi()?.settings() || ''}
     <section class="card"><h2>가상 캘린더 연결</h2><div class="row"><h3>시연 상태</h3>${badge(...cal)}</div>
@@ -2291,7 +2293,7 @@ function settings(){
     <section class="card"><h2>알림</h2><ul class="rows">${toggle('inApp','앱 안 알림','중요한 확인 사항을 알려요')}${toggle('quiet','조용한 시간','22시~08시에는 보내지 않아요')}${toggle('device','기기 알림','앱이 열려 있을 때만 보내요. 브라우저 권한이 필요해요')}${toggle('hideAmount','잠금 화면에서 숨기기','금액과 민감한 일정을 가려요')}</ul></section>
     <section class="card"><h2>홈 화면</h2><ul class="rows">${toggle('homeGoal','저축 목표 카드','브리핑 아래에 목표 진행 상황을 보여줘요')}</ul></section>
     <section class="card"><h2>화면 도움</h2><ul class="rows">${toggle('pinoWidget','피노 도움 위젯','홈, 내 금융, 알림 화면에서 피노가 도움을 제안해요')}</ul></section>
-    <section class="card"><h2>동의</h2><ul class="rows">${toggle('analytics','사용 행동 분석 (선택)','금액·일정 제목·대화 원문은 보내지 않아요')}</ul></section>
+    <section class="card"><h2>동의</h2><ul class="rows">${toggle('analytics','사용 행동 분석 (선택)','동의하면 화면 방문과 기능 이용 기록을 Google Analytics에 보내요. 이메일·금액·일정 제목·대화 원문은 제외해요.',globalThis.FINO_ANALYTICS?.enabled())}</ul></section>
     <section class="card"><h2>데이터</h2><ul class="rows">${navRow('#rules','AI 메모리·금융 기준', `${S.rules.length}개`,'brain')}</ul>
       <button class="block" data-act="export">내 데이터 내보내기</button><button class="danger block" data-act="delete-account">계정과 데이터 삭제</button></section>
     <section class="card"><ul class="rows">${navRow('#onboarding','온보딩 다시 보기','','reset')}</ul><p class="sub" style="margin-top:12px">문의 창구는 공개 전에 정해야 해요.</p></section></div>`;
@@ -2396,6 +2398,7 @@ let idlePinoRoute, idlePinoTimer;
 function render(){
   dueNotes();
   const r = route(), [view, tab] = VIEWS[r], m = S.money;
+  globalThis.FINO_ANALYTICS?.view(r);
   const entering = r !== idlePinoRoute;
   if (entering){
     idlePinoRoute = r;
@@ -2446,6 +2449,7 @@ const ACTS = {
       if (S !== view) return;
       S.explain = {key: flow + JSON.stringify(facts), ui};
       $('#sim').innerHTML = flow === 'event' ? eventSim() : buySim();
+      globalThis.FINO_ANALYTICS?.event('explanation_viewed');
     });
   },
   a2ui: b => {
@@ -2669,7 +2673,10 @@ document.addEventListener('change', onSim);
 document.addEventListener('change', ev => {
   const el = ev.target;
   if (el.id === 'pino-play-with-motion' && !el.checked) playPinoMotion();
-  if (el.dataset.pref) S.prefs[el.dataset.pref] = el.checked;
+  if (el.dataset.pref === 'analytics'){
+    globalThis.FINO_ANALYTICS?.setConsent(el.checked);
+    globalThis.FINO_ANALYTICS?.view(route());
+  } else if (el.dataset.pref) S.prefs[el.dataset.pref] = el.checked;
   if (el.dataset.pref === 'device' && el.checked){
     if (!globalThis.Notification){ S.prefs.device = el.checked = false; say('이 브라우저는 기기 알림을 지원하지 않아요.'); }
     else Notification.requestPermission().then(r => { if (r !== 'granted'){ S.prefs.device = false; el.checked = false; say('브라우저에서 알림을 허용해 주세요.'); } });
@@ -2775,6 +2782,7 @@ const FORMS = {
         catch(error){ if (S === view){ S.chat.pop(); S.busy = null; render(); } throw error; }
         if (S !== view) return;
         S.busy = null;
+        globalThis.FINO_ANALYTICS?.event('chat_answered');
         if (answer.action === 'open_purchase'){   // 화면 안내 대신 피노가 상품과 금액을 먼저 묻는다
           S.askPrice = {name:''};
           S.chat.push({who:'', t:Date.now(), text:'어떤 상품인가요? 이름과 금액을 알려 주시면 내 생활비 기준으로 알려드릴게요.'});

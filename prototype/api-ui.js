@@ -15,6 +15,8 @@ const finoApi = {
   async init(){
     try { this.status = await this.request('status'); }
     catch { return; }
+    const loginFailed = new URLSearchParams(location.search).get('account') === 'failed';
+    globalThis.FINO_ANALYTICS?.finishGoogleLogin(this.status.googleLogin && this.status.signedIn && !loginFailed);
     if (this.status.googleLogin && this.status.signedIn){
       if (S.mode === 'demo') S = startAccountFinance();
       if (route() === 'onboarding') location.hash = 'money';
@@ -74,6 +76,7 @@ const finoApi = {
     const {id} = this.txPending;
     await this.request('transactions',{id,date,label,amount});
     this.txPending = null;
+    globalThis.FINO_ANALYTICS?.event('transaction_saved');
     return id;
   },
   async filePayload(file){
@@ -146,7 +149,11 @@ document.addEventListener('click',event => {
   if (!button) return;
   const api = finoApi;
   const operations = {
-    'api-google-login':async () => { const {url} = await api.request('google-login',{}); location.assign(url); },
+    'api-google-login':async () => {
+      const {url} = await api.request('google-login',{});
+      globalThis.FINO_ANALYTICS?.startGoogleLogin();
+      location.assign(url);
+    },
     'api-calendar-connect':async () => { const {url} = await api.request('calendar/connect',{}); location.assign(url); },
     'api-calendar-disconnect':async () => {
       api.calendar = []; api.calendarLoaded = false;
