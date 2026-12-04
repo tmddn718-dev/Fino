@@ -110,9 +110,11 @@ const modelText = response => parts(response).filter(part => !part.thought && ty
 
 // 무료로 쓸 수 있는 LLM 연결. 우선순위: OpenAI 호환(Ollama·Groq·OpenRouter 무료 모델) → Gemini → 없음.
 // 어느 쪽이든 실패하면 null을 돌려주고, 호출한 쪽이 키 없이 동작하는 로컬 처리로 대체한다.
-const llmBase = process.env.LLM_BASE_URL?.trim().replace(/\/$/, '');
-const llmModel = process.env.LLM_MODEL?.trim();
-const llmKey = process.env.LLM_API_KEY?.trim();
+const groqBase = 'https://api.groq.com/openai/v1';
+const hostedGroqModel = process.env.GROQ_CHAT_MODEL?.trim();
+const llmBase = hostedGroqModel ? groqBase : process.env.LLM_BASE_URL?.trim().replace(/\/$/, '');
+const llmModel = hostedGroqModel || process.env.LLM_MODEL?.trim();
+const llmKey = hostedGroqModel ? process.env.GROQ_TRANSCRIPTION_API_KEY?.trim() : process.env.LLM_API_KEY?.trim();
 const llmLocal = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(llmBase ?? '');   // 로컬 모델 외에는 키가 있어야 켠다
 const llmName = llmBase && llmModel && (llmKey || llmLocal) ? 'openai-compatible' : geminiKey ? 'gemini' : 'local';
 const groqVoiceKey = process.env.GROQ_TRANSCRIPTION_API_KEY?.trim() ||
@@ -124,6 +126,7 @@ async function llm({system, user, json = false, toolList = {}}){
       const names = Object.entries(toolList);
       const res = await upstream(llmBase + '/chat/completions', {...jsonOptions({
         model:llmModel, messages:[{role:'system',content:system},{role:'user',content:user}],
+        ...(hostedGroqModel ? {max_completion_tokens:500, reasoning_effort:'low'} : {}),
         ...(json ? {response_format:{type:'json_object'}} : {}),
         ...(names.length ? {tools:names.map(([name,description]) => ({type:'function',function:{name,description,parameters:{type:'object',properties:{}}}}))} : {}),
       }), headers:{'Content-Type':'application/json', ...(llmKey ? {Authorization:'Bearer ' + llmKey} : {})}});
@@ -221,20 +224,22 @@ async function api(req,res,url,{hosted = false, requestOrigin = origin} = {}){
       const mine = memoryList(profile);
       const evidence = [...search(memoryIndex(mine),text,{minScore:0,minHits:2}).map(r => ({title:'내 기억', text:r.chunk.text})), ...search(ragIndex,text).map(r => r.chunk)].slice(0,4);
       const system = '너는 FINO 앱 안내 도우미다. 한국어로 짧게 답한다. 금융 숫자를 추측하거나 행동을 실행했다고 말하지 않는다. 예산 비교·목표·업무 화면이 필요하면 도구를 하나 호출한다. 앱 정책과 사용자 기억은 아래 발췌에 있는 내용만 말한다. 발췌에 없는 정의·이유·예시·일반 금융 상식을 덧붙이지 말고, 발췌로 답할 수 없으면 확인할 수 없다고 말한다.\n' + evidence.map(item => item.title + ' · ' + item.text).join('\n');
-      const result = (await llm({system, user:text, toolList:tools})) ?? localAnswer(text, evidence);
+      const generated = hosted && !evidence.length ? null : await llm({system, user:text, toolList:tools});
+      const result = generated ?? localAnswer(text, evidence);
+      const provider = generated ? llmName : 'local';
       const action = result.action;
-      if (Object.hasOwn(tools,action)) return {action, text:tools[action] + '으로 안내할게요.', sources:[]};
+      if (Object.hasOwn(tools,action)) return {action, text:tools[action] + '으로 안내할게요.', sources:[], provider};
       const answer = result.text;
       if (!answer) {
         const fallback = localAnswer(text, evidence);
         if (!fallback.text) throw fail(502,'피노 응답을 받지 못했어요.');
-        return {action:null, text:fallback.text, sources:[...new Set(evidence.map(item => item.title))]};
+        return {action:null, text:fallback.text, sources:[...new Set(evidence.map(item => item.title))], provider:'local'};
       }
       const reply = answer.slice(0,1200), sources = [...new Set(evidence.map(item => item.title))];
       // 모델 답변을 A2UI 문서로 감싼다. 검증을 통과한 경우에만 ui를 내려보내고, 아니면 텍스트만 준다.
       const ui = {schemaVersion:'1.0', documentId:'chat_' + randomUUID(), title:'피노 답변', body:[
         {type:'agent.analysis', props:{text:reply}, children:sources.length ? [{type:'agent.citation', props:{sources}}] : undefined}]};
-      return {action:null, text:reply, sources, ...(a2ui.validate(ui).ok ? {ui} : {})};
+      return {action:null, text:reply, sources, provider, ...(a2ui.validate(ui).ok ? {ui} : {})};
     }
     case 'GET /api/memory': return {memories:memoryList(profile)};
     case 'POST /api/memory': {
@@ -293,7 +298,7 @@ async function api(req,res,url,{hosted = false, requestOrigin = origin} = {}){
           typeof facts[id]?.label === 'string' && facts[id].label.length <= 40 && Number.isSafeInteger(facts[id].amount) && kinds.includes(facts[id].kind))){
         throw fail(400,'계산 결과 형식을 확인해 주세요.');
       }
-      const made = await llm({user:JSON.stringify({flow, facts:ids.map(id => ({id, ...facts[id]}))}), json:true, system:'너는 FINO 앱의 설명 카드 생성기다. 입력은 앱이 이미 계산한 facts다. 아래 형식의 JSON 하나만 출력한다.\n' +
+      const made = hosted ? null : await llm({user:JSON.stringify({flow, facts:ids.map(id => ({id, ...facts[id]}))}), json:true, system:'너는 FINO 앱의 설명 카드 생성기다. 입력은 앱이 이미 계산한 facts다. 아래 형식의 JSON 하나만 출력한다.\n' +
         '{"schemaVersion":"1.0","documentId":"explain","title":"짧은 제목","body":[노드...],"actions":[]}\n' +
         '노드: {"type":"agent.analysis","props":{"text":"한두 문장 해석"}} / {"type":"finance.comparison","props":{"title":"변경 전후","rows":[{"label":"항목","before":"fact_id","after":"fact_id"}]}} / {"type":"finance.moneyValue","props":{"ref":"fact_id","label":"항목"}} / {"type":"core.inlineAlert","props":{"tone":"warning","title":"주의"}}\n' +
         '규칙: 금액은 숫자로 쓰지 말고 fact id(ref, before, after)로만 가리킨다. 글에는 4자리 이상 숫자를 쓰지 않는다. 계산을 새로 하거나 없는 사실을 만들지 않는다. 보장·추천 표현을 쓰지 않는다. 한국어 -해요체.'});
@@ -314,7 +319,7 @@ async function api(req,res,url,{hosted = false, requestOrigin = origin} = {}){
           const form = new FormData();
           form.set('model','whisper-large-v3-turbo'); form.set('language','ko'); form.set('temperature','0');
           form.set('file', new Blob([Buffer.from(media.inlineData.data,'base64')],{type:media.inlineData.mimeType}), 'voice.' + media.inlineData.mimeType.split('/')[1]);
-          const heard = await upstream('https://api.groq.com/openai/v1/audio/transcriptions',{
+          const heard = await upstream(groqBase + '/audio/transcriptions',{
             method:'POST',headers:{Authorization:'Bearer ' + groqVoiceKey},body:form,
           });
           if (typeof heard?.text === 'string' && heard.text.trim()) return {text:heard.text.trim().slice(0,200)};

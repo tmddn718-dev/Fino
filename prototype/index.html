@@ -1585,6 +1585,7 @@ function ai(){
       ${S.memOpen && status ? memoryCard() : ''}
     </div>
     <div class="chat-dock">
+      ${status?.llm && status.llm !== 'local' ? '<p class="sub">일반 질문은 외부 AI가 처리해요. 개인정보는 입력하지 마세요.</p>' : ''}
       <p id="pino-api-message" class="sub" role="status"></p>
       <input id="chat-photo" class="file-hidden" type="file" accept="image/png,image/jpeg,image/webp" tabindex="-1" aria-hidden="true">
       <form id="composer" class="composer"><button type="button" class="icon-btn attach" data-act="chat-photo" aria-label="사진으로 물어보기">${ic('image')}</button><textarea name="q" rows="1" maxlength="200" aria-label="메시지" placeholder="사고 싶은 걸 이야기해 주세요" enterkeyhint="send" autocomplete="off" required></textarea>${freeVoice || status?.gemini ? `<button type="button" class="icon-btn mic" data-act="${freeVoice ? 'voice-open' : 'api-voice'}" aria-label="음성 상담 시작">${ic('mic')}</button>` : ''}<button class="send" aria-label="보내기">${ic('send')}</button></form>

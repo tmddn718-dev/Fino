@@ -36,4 +36,5 @@ Google Calendar는 기본 캘린더의 향후 30일 일정 제목과 시작일�
   - Ollama(로컬, 키 불필요): `LLM_BASE_URL=http://127.0.0.1:11434/v1`, `LLM_MODEL=<받은 모델>`
   - Groq / OpenRouter 무료 모델: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`
 - **음성 입력**: 브라우저 내장 음성 인식(`SpeechRecognition`)을 우선 사용해요. 지원하지 않는 브라우저에서는 서버가 Groq Whisper 또는 Gemini로 받아써요. Vercel에서 음성만 활성화하려면 `GROQ_TRANSCRIPTION_API_KEY`를 Production 비밀 환경 변수로 등록하고 재배포해요.
+- **Vercel 답변 생성**: 무료 Groq 조직의 음성 키가 이미 등록된 경우 `GROQ_CHAT_MODEL=openai/gpt-oss-120b`를 설정하고 재배포해요. 정책 근거가 있는 일반 질문에만 모델을 호출하며, 한도 초과나 장애에는 로컬 RAG 답변을 사용해요. A2UI 금액 카드는 서버에서 생성해요.
 - **피노의 기억**: `GET/POST /api/memory`, `POST /api/memory/delete`. 세션별 메모리(서버 재시작 시 사라짐), 100자·30개 제한, 금액 계산에는 쓰지 않아요.
