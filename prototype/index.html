@@ -1523,7 +1523,7 @@ async function voiceSend(text){
   voice.reply = answer?.text ? String(answer.text).slice(0, 160) : '';
   const say = answer ? VOICE.speakable(answer.text || '', !!answer.ui || !!answer.advice || !!S.flow) : '';
   if (say && globalThis.speechSynthesis && voice.state === 'processing' && location.hash.replace('#','').split('?')[0] === 'ai'){
-    const u = new SpeechSynthesisUtterance(say); u.lang = 'ko-KR';
+    const u = VOICE.pinoVoice(new SpeechSynthesisUtterance(say), speechSynthesis.getVoices());
     u.onend = u.onerror = () => { if (voice.on && voice.state === 'speaking') voiceSet('idle'); };
     voiceSet('speaking'); speechSynthesis.cancel(); speechSynthesis.speak(u);
   } else voiceSet('idle');

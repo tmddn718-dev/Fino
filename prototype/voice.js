@@ -26,7 +26,18 @@
     }
     return found;
   }
-  const api = {speakable, amounts, NOTICE};
+  // 피노 목소리: 동글동글하고 귀엽게 — 한국어 여성 보이스를 고르고, 높은 음과 살짝 느린 속도로 또박또박 읽는다.
+  // (보이스 목록은 기기마다 달라, 맞는 보이스가 없으면 기기 기본 한국어 보이스에 같은 음높이만 적용한다.)
+  const PINO_VOICE = {lang: 'ko-KR', pitch: 1.45, rate: 0.95, volume: 1};
+  const FEMALE = /yuna|유나|sun-?hi|선히|heami|혜미|google.*(한국|korean)|korean.*female/i;
+  function pinoVoice(utterance, voices = []) {
+    Object.assign(utterance, PINO_VOICE);
+    const ko = voices.filter(v => /^ko([-_]|$)/i.test(v.lang));
+    const pick = ko.find(v => FEMALE.test(v.name)) || ko[0];
+    if (pick) utterance.voice = pick;
+    return utterance;
+  }
+  const api = {speakable, amounts, pinoVoice, PINO_VOICE, NOTICE};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.VOICE = api;
 })(globalThis);

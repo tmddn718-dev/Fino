@@ -168,7 +168,7 @@ document.addEventListener('click',event => {
       const message = S.chat[Number(button.dataset.id)];
       if (!message || !window.speechSynthesis) throw new Error('이 환경에서는 화면에서 답변을 읽어 주세요.');
       const speech = new SpeechSynthesisUtterance(VOICE.speakable(message.text,!!message.ui || !!message.advice));
-      speech.lang = 'ko-KR';
+      VOICE.pinoVoice(speech,speechSynthesis.getVoices());
       speechSynthesis.cancel(); speechSynthesis.speak(speech);
     },
     'api-price':async () => {
