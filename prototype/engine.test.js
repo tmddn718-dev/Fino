@@ -590,6 +590,22 @@ console.log('engine ok');
   assert.equal(run('voice.on'), false);
   assert.equal(run('S.chat.length'), 2);
 
+  context.finoApi.recordVoice = async () => { throw Object.assign(new Error(),{name:'NotAllowedError'}); };
+  run('voice.on = true');
+  await run('voiceListen()');
+  assert.match(run('voice.reply'), /Safari나 Chrome/);
+  let spoken;
+  context.SpeechSynthesisUtterance = class { constructor(text){ this.text = text; } };
+  context.speechSynthesis = {getVoices:() => [], speak:utterance => { spoken = utterance; }};
+  run("voice.spoken = '피노가 읽을 답변이에요.'; voicePlay()");
+  assert.equal(spoken.lang,'ko-KR');
+  spoken.onerror();
+  assert.equal(run('voice.state'),'idle');
+  assert.match(run('voiceView()'), /자동 재생이 되지 않았어요[\s\S]*답변 듣기/);
+  run('voiceEnd()');
+  delete context.speechSynthesis;
+  delete context.SpeechSynthesisUtterance;
+
   // ---- 일상 자연어: 상담은 기록하지 않고, 기록은 승인해야 저장되며, 복합 질문·이전 대화를 이어간다
   run("S = seed(); S.event.status = 'none'; S.chat = []; render()");
   const txN = () => run('S.tx.length'), cash = () => run('S.money.cash'), last = () => run('S.chat.at(-1)'), say = q => run(`FORMS.composer(new Map([['q',${JSON.stringify(q)}]]), null)`);

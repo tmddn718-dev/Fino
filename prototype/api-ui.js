@@ -6,12 +6,21 @@ const finoApi = {
     const options = data === undefined ? {} : {
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),
     };
-    const timeout = AbortSignal.timeout(22000);
-    const response = await fetch('/api/' + path,{...options,signal:signal ? AbortSignal.any?.([signal, timeout]) ?? signal : timeout});
-    if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('FINO API 서버를 확인해 주세요.');
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || '요청을 완료하지 못했어요.');
-    return result;
+    const request = new AbortController();
+    const cancel = () => request.abort(signal.reason);
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener('abort',cancel,{once:true});
+    const timeout = setTimeout(() => request.abort(new DOMException('응답이 늦어지고 있어요. 다시 시도해 주세요.','TimeoutError')),22000);
+    try {
+      const response = await fetch('/api/' + path,{...options,signal:request.signal});
+      if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('FINO API 서버를 확인해 주세요.');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || '요청을 완료하지 못했어요.');
+      return result;
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener('abort',cancel);
+    }
   },
   async init(){
     try { this.status = await this.request('status'); }
@@ -33,7 +42,7 @@ const finoApi = {
     return `<section class="card"><h2>실제 API 연결</h2>
       <p>정책 검색(RAG) · ${status.rag ? '연결됨' : '서버 설정 필요'}</p>
       <p>A2UI 설명 카드 · ${status.a2ui ? '연결됨' : '서버 설정 필요'}</p>
-      <p>음성 입력 · ${browserVoice ? '브라우저 인식' : status.serverVoice ? '서버 인식' : '텍스트 입력 가능'}</p>
+      <p>음성 입력 · ${this.canRecordVoice() ? '서버 인식' : browserVoice ? '브라우저 인식' : '텍스트 입력 가능'}</p>
       <p>Gemini · ${status.gemini || status.llm === 'gemini' ? '설정됨' : '서버 설정 필요'}</p>
       <p>Google Calendar · ${status.calendarConnected ? '연결됨' : status.calendar ? '연결 안 함' : '서버 설정 필요'}</p>
       ${message}
@@ -93,17 +102,26 @@ const finoApi = {
     return this.status.serverVoice && !!navigator.mediaDevices?.getUserMedia && !!window.MediaRecorder;
   },
   async recordVoice(signal, onStart){
+    if (signal.aborted) return '';
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     let audio;
     try {
       if (signal.aborted) return '';
-      const mimeType = ['audio/webm','audio/mp4','audio/ogg'].find(type => MediaRecorder.isTypeSupported(type));
-      if (!mimeType) throw new Error('이 브라우저에서 녹음할 수 없어요.');
-      const recorder = new MediaRecorder(stream,{mimeType,audioBitsPerSecond:64000});
+      const mimeType = ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(type => MediaRecorder.isTypeSupported?.(type));
+      let recorder;
+      try { recorder = mimeType ? new MediaRecorder(stream,{mimeType}) : new MediaRecorder(stream); }
+      catch(error){
+        if (!mimeType || error.name !== 'NotSupportedError') throw error;
+        recorder = new MediaRecorder(stream);
+      }
       const chunks = [];
       const blob = await new Promise((resolve,reject) => {
         let timer;
-        const finish = () => { if (recorder.state === 'recording') recorder.stop(); };
+        const finish = () => {
+          if (recorder.state !== 'recording') return;
+          try { recorder.stop(); }
+          catch(error){ cleanup(); reject(error); }
+        };
         const cleanup = () => {
           clearTimeout(timer);
           signal.removeEventListener('abort', cancel);
@@ -113,11 +131,12 @@ const finoApi = {
         recorder.onerror = () => { cleanup(); reject(new Error('녹음 중 문제가 생겼어요.')); };
         recorder.onstop = () => {
           cleanup();
-          resolve(new Blob(chunks,{type:recorder.mimeType || mimeType}));
+          const type = (chunks[0]?.type || recorder.mimeType || mimeType || '').split(';')[0].trim();
+          resolve(new Blob(chunks,{type:['audio/x-m4a','audio/m4a','video/mp4'].includes(type) ? 'audio/mp4' : type}));
         };
         recorder.start();
         signal.addEventListener('abort', cancel, {once:true});
-        timer = setTimeout(finish, 12000);
+        timer = setTimeout(finish, 20000);
         onStart(finish);
       });
       if (signal.aborted || !blob) return '';
@@ -127,6 +146,7 @@ const finoApi = {
       stream.getTracks().forEach(track => track.stop());
     }
     onStart(null);
+    if (signal.aborted) return '';
     const {text} = await this.request('transcribe',await this.filePayload(audio),signal);
     return text;
   },
@@ -166,10 +186,13 @@ document.addEventListener('click',event => {
     },
     'api-read-answer':() => {
       const message = S.chat[Number(button.dataset.id)];
-      if (!message || !window.speechSynthesis) throw new Error('이 환경에서는 화면에서 답변을 읽어 주세요.');
+      if (!message || !window.speechSynthesis || !window.SpeechSynthesisUtterance) throw new Error('이 브라우저에서는 화면에서 답변을 확인해 주세요.');
       const speech = new SpeechSynthesisUtterance(VOICE.speakable(speechOf(message),!!message.ui || !!message.advice));
       VOICE.pinoVoice(speech,speechSynthesis.getVoices());
-      speechSynthesis.cancel(); speechSynthesis.speak(speech);
+      speech.onerror = ({error}) => { if (error !== 'canceled' && error !== 'interrupted') say('답변을 읽지 못했어요. 화면에서 답변을 확인해 주세요.'); };
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+      if (speechSynthesis.paused) speechSynthesis.resume();
+      speechSynthesis.speak(speech);
     },
     'api-price':async () => {
       const file = $('#photo')?.files[0] || api.photo;
