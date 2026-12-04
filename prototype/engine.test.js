@@ -3,8 +3,8 @@ const assert = require('assert');
 const fs = require('fs');
 const src = fs.readFileSync(__dirname + '/index.html', 'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
-const {available, availableOn, daily, eventPlan, balancedSaveCut, settle, monthsBetween, monthlyNeeded, spendingTrend} =
-  new Function(src + 'return {available, availableOn, daily, eventPlan, balancedSaveCut, settle, monthsBetween, monthlyNeeded, spendingTrend};')();
+const {available, availableOn, daily, eventPlan, balancedSaveCut, settle, monthsBetween, monthlyNeeded, spendingTrend, bestDeal} =
+  new Function(src + 'return {available, availableOn, daily, eventPlan, balancedSaveCut, settle, monthsBetween, monthlyNeeded, spendingTrend, bestDeal};')();
 
 const s = {cash:2830000, essentials:700000, protectedFund:1000000, savings:300000, irregular:50000, reserved:0};
 assert.strictEqual(available(s), 780000);
@@ -517,6 +517,22 @@ assert.match(run('onboarding()'), /홈으로 돌아가기/);
 run('finishOnboarding(false)');
 assert.equal(run('S.mode'), 'manual');
 
+// 최저가: 이벤트 1개 + 카드 혜택 중복, 최소금액·기간·상한, 곧 시작하는 이벤트 기다리기
+const D = [
+  {type:'event', name:'a', from:'2026-12-01', to:'2026-12-14', pct:10, cap:30000, min:50000},
+  {type:'event', name:'b', from:'2026-12-01', to:'2026-12-07', off:5000, min:30000},
+  {type:'event', name:'c', from:'2026-12-18', to:'2026-12-25', pct:20, cap:50000, min:100000},
+  {type:'card', name:'k', from:'2026-12-01', to:'2026-12-31', pct:5, cap:10000, min:100000},
+];
+let r = bestDeal(200000, D, '2026-12-04');
+assert.deepStrictEqual([r.saved, r.final, r.picks.map(p => p.deal.name)], [29000, 171000, ['a', 'k']]);   // 20000 + (180000×5%=9000)
+assert.strictEqual(r.wait.from, '2026-12-18');   // 40000 + (160000×5%=8000) = 48000 > 29000
+assert.strictEqual(r.wait.gain, 48000 - 29000);
+assert.strictEqual(bestDeal(40000, D, '2026-12-04').picks[0].deal.name, 'b');   // 최소금액 미달 이벤트 제외
+assert.strictEqual(bestDeal(20000, D, '2026-12-04').saved, 0);
+assert.strictEqual(bestDeal(1000000, D, '2026-12-04').saved, 30000 + 10000);   // 상한
+assert.strictEqual(bestDeal(200000, D, '2026-12-20').wait, null);   // 지금이 이미 최대
+assert.strictEqual(bestDeal(200000, D, '2027-01-02').saved, 0);   // 기간 지남
 console.log('engine ok');
 
 (async () => {
@@ -552,3 +568,4 @@ console.log('engine ok');
   assert.equal(run('S.chat.length'), 2);
   console.log('voice conversation ok');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+

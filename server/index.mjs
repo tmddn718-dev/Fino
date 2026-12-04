@@ -17,7 +17,8 @@ const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
 const callback = origin + '/api/calendar/callback';
 const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, '');
 const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-const configured = {gemini:!!geminiKey, calendar:!!(googleId && googleSecret), database:!!(supabaseUrl && supabaseKey)};
+const naverId = process.env.NAVER_CLIENT_ID?.trim(), naverSecret = process.env.NAVER_CLIENT_SECRET?.trim();
+const configured = {gemini:!!geminiKey, calendar:!!(googleId && googleSecret), database:!!(supabaseUrl && supabaseKey), deals:!!(naverId && naverSecret)};
 const hostedGoogle = configured.database && process.env.FINO_GOOGLE_LOGIN === '1';
 const sessions = new Map();
 // 프로필: 로그인 없이 쓰는 기억·결정 기록. 1년짜리 쿠키(fino_profile)로 구분하고 파일에 저장한다.
@@ -385,6 +386,21 @@ async function api(req,res,url,{hosted = false, requestOrigin = origin} = {}){
       if (!out || typeof out !== 'object') out = {price:out};   // 예전 형식(숫자만)도 받는다
       const price = String(out?.price ?? '').replace(/[^\d]/g,''), name = typeof out?.name === 'string' ? out.name.replace(/[<>\n]/g,' ').trim().slice(0,30) : '';
       return {price:/^[1-9]\d{0,8}$/.test(price) ? Number(price) : null, name};
+    }
+    case 'POST /api/deals': {
+      // 네이버 쇼핑 검색 API(공식)로 상품 현재 최저가를 조회한다. 키는 서버에만 있고, 못 가져오면 대체값 없이 오류를 돌려준다.
+      if (!configured.deals) throw fail(503,'최저가 조회가 아직 연결되지 않았어요.');
+      const {name} = await body(req);
+      const query = typeof name === 'string' ? name.replace(/[<>\n]/g,' ').trim().slice(0,30) : '';
+      if (query.length < 2) throw fail(400,'상품 이름을 두 글자 이상 알려 주세요.');
+      const r = await fetch('https://openapi.naver.com/v1/search/shop.json?display=10&sort=asc&query=' + encodeURIComponent(query),
+        {headers:{'X-Naver-Client-Id':naverId,'X-Naver-Client-Secret':naverSecret},signal:AbortSignal.timeout(8000)}).catch(() => null);
+      if (!r?.ok) throw fail(502,'최저가를 불러오지 못했어요.');
+      const items = ((await r.json().catch(() => ({}))).items ?? []).map(i => ({
+        title:String(i.title ?? '').replace(/<[^>]*>/g,'').slice(0,60), price:Number(i.lprice), mall:String(i.mallName ?? '').slice(0,20),
+        link:/^https:\/\//.test(i.link) ? i.link : '',
+      })).filter(i => Number.isSafeInteger(i.price) && i.price > 0).slice(0,3);
+      return {items};
     }
     case 'POST /api/login': {
       const {email,password} = await body(req);

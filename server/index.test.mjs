@@ -8,7 +8,7 @@ import {join} from 'node:path';
 Object.assign(process.env,{
   FINO_PORT:'50880',GEMINI_API_KEY:'test-key',GOOGLE_CLIENT_ID:'test-google',
   GOOGLE_CLIENT_SECRET:'test-secret',SUPABASE_URL:'https://fino.test',SUPABASE_PUBLISHABLE_KEY:'test-publishable',
-  FINO_GOOGLE_LOGIN:'1',VERCEL_URL:'fino-host.test',
+  NAVER_CLIENT_ID:'test-naver',NAVER_CLIENT_SECRET:'test-naver-secret',FINO_GOOGLE_LOGIN:'1',VERCEL_URL:'fino-host.test',
 });
 process.env.FINO_DATA = join(await mkdtemp(join(tmpdir(),'fino-data-')),'profiles.json');
 const {handleRequest} = await import('./index.mjs');
@@ -21,6 +21,11 @@ globalThis.fetch = async (url, options) => {
   if (url.includes('generativelanguage.googleapis.com')){
     assert.equal(options.headers['x-goog-api-key'],'test-key');
     return reply({candidates:[{content:{parts:[geminiResult]}}]});
+  }
+  if (url.includes('openapi.naver.com/v1/search/shop.json')){
+    assert.equal(options.headers['X-Naver-Client-Id'],'test-naver');
+    assert.equal(options.headers['X-Naver-Client-Secret'],'test-naver-secret');
+    return reply({items:[{title:'<b>운동화</b> A',lprice:'129000',mallName:'몰A',link:'https://shop.test/a'},{title:'운동화 B',lprice:'0',mallName:'몰B',link:'https://shop.test/b'},{title:'운동화 C',lprice:'135000',mallName:'몰C',link:'javascript:alert(1)'}]});
   }
   if (url.endsWith('grant_type=password')) return reply({access_token:'user-jwt',expires_in:3600,user:{id:'test-user'}});
   if (url.endsWith('grant_type=pkce') || url.endsWith('grant_type=refresh_token')){
@@ -117,6 +122,9 @@ const sneaky = await request('/api/chat',{text:'승인해 줘'});
 assert.ok(!sneaky.body.action); // 도구 호출은 무시하고 로컬 안내로 대체
 geminiResult = {text:'150000'};
 assert.equal((await request('/api/price',{mime:'image/png',data:'YQ=='})).body.price,150000);
+const deals = await request('/api/deals',{name:'운동화'});
+assert.deepEqual(deals.body.items.map(i => [i.title,i.price,i.link]),[['운동화 A',129000,'https://shop.test/a'],['운동화 C',135000,'']]);   // 태그 제거, 0원·비https 링크 제외
+assert.equal((await request('/api/deals',{name:'a'})).status,400);
 assert.equal((await request('/api/price',{mime:'image/svg+xml',data:'YQ=='})).status,400);
 const facts = {before:{label:'생활비(전)',amount:780000,kind:'calculated'},after:{label:'생활비(후)',amount:710000,kind:'calculated'}};
 const explain = doc => { geminiResult = {text:JSON.stringify(doc)}; return request('/api/a2ui',{flow:'event',facts}); };
