@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/mobile-only.html",
+      "permanent": false,
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:Android|iPhone|iPad|iPod|Mobile).*"
+        },
+        {
+          "type": "header",
+          "key": "sec-ch-ua-mobile",
+          "value": "\\?1"
+        }
+      ]
+    },
+    {
+      "source": "/:page(index|index\\.html|phone|phone\\.html|pino-preview|pino-preview\\.html|pino-motions|pino-motions\\.html)",
+      "destination": "/mobile-only.html",
+      "permanent": false,
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:Android|iPhone|iPad|iPod|Mobile).*"
+        },
+        {
+          "type": "header",
+          "key": "sec-ch-ua-mobile",
+          "value": "\\?1"
+        }
+      ]
+    }
+  ]
+}
